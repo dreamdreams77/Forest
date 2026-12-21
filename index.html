@@ -84,8 +84,8 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-o
 #bottom{grid-area:bottom;display:grid;gap:8px;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
 @media (max-width:700px){#bottom{grid-template-columns:minmax(0,1fr)}}
 #dlg{display:flex;gap:10px;min-height:118px}
-#portraitBox{flex:0 0 58px;height:84px;background:var(--ink);border:3px double var(--parch);border-radius:3px;display:flex;align-items:flex-end;justify-content:center;overflow:hidden}
-#portrait{width:48px;height:72px;image-rendering:pixelated}
+#portraitBox{flex:0 0 78px;height:78px;background:var(--slate);border:3px double var(--parch);border-radius:3px;display:flex;align-items:flex-end;justify-content:center;overflow:hidden}
+#portrait{width:72px;height:72px;image-rendering:pixelated}
 #dlgBody{flex:1;min-width:0;font-size:13px}
 #dlgLog p{margin:0 0 3px;opacity:.72}
 #dlgLog p:last-child{opacity:1}
@@ -194,7 +194,7 @@ canvas.ic{width:24px;height:24px;image-rendering:pixelated;flex:0 0 auto}
 
   <section id="bottom">
     <div id="dlg" class="win">
-      <div id="portraitBox"><canvas id="portrait" width="16" height="24"></canvas></div>
+      <div id="portraitBox"><canvas id="portrait" width="18" height="18"></canvas></div>
       <div id="dlgBody"><div id="dlgLog" aria-live="polite"></div></div>
       <div id="dlgHint">CLICK OR PRESS SPACE</div>
     </div>
@@ -1614,7 +1614,7 @@ const Eco = {
    GAME STATE
    ===================================================================== */
 const POS = {
-  ditche: { x: 34, y: 130 }, sarual: { x: 70, y: 130 }, warden: { x: 100, y: 130 },
+  ditche: { x: 34, y: 130 }, sarual: { x: 70, y: 130 }, warden: { x: 108, y: 130 },
   kettle: { x: 126, y: 124 }, waypost: { x: 156, y: 138 }, barnaby: { x: 222, y: 130 },
   crate: { x: 196, y: 144, w: 20, h: 14 }, lantern: { x: 158, y: 52 }, puddle: { x: 52, y: 167 }
 };
@@ -2983,8 +2983,9 @@ function portraitTo(who) {
   const s = SPR[who] || SPR.warden;
   const c = $("portrait").getContext("2d");
   c.imageSmoothingEnabled = false;
-  c.clearRect(0, 0, 16, 24);
-  c.drawImage(s.n, 0, 0);
+  /* bust crop: the top 16 rows (head and torso) of the untouched sprite, centered on an 18x18 canvas */
+  c.clearRect(0, 0, 18, 18);
+  c.drawImage(s.n, 0, 0, 16, 16, 1, 2, 16, 16);
 }
 function renderDlg() {
   const box = $("dlgLog");
