@@ -142,6 +142,8 @@ canvas.ic{width:24px;height:24px;image-rendering:pixelated;flex:0 0 auto}
 .gslot.on .ic{opacity:1}
 .gslot.on .gh{color:var(--gold)}
 #perks{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}
+#quest{font-size:11px;line-height:1.35;margin-bottom:6px;color:var(--parch)}
+#quest b{color:var(--gold)}
 .perk{background:var(--ink);border:2px solid var(--slate2);border-radius:10px;padding:0 7px;font-size:10px;color:var(--slate2);text-shadow:none;cursor:help}
 .perk.on{border-color:var(--amber);color:var(--gold)}
 .plus{color:var(--ink);background:var(--amber);border-radius:3px;padding:0 5px;font-size:10px;min-width:0!important;text-shadow:none}
@@ -170,6 +172,11 @@ canvas.ic{width:24px;height:24px;image-rendering:pixelated;flex:0 0 auto}
 /* ---------- overlay screens ---------- */
 #overlay{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(24,29,44,.84);z-index:50;padding:12px;overflow:auto}
 #overlay.show{display:flex}
+#overlay.map .modal{max-width:1040px;width:auto}
+#mapCv{display:block;image-rendering:pixelated;border:3px solid var(--parch);border-radius:3px;background:var(--ink);cursor:pointer;margin:0 auto 8px;max-width:100%}
+#mapInfo{background:var(--ink);border:2px solid var(--slate2);border-radius:4px;padding:6px 8px;font-size:12px;line-height:1.35;text-shadow:none;margin-bottom:6px}
+#mapInfo b{color:var(--gold)}
+.maplocs{display:flex;flex-wrap:wrap;gap:4px}
 #overlay.victory{background:rgba(24,29,44,.25);align-items:flex-end}
 #overlay.title{background:rgba(24,29,44,.5);align-items:flex-end;padding-bottom:10px;pointer-events:none}
 #overlay.title .modal{pointer-events:auto;max-width:660px}
@@ -206,6 +213,7 @@ canvas.ic{width:24px;height:24px;image-rendering:pixelated;flex:0 0 auto}
       <button class="mini" id="btnMusic" type="button">MUSIC: ON</button>
       <button class="mini" id="btnCrt" type="button">CRT: SHADER</button>
       <button class="mini" id="btnPause" type="button">PAUSE</button>
+      <button class="mini" id="btnMap" type="button">MAP</button>
       <button class="mini" id="btnJournal" type="button">JOURNAL</button>
       <button class="mini" id="btnHelp" type="button">HELP</button>
     </div>
@@ -278,6 +286,8 @@ canvas.ic{width:24px;height:24px;image-rendering:pixelated;flex:0 0 auto}
       <div id="satchel"></div>
       <div class="title">BUFFS</div>
       <div id="buffs"></div>
+      <div class="title">QUEST</div>
+      <div id="quest"></div>
     </div>
   </aside>
 </div>
@@ -685,6 +695,9 @@ const Snd = (() => {
   /* sound effects */
   const fx = {
     blip() { tone({ f: 880, f2: 1040, dur: 0.05, vol: 0.07 }); },
+    /* ambient: a two note bird call by day, a quick cricket trill by night */
+    chirp() { tone({ f: 2500, f2: 3200, dur: 0.06, vol: 0.03, type: "sine" }); tone({ f: 3000, f2: 3700, dur: 0.07, vol: 0.026, type: "sine", delay: 0.1 }); tone({ f: 2300, f2: 2900, dur: 0.05, vol: 0.022, type: "sine", delay: 0.22 }); },
+    cricket() { for (let i = 0; i < 4; i++) tone({ f: 4300, dur: 0.03, vol: 0.014, type: "square", delay: i * 0.055 }); },
     select() { tone({ f: 660, dur: 0.05, vol: 0.07 }); tone({ f: 990, dur: 0.07, vol: 0.07, delay: 0.05 }); },
     back() { tone({ f: 520, f2: 330, dur: 0.09, vol: 0.07 }); },
     error() { tone({ f: 180, f2: 120, dur: 0.16, vol: 0.1, type: "sawtooth" }); },
@@ -1158,7 +1171,7 @@ function TS(g, str, x, y, col, scale) {
 /* =====================================================================
    SKY: Bayer dithered bands, cached per night level (no gradients)
    ===================================================================== */
-const SKY_H = 106, SKY_LEVELS = 24;
+const SKY_H = 106, SKY_LEVELS = 48;
 const skyCache = [];
 const PAL32 = {};
 for (const ch in PAL) {
@@ -1166,50 +1179,152 @@ for (const ch in PAL) {
   const n = parseInt(PAL[ch].slice(1), 16);
   PAL32[ch] = (0xFF000000 | ((n & 255) << 16) | (n & 0xFF00) | ((n >> 16) & 255)) >>> 0;
 }
-const SKY_RAMP = ["O", "S", "G", "C", "A"];
-function skyFor(night) {
-  const lv = clamp(Math.round(night * SKY_LEVELS), 0, SKY_LEVELS);
+/* Keyframes across one day, by tod (0 dawn, about 0.67 dusk bell, 1 night). Each one has a five
+   color ramp from zenith to horizon, a brightness factor, and the cloud top, body and shade colors.
+   Neighbors cross fade with a Bayer dither, so every pixel stays a palette color. */
+const SKY_KEYS = [
+  { t: 0.00, ramp: ["G", "G", "E", "A", "L"], k: 1.0, cl: ["L", "E", "G"] },
+  { t: 0.22, ramp: ["G", "G", "K", "K", "K"], k: 0.9, cl: ["K", "K", "G"] },
+  { t: 0.48, ramp: ["G", "G", "C", "K", "L"], k: 0.92, cl: ["K", "K", "G"] },
+  { t: 0.64, ramp: ["S", "G", "C", "A", "L"], k: 1.0, cl: ["L", "C", "B"] },
+  { t: 0.76, ramp: ["O", "S", "G", "R", "B"], k: 0.9, cl: ["A", "B", "R"] },
+  { t: 0.88, ramp: ["O", "O", "S", "R", "B"], k: 0.8, cl: ["R", "S", "O"] },
+  { t: 1.00, ramp: ["O", "O", "O", "S", "G"], k: 0.72, cl: ["S", "S", "O"] }
+];
+/* which two keyframes surround tod, and how far between them (0 to 1) */
+function skyBracket(tod) {
+  tod = clamp(tod, 0, 1);
+  let i = 0;
+  while (i < SKY_KEYS.length - 2 && tod >= SKY_KEYS[i + 1].t) i++;
+  const a = SKY_KEYS[i], b = SKY_KEYS[i + 1];
+  return { a, b, f: clamp((tod - a.t) / (b.t - a.t), 0, 1) };
+}
+function skyFor(tod) {
+  const lv = clamp(Math.round(tod * SKY_LEVELS), 0, SKY_LEVELS);
   if (skyCache[lv]) return skyCache[lv];
-  const nt = lv / SKY_LEVELS;
+  const { a, b, f } = skyBracket(lv / SKY_LEVELS);
   const [c, g] = mkCanvas(WORLD_W, SKY_H);
   const img = g.createImageData(WORLD_W, SKY_H);
   const u32 = new Uint32Array(img.data.buffer);
-  for (let y = 0; y < SKY_H; y++) {
+  const pick = (key, y, x) => {
     const t = y / (SKY_H - 1);
-    let v = (t * t * 3.4) * (1.05 - nt * 0.82) + t * 0.55;
+    let v = (t * t * 3.4) * key.k + t * 0.55 * Math.min(1, key.k + 0.1);
     v = clamp(Math.round(v * 5) / 5, 0, 3.999);
     const i0 = Math.floor(v), fr = v - i0;
+    return key.ramp[Math.min(4, i0 + (bayerAt(x, y) < fr ? 1 : 0))];
+  };
+  for (let y = 0; y < SKY_H; y++) {
     for (let x = 0; x < WORLD_W; x++) {
-      const idx = i0 + (bayerAt(x, y) < fr ? 1 : 0);
-      u32[y * WORLD_W + x] = PAL32[SKY_RAMP[Math.min(4, idx)]];
+      const useB = bayerAt(x + 2, y + 1) < f;
+      u32[y * WORLD_W + x] = PAL32[pick(useB ? b : a, y, x)];
     }
   }
   g.putImageData(img, 0, 0);
   skyCache[lv] = c;
   return c;
 }
+/* the time of day the world shows: the clock in play, golden hour on the title, dawn for the day card */
+function todNow() {
+  if (!G) return 0.74;
+  const s = G.state;
+  if (G.opening) return 0.74;
+  if (s === "victory") return 0.03;
+  if (s === "title") return 0.74;
+  if (s === "intro") return 0.02;
+  return clamp(G.dayTime / DAY_LEN, 0, 1);
+}
+/* 0 in daylight, 1 once night is fully in: drives stars, fireflies, the moon and the lantern glow */
+const starLevel = tod => clamp((tod - 0.66) / 0.3, 0, 1);
+/* palette color for a cloud at this tod, dithered between keyframes */
+function cloudColors(tod, x, y) {
+  const { a, b, f } = skyBracket(tod);
+  const useB = bayerAt(x + 1, y + 3) < f;
+  return (useB ? b : a).cl;
+}
 const STARS = [];
 {
   const r = mulberry32(777);
   for (let i = 0; i < 96; i++) STARS.push({ x: Math.floor(r() * 320), y: Math.floor(r() * 84), ph: r() * 6.28, big: r() < 0.12, c: r() < 0.3 ? "L" : r() < 0.6 ? "K" : "G" });
 }
-function drawStars(g, t, night) {
-  const reach = 14 + night * 78;
-  for (const s of STARS) {
-    if (s.y > reach) continue;
-    const tw = Math.sin(t * 1.6 + s.ph);
-    if (tw < -0.55) continue;
-    g.fillStyle = PAL[tw > 0.5 ? s.c : "G"];
-    g.fillRect(s.x, s.y, 1, 1);
-    if (s.big && tw > 0.2) { g.fillRect(s.x - 1, s.y, 1, 1); g.fillRect(s.x + 1, s.y, 1, 1); g.fillRect(s.x, s.y - 1, 1, 1); g.fillRect(s.x, s.y + 1, 1, 1); }
+function drawStars(g, t, tod) {
+  const sl = starLevel(tod);
+  const reach = sl * 84;
+  if (sl > 0) {
+    for (const s of STARS) {
+      if (s.y > reach) continue;
+      const tw = Math.sin(t * 1.6 + s.ph);
+      if (tw < -0.55) continue;
+      g.fillStyle = PAL[tw > 0.5 ? s.c : "G"];
+      g.fillRect(s.x, s.y, 1, 1);
+      if (s.big && tw > 0.2 && sl > 0.5) { g.fillRect(s.x - 1, s.y, 1, 1); g.fillRect(s.x + 1, s.y, 1, 1); g.fillRect(s.x, s.y - 1, 1, 1); g.fillRect(s.x, s.y + 1, 1, 1); }
+    }
   }
-  /* small crescent moon */
-  const mx = 256, my = 20;
+  drawMoon(g, tod);
+}
+/* a small crescent that climbs the sky as night comes on */
+function drawMoon(g, tod) {
+  if (tod < 0.6) return;
+  const rise = clamp((tod - 0.6) / 0.34, 0, 1);
+  const mx = 256, my = Math.round(lerp(78, 20, rise));
   const moon = ["..KKK..", ".KKK...", "KKK....", "KKK....", "KKK....", ".KKK...", "..KKK.."];
   for (let y = 0; y < moon.length; y++) for (let x = 0; x < moon[y].length; x++) if (moon[y][x] === "K") { g.fillStyle = PAL.K; g.fillRect(mx + x, my + y, 1, 1); }
-  if (night > 0.2) { g.fillStyle = PAL.G; g.fillRect(mx + 6, my + 1, 1, 1); g.fillRect(mx + 6, my + 5, 1, 1); }
+  if (rise > 0.6) { g.fillStyle = PAL.G; g.fillRect(mx + 6, my + 1, 1, 1); g.fillRect(mx + 6, my + 5, 1, 1); }
 }
-
+/* the sun: a disc with a stippled halo, cached once per color set, riding an arc from dawn to the dusk bell */
+const SUN_SET = {};
+function sunSprite(core, mid, halo) {
+  const key = core + mid + halo;
+  if (SUN_SET[key]) return SUN_SET[key];
+  const R = 14, [c, g] = mkCanvas(R * 2 + 1, R * 2 + 1);
+  for (let y = 0; y < R * 2 + 1; y++) for (let x = 0; x < R * 2 + 1; x++) {
+    const d = Math.hypot(x - R, y - R);
+    let col = null;
+    if (d <= 4.2) col = d <= 2.2 ? core : mid;
+    else if (d <= R && bayerAt(x, y) < 0.34 * (1 - (d - 4.2) / (R - 4.2))) col = halo;
+    if (col) { g.fillStyle = PAL[col]; g.fillRect(x, y, 1, 1); }
+  }
+  SUN_SET[key] = c;
+  return c;
+}
+function sunPos(tod) {
+  const u = tod / 0.8;
+  return { x: Math.round(26 + u * 258), y: Math.round(100 - Math.sin(clamp(u, 0, 1) * Math.PI) * 68), u };
+}
+function drawSun(g, tod) {
+  if (tod > 0.84) return;
+  const p = sunPos(tod);
+  const low = p.y > 74;
+  const spr = low ? sunSprite("L", "A", "R") : sunSprite("K", "L", "A");
+  g.drawImage(spr, p.x - 14, p.y - 14);
+}
+/* clouds: seeded blobs, drawn as palette rows and tinted by the sky keyframes */
+const CLOUDS = [];
+{
+  const r = mulberry32(9090);
+  for (let i = 0; i < 9; i++) {
+    const w = 20 + Math.floor(r() * 22), rows = [];
+    for (let j = 0; j < 7; j++) {
+      const hw = Math.round(w * (0.16 + 0.3 * Math.sin(((j + 0.9) / 7.6) * Math.PI)) * (0.85 + r() * 0.3));
+      rows.push([Math.round(w / 2 - hw + (r() - 0.5) * 5), hw * 2]);
+    }
+    CLOUDS.push({ x0: r() * 360, y: 10 + Math.floor(r() * 52), w, sp: 1.6 + r() * 2.8, rows, rank: i });
+  }
+}
+function drawClouds(g, t, tod, day) {
+  const n = [4, 6, 9][clamp((day || 1) - 1, 0, 2)];
+  for (let i = 0; i < n; i++) {
+    const c = CLOUDS[i];
+    const x = ((c.x0 + t * c.sp * (1 + (day - 1) * 0.35)) % (320 + c.w + 20)) - c.w - 10;
+    for (let j = 0; j < c.rows.length; j++) {
+      const [ox, w] = c.rows[j];
+      const cols = cloudColors(tod, Math.round(x + ox), c.y + j);
+      const top = j <= 1, bot = j >= c.rows.length - 2;
+      g.fillStyle = PAL[bot ? cols[2] : top ? cols[0] : cols[1]];
+      g.fillRect(Math.round(x + ox), c.y + j, w, 1);
+      if (j === 2 || j === 3) { g.fillStyle = PAL[cols[0]]; g.fillRect(Math.round(x + ox + 2), c.y + j, 3, 1); }
+    }
+  }
+}
 /* =====================================================================
    BAKED CLEARING BACKGROUND (seeded PRNG, drawn once)
    ===================================================================== */
@@ -1412,9 +1527,9 @@ const lightDist = new Float32Array(LR * 4 * LR);
 for (let y = 0; y < LR * 2; y++) for (let x = 0; x < LR * 2; x++) lightDist[y * LR * 2 + x] = Math.hypot(x - LR + 0.5, y - LR + 0.5);
 const RING_STR = [0.66, 0.4, 0.5, 0.2, 0.28, 0.1, 0.14, 0.05];
 /* concentric rings of ordered-dither stipple around the lantern: L inside, A in the middle, B outside */
-function drawLightRings(g, lx, ly, t, boost) {
+function drawLightRings(g, lx, ly, t, boost, glow) {
   const R = 66 + boost * 30;
-  const flick = 0.93 + 0.07 * Math.sin(t * 9) * Math.sin(t * 3.7) + boost * 0.4;
+  const flick = (0.93 + 0.07 * Math.sin(t * 9) * Math.sin(t * 3.7)) * (glow == null ? 1 : glow) + boost * 0.4;
   const ringW = R / RING_STR.length;
   lightU32.fill(0);
   const x0 = lx - LR, y0 = ly - LR;
@@ -1900,7 +2015,7 @@ function freshGame() {
     mood: { v: 0, until: 0 }, favors: { waiver: 0, runway: 0, immunity: 0 },
     req: null, nextReqT: 11, reqToday: 0, reqDone: 0, reqFailed: 0, lastMission: "",
     evt: null, nextEvT: 12, evToday: { market: 0, dusk: 0 }, lastEvent: "", calm: 0, fogBank: 0, ghostFly: null,
-    plus: false, daily: "", perks: {}, boss: null
+    plus: false, daily: "", perks: {}, boss: null, cup: { step: 0, asked: false, poured: false }, opening: null
   };
 }
 const phase = () => (G.dayTime < MARKET_LEN ? "market" : "dusk");
@@ -2152,7 +2267,7 @@ function openPour() {
   if (G.state !== "play") return;
   if (G.pour.state === "ready") { G.pour = { state: "idle", level: 0, lo: 0.6, hi: 0.76, t: 0, msg: "" }; G.wState = "idle"; Snd.fx.back(); return; }
   if (G.die || G.repair.active || G.pour.state !== "idle") { Snd.fx.error(); return; }
-  if (G.coffeeBonus > 0) { say("warden", "The mug is already full. Any more and Sarual will bill me for the surplus."); Snd.fx.error(); return; }
+  if (G.coffeeBonus > 0 && !cupPourOpen()) { say("warden", "The mug is already full. Any more and Sarual will bill me for the surplus."); Snd.fx.error(); return; }
   if (G.kettle.cups <= 0) {
     if (G.stock.coffee > 0) {
       G.stock.coffee--; G.kettle.cups = 4;
@@ -2165,11 +2280,12 @@ function openPour() {
     }
     return;
   }
-  G.pour = { state: "ready", level: 0, lo: RNG.range(0.55, 0.74), hi: 0, t: 0, msg: "" };
-  G.pour.hi = G.pour.lo + 0.16;
+  const special = cupPourOpen();
+  G.pour = { state: "ready", level: 0, lo: RNG.range(0.55, 0.74), hi: 0, t: 0, msg: "", special };
+  G.pour.hi = G.pour.lo + (special ? 0.09 : cupReserve() ? 0.2 : 0.16);
   G.wState = "pour";
   Snd.fx.select();
-  say("warden", "Hold Space or the mouse button to pour. Release inside the gold band.");
+  say("warden", special ? "Ditche is watching. Hold Space or the mouse, and let go inside the thin gold band." : "Hold Space or the mouse button to pour. Release inside the gold band.");
 }
 function pourDown() {
   if (G.pour.state !== "ready") return;
@@ -2192,13 +2308,17 @@ function pourUp() {
       "The cup runneth over. So does my patience, and I have a lot of it."
     ]));
   } else if (P.level >= P.lo && P.level <= P.hi) {
-    P.state = "result"; P.msg = "PERFECT +2 HAGGLE"; P.t = 0;
-    G.coffeeBonus = 2;
+    const bonus = P.special || cupReserve() ? 3 : 2;
+    P.state = "result"; P.msg = "PERFECT +" + bonus + " HAGGLE"; P.t = 0;
+    G.coffeeBonus = Math.max(G.coffeeBonus, bonus);
     FX.sparkBurst(mugX, mugY - 2, 10, 0.5);
     Snd.fx.good();
-    say("warden", "Perfect pour. The mug is full and my confidence is temporarily structural.");
-    say("ditche", "Now that is a cup. The runway opens. Haggle at will, darling.");
     uiDirty.buffs = true;
+    if (P.special && cupPourOpen()) cupPoured();
+    else {
+      say("warden", "Perfect pour. The mug is full and my confidence is temporarily structural.");
+      say("ditche", "Now that is a cup. The runway opens. Haggle at will, darling.");
+    }
   } else {
     P.state = "result"; P.msg = P.level < P.lo ? "TOO WEAK" : "TOO LATE"; P.t = 0;
     Snd.fx.bad();
@@ -2591,6 +2711,7 @@ function talkTo(who) {
     say("warden", L[n % L.length]);
   } else if (who === "ditche") {
     if (dusk) { say("ditche", "Dusk, darling. I am packing the collection. Bolt the post and mind the critters."); return; }
+    if (cupTalk()) return;
     if (G.coffeeBonus === 0) {
       say("ditche", "Darling, no coffee, no fair deal. I walk this runway on dark roast and spite.");
       say("ditche", "Pour a cup at the kettle, then we talk numbers.");
@@ -2703,7 +2824,7 @@ function tryCombine(a, b) {
 function takeSnapshot() {
   G.snapshot = JSON.parse(JSON.stringify({
     gold: G.gold, stock: G.stock, fuel: G.fuel, limit: G.limit, xp: G.xp, stats: G.stats, stages: G.stages,
-    sat: G.sat, crafted: G.crafted, ditcheDisc: G.ditcheDisc, kettle: G.kettle, talkN: G.talkN, signTip: G.signTip, favors: G.favors
+    sat: G.sat, crafted: G.crafted, ditcheDisc: G.ditcheDisc, kettle: G.kettle, talkN: G.talkN, signTip: G.signTip, favors: G.favors, cup: G.cup
   }));
   G.snapshot.eco = Eco.snapshot();
 }
@@ -2739,7 +2860,7 @@ function lanternWarning(critical) {
   else say("barnaby", "Lantern be runnin' low, matey. A plank in the flame buys another 25 percent.");
 }
 function rateRun() {
-  const score = G.gold + (3 - G.day) * 60 + G.nat20s * 20 + G.shoos * 3 + G.reqDone * 5 + Math.round(G.fuel / 5) + (G.plus ? PLUS.scoreBonus : 0);
+  const score = G.gold + (3 - G.day) * 60 + G.nat20s * 20 + G.shoos * 3 + G.reqDone * 5 + Math.round(G.fuel / 5) + (G.plus ? PLUS.scoreBonus : 0) + (cupReserve() ? CUP_BONUS_SCORE : 0);
   const title = score >= 200 ? "TRAIL LEGEND, NEVER LOST" : score >= 120 ? "CERTIFIED NOT CAMPER" : score >= 60 ? "ACCIDENTAL TOURIST" : "BARELY STAMPED";
   return { score, title };
 }
@@ -2770,6 +2891,7 @@ function retryDay() {
   const s = JSON.parse(JSON.stringify(G.snapshot));
   G.gold = s.gold; G.stock = s.stock; G.limit = s.limit; G.xp = s.xp; G.stats = s.stats; G.stages = s.stages;
   G.sat = s.sat; G.crafted = s.crafted; G.ditcheDisc = s.ditcheDisc; G.kettle = s.kettle; G.talkN = s.talkN; G.signTip = s.signTip; G.favors = s.favors;
+  G.cup = s.cup || { step: 0, asked: false, poured: false };
   G.perks = {}; checkPerks(true);
   G.fuel = Math.max(s.fuel, 75);
   Eco.restore(s.eco);
@@ -2793,7 +2915,7 @@ function newRun(opts) {
   G.verb = keepUi.verb;
   Dlg.clear(); FX.clear();
   G.state = "intro";
-  showDayIntro();
+  if (opts.intro || (!opts.daily && !opts.plus && openingWanted())) startOpening(); else showDayIntro();
   uiDirty.all = true;
 }
 function startVictory() {
@@ -2835,7 +2957,7 @@ function aiStates() {
    MAIN SIMULATION STEP
    ===================================================================== */
 function update(rawDt) {
-  updateWipe(rawDt); updateParade(rawDt);
+  updateWipe(rawDt); updateParade(rawDt); updateStory(rawDt);
   if (META.toast) { META.toast.age += rawDt; if (META.toast.age > 2.6) META.toast = null; }
   G.clock += rawDt;
   if (G.shake.t > 0) { G.shake.t -= rawDt; if (G.shake.t <= 0) G.shake.amp = 0; }
@@ -3224,7 +3346,7 @@ const META = { j: null, toast: null, preLock: null };
 
 /* ---------- journal entries, built from the game tables so nothing drifts ---------- */
 const JOURNAL = [];
-const JOURNAL_TABS = ["PEOPLE", "CRITTERS", "GOODS", "RECIPES", "EVENTS", "SECRETS"];
+const JOURNAL_TABS = ["PEOPLE", "CRITTERS", "GOODS", "RECIPES", "EVENTS", "QUESTS", "SECRETS"];
 (function buildJournal() {
   const add = (id, cat, name, text, o) => JOURNAL.push(Object.assign({ id, cat, name, text }, o || {}));
   add("p_warden", "PEOPLE", "Warden", "Lost, caffeinated, and in full denial. Carries an empty mug and total confidence.", { spr: "warden" });
@@ -3252,6 +3374,11 @@ const JOURNAL_TABS = ["PEOPLE", "CRITTERS", "GOODS", "RECIPES", "EVENTS", "SECRE
     fog: ["Fog Bank", "Fog slows every thief by a quarter."]
   };
   EVENT_DEFS.forEach(e => add("e_" + e.id, "EVENTS", EV[e.id][0], EV[e.id][1]));
+  add("q_cup", "QUESTS", "The Perfect Cup", "Ditche wants one good cup, and will not say why. Four jobs, one reserve tin, and a very long wait since the last decent sip.", { spr: "ditche" });
+  add("q_sip", "QUESTS", "First Sip", "One Dark Roast Coffee, handed over for a single, suspicious sip. Acceptable, barely.", { icon: "coffee" });
+  add("q_mug", "QUESTS", "The Right Mug", "The High-Altitude Roast, made from a Cold Tin Mug and Dark Roast Beans. Altitude does wonders for rivets.", { icon: "roast" });
+  add("q_pour", "QUESTS", "The Real Pour", "A cup poured with Ditche watching, inside a thin gold band. Haggle at plus three for the day.", { icon: "mug" });
+  add("q_last", "QUESTS", "The Reserve", "The tin from inside Ditche's coat, earned with a toast. Perfect pours earn plus three and the gold band grows.", { icon: "beans" });
   add("s_konami", "SECRETS", "The Code", "Up, up, down, down, left, right, left, right, B, A. Even the pines clapped.", {});
 })();
 const JOURNAL_BY = {};
@@ -3325,6 +3452,7 @@ const Save = {
       if (!Object.keys(PUZZLE).every(k => typeof s.sat[k] === "boolean")) return false;
       if (!["pointer", "roast", "permit"].every(k => typeof s.crafted[k] === "boolean")) return false;
       if (!s.kettle || !num(s.kettle.cups) || !s.favors || !s.talkN) return false;
+      if (s.cup && !(num(s.cup.step) && s.cup.step >= 0 && s.cup.step <= 4)) return false;
       if (!s.eco || !num(s.eco.t) || !ITEMS.every(it => { const e = s.eco.items[it.k]; return e && num(e.p) && num(e.s) && num(e.d) && num(e.base) && num(e.eps); })) return false;
       return ["startGold", "totalTrades", "nat20s", "shoos", "reqDone", "reqFailed"].every(k => num(d.c[k]));
     } catch (e) { return false; }
@@ -3355,6 +3483,7 @@ const Save = {
       Object.assign(G, d.c);
       G.gold = s.gold; G.stock = s.stock; G.limit = s.limit; G.xp = s.xp; G.stats = s.stats; G.stages = s.stages;
       G.sat = s.sat; G.crafted = s.crafted; G.ditcheDisc = s.ditcheDisc || 0; G.kettle = s.kettle; G.talkN = s.talkN; G.signTip = s.signTip || 0; G.favors = s.favors;
+      G.cup = s.cup ? { step: s.cup.step, asked: !!s.cup.asked, poured: !!s.cup.poured } : { step: 0, asked: false, poured: false };
       G.fuel = d.retry ? Math.max(s.fuel, 75) : s.fuel;
       G.snapshot = s;
       G.perks = {}; checkPerks(true);
@@ -3443,6 +3572,7 @@ function epilogue() {
   if (G.perks && G.perks.whisper) b = "Ye whispered me into submission. I be proud, and a little betrayed, matey.";
   else if (G.shoos >= 10) b = "Shooed " + G.shoos + " critters. Tree Law be furious, and impressed, matey.";
   if (G.plus) s += " Detour Plus, no less. I upgraded your stamp.";
+  if (cupReserve()) d = "The Reserve tin is empty and my faith in people is full. Come back for a cup any time, darling.";
   return [["ditche", d], ["sarual", s], ["barnaby", b]];
 }
 
@@ -3493,6 +3623,159 @@ function updateWipe(dt) {
   if (!WIPE.fired && WIPE.t >= WIPE.dur / 2) { WIPE.fired = true; WIPE.fn(); }
   if (WIPE.t >= WIPE.dur) WIPE = null;
 }
+/* =====================================================================
+   THE PERFECT CUP: Ditche's questline. Four jobs, one reserve tin.
+   State lives in G.cup and rides the morning snapshot, so Retry Day
+   and Continue keep your progress. The talk lines run as short
+   cutscenes, so the clock stands still while Ditche is speaking.
+   ===================================================================== */
+const CUP_DEFAULT = () => ({ step: 0, asked: false, poured: false });
+const CUP_STEPS = [
+  {
+    id: "sip", name: "FIRST SIP",
+    ask: [
+      ["ditche", "Now that is a pour, darling. I have not tasted a good cup in eleven years."],
+      ["ditche", "Bring me one Dark Roast Coffee from your satchel. A single sip. I will know."]
+    ],
+    remind: "One Dark Roast Coffee, darling. A single sip. I will know.",
+    hint: "Bring Ditche 1 Dark Roast Coffee, then Talk To him again.",
+    gate: () => G.coffeeBonus > 0,
+    gateHint: "Pour yourself a good cup first. Ditche only talks coffee with people who have one.",
+    ready: () => G.stock.coffee >= 1,
+    take() { G.stock.coffee--; },
+    gold: 20, xp: 15,
+    done: [
+      ["ditche", "Hm. Bitter. Bold. Smoky at the edges."],
+      ["ditche", "Acceptable, darling. Barely. Take twenty gold and do not let it go to your head."]
+    ]
+  },
+  {
+    id: "mug", name: "THE RIGHT MUG",
+    ask: [
+      ["ditche", "A cup is only as good as the tin it rides in. My own mug went cold a decade ago."],
+      ["ditche", "Find the Cold Tin Mug and the Dark Roast Beans, and combine them. Altitude does wonders for rivets."]
+    ],
+    remind: "The mug and the beans, darling. Combine them and bring me the result.",
+    hint: "Combine the Cold Tin Mug with the Dark Roast Beans, then Talk To Ditche.",
+    ready: () => !!G.crafted.roast,
+    gold: 15, xp: 25,
+    done: [
+      ["ditche", "High altitude, low nonsense. Splendid. The crew rate suits us both."],
+      ["ditche", "Fifteen gold for the craftsmanship. I will pretend it was my idea."]
+    ]
+  },
+  {
+    id: "pour", name: "THE REAL POUR",
+    ask: [
+      ["ditche", "Now the true test. I want a cup poured while I watch, and the gold band will be thin."],
+      ["ditche", "Click the kettle, hold, and let go inside the band. Steady hands, darling. I am judging."]
+    ],
+    remind: "The kettle is waiting, darling. Thin band, steady hands.",
+    hint: "Pour Coffee at the kettle. Ditche's band is thin, so release inside it.",
+    ready: () => !!G.cup.poured,
+    gold: 20, xp: 20,
+    done: [
+      ["ditche", "Not a drop wasted. You pour like someone who has been lost for years, which is to say, with purpose."],
+      ["ditche", "That cup warms the whole day. Haggle at plus three, and take twenty gold for the show."]
+    ]
+  },
+  {
+    id: "last", name: "THE RESERVE",
+    ask: [
+      ["ditche", "There is a tin in my coat. The Reserve. I do not share it. I trade it, for a toast."],
+      ["ditche", "Bring me one Dark Roast and one Smoked Trout. A toast needs something to dunk."]
+    ],
+    remind: "One Dark Roast and one Smoked Trout, darling. Toasts do not make themselves.",
+    hint: "Bring Ditche 1 Dark Roast Coffee and 1 Smoked Trout, then Talk To him.",
+    gate: () => G.day >= 2,
+    gateHint: "Ditche says the Reserve needs a night to rest. Ask him again from Day 2.",
+    ready: () => G.stock.coffee >= 1 && G.stock.trout >= 1,
+    take() { G.stock.coffee--; G.stock.trout--; },
+    gold: 30, xp: 30,
+    done: [
+      ["ditche", "To the pines, the paperwork, and the coffee that keeps both alive."],
+      ["ditche", "The Reserve is yours, Warden. It pours wider, it warms hotter, and Sarual may never learn it exists."],
+      ["warden", "Perfect cups now earn plus three, and the gold band is wider. I could cry into it."]
+    ]
+  }
+];
+const CUP_BONUS_SCORE = 25;
+const cupStep = () => (G.cup.step < CUP_STEPS.length ? CUP_STEPS[G.cup.step] : null);
+const cupDone = () => G.cup.step >= CUP_STEPS.length;
+const cupGateOk = s => !s.gate || s.gate();
+/* the Reserve: perfect pours earn +3 and the gold band is a little wider */
+const cupReserve = () => !!G && !!G.cup && cupDone();
+/* the special pour Ditche watches during THE REAL POUR */
+const cupPourOpen = () => !!G && G.cup.step === 2 && G.cup.asked && !G.cup.poured && phase() === "market";
+/* "!" when Ditche has a job, "?" when it is ready to hand in, "" otherwise */
+function cupMark() {
+  const s = cupStep();
+  if (!s || phase() !== "market") return "";
+  if (!G.cup.asked) return cupGateOk(s) ? "!" : "";
+  return s.ready() ? "?" : "";
+}
+/* one line for the side panel */
+function cupLine() {
+  const s = cupStep();
+  if (!s) return "<b>THE PERFECT CUP</b> is done. The Reserve tin is yours.";
+  const n = "<b>THE PERFECT CUP " + (G.cup.step + 1) + "/" + CUP_STEPS.length + ": " + s.name + ".</b> ";
+  if (!G.cup.asked) return n + (cupGateOk(s) ? "Ditche has a job. Talk To him." : s.gateHint);
+  return n + s.hint;
+}
+function cupComplete() {
+  const s = cupStep();
+  if (!s) return;
+  if (s.take) s.take();
+  G.gold += s.gold;
+  const x = POS.ditche.x + 8, y = POS.ditche.y - 6;
+  floater("+" + s.gold + "G", x, y - 8, "L");
+  gainXp(s.xp, x, y - 18);
+  Snd.fx.coin(); Snd.fx.good(); Snd.motif("ditche");
+  FX.coin(POS.ditche.x + 24, POS.ditche.y + 20); FX.sparkBurst(x, y + 10, 14, 0.8);
+  jot("q_" + s.id);
+  G.cup.step++; G.cup.asked = false;
+  showBanner(cupDone() ? "THE PERFECT CUP" : "QUEST DONE: " + s.name, "L");
+  const lines = s.done.slice();
+  if (cupDone()) {
+    Snd.fx.level(); FX.ring(x, y + 14, 70, 2, 0.9, 1);
+    jot("q_cup");
+  }
+  Dlg.cutscene(lines, null);
+  uiDirty.market = true; uiDirty.sheet = true;
+}
+/* called from talkTo("ditche"). Returns true when the quest used the conversation. */
+function cupTalk() {
+  const s = cupStep();
+  if (!s || !cupGateOk(s)) return false;
+  if (!G.cup.asked) {
+    G.cup.asked = true;
+    jot("q_cup");
+    showBanner("QUEST: " + s.name, "L");
+    Snd.fx.level(); Snd.motif("ditche");
+    if (s.ready() && !s.take) {
+      /* the job is already done: skip the errand and pay out */
+      const lines = s.ask.slice();
+      lines.push(["ditche", "Wait. You already have it, darling. Marvelous."]);
+      G.cup.asked = true;
+      Dlg.cutscene(lines, () => { if (G && G.state === "play") cupComplete(); });
+      return true;
+    }
+    Dlg.cutscene(s.ask.slice(), null);
+    uiDirty.sheet = true;
+    return true;
+  }
+  if (s.ready()) { cupComplete(); return true; }
+  say("ditche", s.remind);
+  say("sys", s.hint, true);
+  Snd.fx.select();
+  return true;
+}
+/* THE REAL POUR succeeded: Ditche was watching */
+function cupPoured() {
+  if (!cupPourOpen()) return;
+  G.cup.poured = true;
+  cupComplete();
+}
 
 /* =====================================================================
    WORLD RENDERING: everything lands on the locked 320x180 offscreen canvas
@@ -3504,18 +3787,25 @@ const rect = (g, x, y, w, h, ch) => { g.fillStyle = PAL[ch]; g.fillRect(rnd(x), 
 const dot = (g, x, y, ch) => { g.fillStyle = PAL[ch]; g.fillRect(rnd(x), rnd(y), 1, 1); };
 
 /* Bayer dithered darkness for dusk, cached as 16 patterns of #181d2c */
-const darkPat = [];
-function darkness(g, amount) {
+const tintPats = {};
+function tintOver(g, amount, ch) {
   const lv = clamp(Math.round(amount * 16), 0, 15);
   if (lv <= 0) return;
-  if (!darkPat[lv]) {
+  const set = tintPats[ch] || (tintPats[ch] = []);
+  if (!set[lv]) {
     const [tc, tg] = mkCanvas(4, 4);
-    tg.fillStyle = PAL.O;
+    tg.fillStyle = PAL[ch];
     for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) if (bayerAt(x, y) < lv / 16) tg.fillRect(x, y, 1, 1);
-    darkPat[lv] = g.createPattern(tc, "repeat");
+    set[lv] = g.createPattern(tc, "repeat");
   }
-  g.fillStyle = darkPat[lv];
+  g.fillStyle = set[lv];
   g.fillRect(0, HORIZON - 30, WORLD_W, WORLD_H - HORIZON + 30);
+}
+const darkness = (g, amount) => tintOver(g, amount, "O");
+/* golden hour and a rosy dawn, as a stipple of amber or rose over the ground */
+function dayTint(g, tod) {
+  tintOver(g, clamp(1 - Math.abs(tod - 0.7) / 0.17, 0, 1) * 0.15, "A");
+  tintOver(g, clamp(1 - tod / 0.12, 0, 1) * 0.12, "E");
 }
 
 const FIREFLIES = [];
@@ -3526,8 +3816,52 @@ const FIREFLIES = [];
 
 /* steam sources, ticked from the main loop */
 const steamClock = { k: 0, w: 0 };
+/* ambient life: birds by day, crickets by night, leaves on the wind. Cosmetic only, never saved. */
+const AMB = { birds: [], birdT: 5, chirpT: 8, cricketT: 4 };
+const LEAVES = [];
+{
+  const r = mulberry32(31337);
+  for (let i = 0; i < 16; i++) LEAVES.push({ bx: r() * 340, by: r() * 200, vx: 7 + r() * 13, vy: 9 + r() * 9, ph: r() * 6.28, f: 0.8 + r() * 1.4, c: ["W", "B", "A", "D", "M", "W"][i % 6] });
+}
+function ambientTick(dt) {
+  const tod = todNow(), live = G.state === "play" || G.state === "modal" || G.state === "cut" || G.state === "intro";
+  AMB.birdT -= dt;
+  if (AMB.birdT <= 0) {
+    AMB.birdT = 9 + crand() * 9;
+    if (live && tod < 0.62 && !REDUCED_MOTION) {
+      const dir = crand() < 0.5 ? 1 : -1, y0 = 18 + crand() * 40, n = 2 + Math.floor(crand() * 3);
+      for (let i = 0; i < n; i++) AMB.birds.push({ x: (dir > 0 ? -8 : 328) - dir * i * 7, y: y0 + (i % 2) * 5 + i * 1.5, vx: dir * (24 + crand() * 8), ph: crand() * 4 });
+      if (G.state === "play") Snd.fx.chirp();
+    }
+  }
+  for (const b of AMB.birds) { b.x += b.vx * dt; b.y += Math.sin(G.clock * 2 + b.ph) * dt * 3; }
+  AMB.birds = AMB.birds.filter(b => b.x > -30 && b.x < 350);
+  if (G.state !== "play") return;
+  AMB.chirpT -= dt; AMB.cricketT -= dt;
+  if (AMB.chirpT <= 0) { AMB.chirpT = 8 + crand() * 8; if (tod < 0.6) Snd.fx.chirp(); }
+  if (AMB.cricketT <= 0) { AMB.cricketT = 3.5 + crand() * 4; if (starLevel(tod) > 0.25) Snd.fx.cricket(); }
+}
+function drawBirds(g) {
+  for (const b of AMB.birds) {
+    const up = Math.floor(G.clock * 7 + b.ph) % 2 === 0, x = rnd(b.x), y = rnd(b.y);
+    if (up) { dot(g, x, y, "O"); dot(g, x + 2, y, "O"); dot(g, x + 1, y + 1, "O"); }
+    else { dot(g, x, y + 1, "O"); dot(g, x + 2, y + 1, "O"); dot(g, x + 1, y, "O"); }
+  }
+}
+function drawLeaves(g, t, day) {
+  if (REDUCED_MOTION || G.state === "victory") return;
+  const n = [5, 9, 15][clamp(day - 1, 0, 2)], wind = [1, 1.25, 1.6][clamp(day - 1, 0, 2)];
+  for (let i = 0; i < n; i++) {
+    const L = LEAVES[i];
+    const x = ((L.bx + t * L.vx * wind) % 340) - 10 + Math.sin(t * L.f + L.ph) * 5;
+    const y = ((L.by + t * L.vy) % 200) - 10;
+    dot(g, x, y, L.c);
+    if (i % 3 === 0) dot(g, x + 1, y, L.c === "D" ? "W" : "D");
+  }
+}
 function sceneTick(dt) {
   if (!G) return;
+  ambientTick(dt);
   steamClock.k -= dt; steamClock.w -= dt;
   if (steamClock.k <= 0) {
     steamClock.k = 0.1 + crand() * 0.05;
@@ -3781,7 +4115,7 @@ function drawScene(g) {
   const t = G.clock;
   const ents = [];
   const vic = G.state === "victory";
-  const e = vic ? G.ending.t : 0;
+  const e = vic && G.ending ? G.ending.t : 0;
   const wf = flags(0), df = flags(1), sf = flags(2), bf = flags(3);
   const walk = (delay, from, to, dur) => (e < delay ? from : lerp(from, to, clamp((e - delay) / dur, 0, 1)));
   const bob = (moving) => (moving ? (Math.floor(t * 6) & 1) : 0);
@@ -3879,7 +4213,7 @@ function drawPourGauge(g) {
   if (P.state === "idle") return;
   const gx = rnd(G.wx) - 12, gy = 88, gh = 44, gw = 8;
   drawWin(g, gx - 5, gy - 14, gw + 36, gh + 24);
-  T(g, "POUR", gx - 1, gy - 10, "L");
+  T(g, P.special ? "DITCHE" : "POUR", gx - 1, gy - 10, "L");
   rect(g, gx - 1, gy - 1, gw + 2, gh + 2, "K");
   rect(g, gx, gy, gw, gh, "O");
   const full = gh - 6;                                   /* the rim sits 6px below the top */
@@ -3895,6 +4229,7 @@ function drawPourGauge(g) {
   T(g, "BAND", gx + gw + 3, fy((P.lo + P.hi) / 2) - 2, "L");
   if (P.state === "ready") T(g, "HOLD", gx + gw + 3, gy + gh - 8, "K");
   if (P.state === "result") TC(g, P.msg, gx + 16, gy + gh + 4, P.msg.indexOf("PERFECT") === 0 ? "L" : "R");
+  if (P.special && P.state !== "result") T(g, "THIN BAND", gx + gw + 3, gy - 10, "A");
   /* the stream from the kettle spout down into the mug */
   if (P.state === "filling") {
     const sx = POS.kettle.x, sy = POS.kettle.y + 5, my = POS.warden.y + 11;
@@ -3968,10 +4303,18 @@ function drawGlyph(g, rows, x, y, col) {
   g.fillStyle = PAL[col];
   for (let r = 0; r < rows.length; r++) for (let c = 0; c < rows[r].length; c++) if (rows[r][c] === "#") g.fillRect(x + c, y + r, 1, 1);
 }
+const QUEST_BANG = ["..#..", "..#..", "..#..", "..#..", ".....", "..#.."];
+const QUEST_ASK = [".###.", "#...#", "....#", "..##.", ".....", "..#.."];
 function drawDitcheTell(g, t) {
   if (phase() !== "market") return;
   const v = effMood(), bx = POS.ditche.x, by = POS.ditche.y - 17;
   const bob = Math.round(Math.sin(t * 3.2) * 1);
+  /* a quest mark floats beside the mood bubble: ! for a new job, ? when it is ready to hand in */
+  const qm = cupMark();
+  if (qm && G.state === "play") {
+    const qy = by + 1 + Math.round(Math.sin(t * 4.5) * 1.4);
+    drawGlyph(g, qm === "!" ? QUEST_BANG : QUEST_ASK, bx + 20, qy, "L");
+  }
   /* a small thought bubble keeps the icon readable against the stall sign */
   drawWin(g, bx, by, 16, 15);
   dot(g, bx + 7, by + 15, "K"); dot(g, bx + 8, by + 15, "K"); dot(g, bx + 8, by + 16, "G");
@@ -4147,10 +4490,15 @@ function drawWipe(g) {
 /* ---------- full frame ---------- */
 function renderWorld() {
   const g = WG, t = G.clock;
+  if (G.opening && drawOpening(g)) { drawOpeningOverlay(g); drawToast(g); drawWipe(g); return; }
   const night = (G.state === "victory") ? 0.04 : (G.state === "title" || G.state === "intro") ? 0.3 : nightLevel();
-  g.drawImage(skyFor(night), 0, 0);
-  drawStars(g, t, night);
+  const tod = todNow();
+  g.drawImage(skyFor(tod), 0, 0);
+  drawStars(g, t, tod);
+  drawSun(g, tod);
+  drawClouds(g, t, tod, G.day);
   g.drawImage(BG, 0, 0);
+  drawBirds(g);
   /* creek shimmer */
   for (let i = 0; i < 26; i++) {
     const y = HORIZON + 6 + ((i * 11 + Math.floor(t * 5 + i * 3)) % 70);
@@ -4166,22 +4514,24 @@ function renderWorld() {
   drawBridge(g); drawGate(g);
   updateFog(t, night);
   g.drawImage(fogCanvas, 0, FOG_Y0);
+  dayTint(g, tod);
   darkness(g, clamp((night - 0.36) * 0.55, 0, 0.42));
   const boost = G.flare.t > 0 ? clamp(Math.min(G.flare.el / 0.3, G.flare.t / 1.0, 1), 0, 1) : 0;
   const lowFuel = G.fuel < 22 ? 0.6 + 0.4 * Math.sin(t * 17) : 1;
   g.save();
-  drawLightRings(g, LANTERN_C.x, LANTERN_C.y, t, boost);
+  drawLightRings(g, LANTERN_C.x, LANTERN_C.y, t, boost, 0.4 + 0.6 * clamp((tod - 0.5) / 0.3, 0, 1));
   g.restore();
   fogBoost += ((G.fogBank > 0 ? 0.34 : 0) - fogBoost) * 0.04;
   drawLantern(g, t);
   if (G.boss) drawBossGate(g);
   drawScene(g);
-  if (G.state === "title") drawTitleCast(g, t);
+  if (G.state === "title") { if (!CREDITS) drawTitleCast(g, t); }
   else if (G.state === "play" || G.state === "modal") drawDitcheTell(g, t);
   drawParade(g);
   drawGhostFly(g);
   /* fireflies */
-  if (night > 0.2) {
+  drawLeaves(g, t, G.day);
+  if (starLevel(tod) > 0.12) {
     for (const f of FIREFLIES) {
       const x = f.bx + Math.sin(t * f.sp + f.ph) * 22, y = f.by + Math.sin(t * f.sp * 1.4 + f.ph * 1.3) * 11;
       if (Math.sin(t * 2.2 + f.ph) > -0.25) { dot(g, x, y, "L"); if (Math.sin(t * 2.2 + f.ph) > 0.6) { dot(g, x + 1, y, "A"); dot(g, x - 1, y, "A"); } }
@@ -4208,12 +4558,14 @@ function renderWorld() {
     drawSentence(g);
   }
   if (G.flare.t > 0 && G.flare.el < 0.45) FX.flash(g, 0.7 * (1 - G.flare.el / 0.45));
+  if (G.opening) drawOpeningOverlay(g);
+  if (CREDITS) drawCredits(g);
   drawToast(g);
   drawWipe(g);
   void lowFuel;
 }
 function drawEnding(g, t) {
-  const e = G.ending.t;
+  const e = G.ending ? G.ending.t : 0;
   /* the Christmas pine at left with twinkling lights */
   const tx = 24, ty = 92;
   for (let r = 0; r < 52; r++) {
@@ -4279,7 +4631,7 @@ function hitTest(wx, wy) {
 /* =====================================================================
    UI: overlays, market rows, stats, input, debug console, main loop
    ===================================================================== */
-const UI = { resume: null, fps: 60, acc: 0, sparkAcc: 0, selectedCombine: [null, null], hoverUV: null, pourMouse: false };
+const UI = { resume: null, fps: 60, acc: 0, sparkAcc: 0, selectedCombine: [null, null], hoverUV: null, pourMouse: false, map: null };
 const cacheTxt = (el, s) => { if (el._t !== s) { el._t = s; el.textContent = s; } };
 const cacheHtml = (el, s) => { if (el._h !== s) { el._h = s; el.innerHTML = s; } };
 
@@ -4305,12 +4657,13 @@ function renderDlg() {
 
 /* ---------- overlays ---------- */
 function showOverlay(html, cls) {
+  UI.map = null;
   $("overlay").className = "show" + (cls ? " " + cls : "");
   $("modal").innerHTML = html;
   const first = $("modal").querySelector("button:not([disabled])");
   if (first && cls !== "victory") first.focus({ preventScroll: true });
 }
-function hideOverlay() { $("overlay").className = ""; $("modal").textContent = ""; }
+function hideOverlay() { UI.map = null; $("overlay").className = ""; $("modal").textContent = ""; }
 function pauseForModal() { if (G.state === "play") { UI.resume = "play"; G.state = "modal"; } }
 function resumeFromModal() {
   if (G.state === "modal") G.state = UI.resume || "play";
@@ -4360,6 +4713,8 @@ function showTitle() {
     "<button class=\"cmd\" id=\"bDaily\" type=\"button\">Daily Detour</button>" +
     (plusUnlocked() ? "<button class=\"cmd\" id=\"bPlus\" type=\"button\">Detour Plus</button>" : "") +
     "<button class=\"cmd\" id=\"bHall\" type=\"button\">Hall of Fame</button>" +
+    "<button class=\"cmd\" id=\"bIntro\" type=\"button\">Watch Intro</button>" +
+    "<button class=\"cmd\" id=\"bCred\" type=\"button\">Credits</button>" +
     "<button class=\"cmd\" id=\"bHelp\" type=\"button\">How To Play</button></div>", "title");
   const fresh = (title, sub, opts) => () => { const go = () => transition(title, sub, () => newRun(opts)); if (sv) confirmNew(sv, go); else go(); };
   bindBtn("bCont", () => transition("DAY " + sv.day + " OF 3", "WELCOME BACK", () => { if (!Save.load()) showTitle(); }));
@@ -4367,6 +4722,8 @@ function showTitle() {
   bindBtn("bDaily", fresh("DAILY DETOUR", dailyDate(), { daily: true }));
   bindBtn("bPlus", fresh("DETOUR PLUS", "STINGIER, FASTER, LOUDER", { plus: true }));
   bindBtn("bHall", () => showHall(-1, showTitle));
+  bindBtn("bIntro", () => startOpening(true));
+  bindBtn("bCred", () => startCredits("title"));
   bindBtn("bHelp", () => showHelp(true));
 }
 function showHelp(fromTitle, fromPause) {
@@ -4379,16 +4736,18 @@ function showHelp(fromTitle, fromPause) {
     "<li><b>Requests:</b> Ditche, Sarual, and Barnaby ask for items during the market. Press Y or Accept, bring the goods before the timer ends, and Hand In for gold, XP, and a favor: Moss Waiver (wider bolt zone), Runway Pass (+3 haggle), or Tree Law Shield (blocks one theft). N declines.</li>" +
     "<li><b>Perks, gear, journal:</b> Charm, Logistics, or Grit at 3 and at 5 earns a named perk. The gear slots show your three crafted items. Press J for the journal, which remembers every person, critter, good, recipe, and event you meet across runs.</li>" +
     "<li><b>Modes:</b> win once to unlock Detour Plus. The Daily Detour shares one starting seed per UTC date. Wins can sign the Hall of Fame with three arcade initials.</li>" +
-    "<li><b>Controller:</b> A is the main action (pour, strike, shoo, repair, haggle), X and B answer requests, the D-pad picks a good, the bumpers sell and buy, Y haggles, and Start pauses.</li>" +
+    "<li><b>Controller:</b> A is the main action (pour, strike, shoo, repair, haggle), X and B answer requests, the D-pad picks a good, the bumpers sell and buy, Y haggles, Back opens the journal, a right stick click opens the map, and Start pauses.</li>" +
     "<li><b>Random events:</b> crates, squirrels, ghosts, peddlers, audits, and at dusk a stampede, a moonlit calm, or a fog bank. Choice events default after 20 seconds.</li>" +
     "<li><b>Talk To, Inspect:</b> pick the verb, then click a character or object, or use the target chips. With coffee poured, Ditche and Sarual share price tips.</li>" +
     "<li><b>Combine:</b> pair satchel items. Try the compass, the mug, and the toll form.</li>" +
+    "<li><b>The Perfect Cup:</b> after your first good pour, Talk To Ditche. A gold ! over his stall means he has a job, and a ? means it is ready to hand in. Four jobs end with the Reserve, which widens the gold band and makes perfect pours worth plus three.</li>" +
+    "<li><b>Map and intro:</b> press W for the map of Roaring Pines, with prices by region, stage progress, and quest pins. The opening plays on your first run, and the title screen can replay it, or roll the credits.</li>" +
     "<li><b>Dusk rush (25s):</b> the market closes. Press Repair Waypost, then hit Space or click the post when the marker crosses the gold zone. Each sweet hit saves a Brass Rivet. Click thieves to shoo them.</li>" +
     "<li><b>The Ridge Gate:</b> Stage 3 is a boss fight. Sweet hits take 20 off its 100 HP and misses still chip 7. Halfway down it speeds up and calls more thieves, and the dusk bell enrages it, so start early and keep the lantern fed. Click the gate or the post to strike.</li>" +
     "<li><b>Saving:</b> the game autosaves every dawn. Close the tab and press Continue on the title screen to resume from that morning.</li>" +
     "<li><b>Lantern:</b> drains faster at dusk. Burn a Timber Plank to add 25 percent fuel. If it hits 0 percent, you lose.</li>" +
     "<li><b>Limit Break:</b> trades, haggles, and bolts fill the gauge. Press F for WAYFINDER FLARE: the clock freezes for 8 seconds, pests scatter, and the next price spike is revealed.</li>" +
-    "<li><b>Keys:</b> Space, F, 1 to 4 select an item, B buy, S sell, Y and N answer requests and events, J journal, P pause, M music, C CRT shader, backquote console.</li></ul>" +
+    "<li><b>Keys:</b> Space, F, 1 to 4 select an item, B buy, S sell, Y and N answer requests and events, J journal, W map, P pause, M music, C CRT shader, backquote console.</li></ul>" +
     "<div class=\"btns\"><button class=\"cmd\" id=\"bBack\" type=\"button\">" + (fromTitle ? "Back" : "Close") + "</button></div>");
   bindBtn("bBack", () => { if (fromTitle) showTitle(); else if (fromPause) showPauseOverlay(false); else closeModal(); });
 }
@@ -4439,10 +4798,12 @@ function showVictory() {
     "<p class=\"hint\">Day " + G.day + " of 3. Gold " + G.gold + ". Trades made: " + G.totalTrades + ". Seed " + RNG.seed + "." + mode + "</p>" +
     "<p><b>Rating: " + rate.title + "</b> (score " + rate.score + "). " + bestNote + "</p>" +
     "<div class=\"btns\"><button class=\"cmd\" id=\"bEpi\" type=\"button\">Epilogue</button>" +
+    "<button class=\"cmd\" id=\"bCredits\" type=\"button\">Credits</button>" +
     "<button class=\"cmd\" id=\"bAgain\" type=\"button\">New Run</button>" +
     "<button class=\"cmd\" id=\"bPlusAgain\" type=\"button\">Detour Plus</button>" +
     "<button class=\"cmd\" id=\"bShare\" type=\"button\">Copy Result</button></div>", "victory");
   bindBtn("bEpi", showEpilogue);
+  bindBtn("bCredits", () => startCredits("victory"));
   bindBtn("bAgain", () => { Snd.duck(1); transition("NEW DETOUR", "", () => newRun()); });
   bindBtn("bPlusAgain", () => { Snd.duck(1); transition("DETOUR PLUS", "STINGIER, FASTER, LOUDER", () => newRun({ plus: true })); });
   bindBtn("bShare", () => copyResult(rate));
@@ -4524,7 +4885,7 @@ function showJournal(tab, back) {
   UI.jtab = tab || UI.jtab || "PEOPLE";
   showOverlay(
     "<h2>JOURNAL <span class=\"hint\" id=\"jcount\"></span></h2><div class=\"jtabs\" id=\"jtabs\"></div><div class=\"jgrid\" id=\"jgrid\"></div>" +
-    "<div class=\"btns\"><button class=\"cmd\" id=\"jBack\" type=\"button\">Close</button></div>");
+    "<div class=\"btns\"><button class=\"cmd\" id=\"jBack\" type=\"button\">Close</button><button class=\"cmd\" id=\"jMap\" type=\"button\">Map</button></div>");
   JOURNAL_TABS.forEach(t => {
     const b = document.createElement("button");
     b.type = "button"; b.className = "mini"; b.dataset.t = t;
@@ -4532,6 +4893,7 @@ function showJournal(tab, back) {
     $("jtabs").appendChild(b);
   });
   bindBtn("jBack", back || closeModal);
+  bindBtn("jMap", () => { if (G.state === "title") { Snd.fx.error(); return; } showMap(() => showJournal(tab, back)); });
   renderJournal();
 }
 function renderJournal() {
@@ -4776,10 +5138,12 @@ function refreshSheet() {
   const buffs = [];
   if (G.coffeeBonus > 0) buffs.push("COFFEE +" + G.coffeeBonus + " HAGGLE");
   if (G.ditcheDisc > 0) buffs.push("CREW RATE -20%");
+  if (cupReserve()) buffs.push("DITCHE'S RESERVE");
   if (G.crafted.pointer) buffs.push("TRUE-ISH NORTH");
   if (G.crafted.permit) buffs.push("SHORTCUT PERMIT");
   for (const k in FAVORS) if (G.favors[k] > 0) buffs.push(FAVORS[k].name + (G.favors[k] > 1 ? " x" + G.favors[k] : ""));
   for (const k in G.deals) { const d = dealFor(k); if (d && d.pct > 0) buffs.push(ITEM_BY[k].name.toUpperCase() + " " + Math.round(d.pct * 100) + "% OFF"); }
+  cacheHtml($("quest"), cupLine());
   cacheHtml($("buffs"), buffs.length ? buffs.map(b => "<span class=\"buff\">" + b + "</span>").join("") : "<span class=\"hint\">None yet. Pour a cup at the kettle.</span>");
 }
 
@@ -4809,7 +5173,14 @@ function applyVerbTo(key) {
   inspect(key);
 }
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+/* the quest hint rides along at the end of the normal hint, so it never hides what matters */
 function goalText() {
+  const s = goalBase();
+  const qm = G && G.state === "play" ? cupMark() : "";
+  if (!qm || !s || G.repair.active || G.pour.state !== "idle" || boardModel()) return s;
+  return s + " <b>QUEST:</b> " + (qm === "?" ? "hand in " + cupStep().name + " to Ditche." : "Ditche has a job.");
+}
+function goalBase() {
   if (!G || G.state === "title" || G.state === "intro") return "";
   if (G.state === "victory") return "<b>ESCAPED.</b> Merry Christmas.";
   if (G.repair.active) return "<b>BOLTING:</b> Space or click when the marker is in the gold zone.";
@@ -4844,7 +5215,7 @@ function refreshActions() {
   else { cacheTxt(rb, "Repair Stage " + (G.stages + 1) + ": " + c.p + "P " + c.r + "R"); rb.disabled = !dusk; }
   $("btnRefuel").disabled = !playing || G.stock.planks <= 0 || G.fuel >= 99.5;
   cacheTxt($("btnRefuel"), "Refuel Lantern (+25%)");
-  $("btnPour").disabled = !playing || G.coffeeBonus > 0 && G.pour.state === "idle";
+  $("btnPour").disabled = !playing || G.coffeeBonus > 0 && G.pour.state === "idle" && !cupPourOpen();
   cacheTxt($("btnPour"), G.kettle.cups <= 0 ? "Brew Kettle (1 coffee)" : G.pour.state === "ready" ? "Cancel Pour" : "Pour Coffee (" + G.kettle.cups + ")");
   const vh = $("verbHint");
   const open = playing && !dusk;
@@ -4954,6 +5325,7 @@ function pointerWorld(ev) {
 function stageDown(ev) {
   Snd.init();
   if (document.activeElement && document.activeElement !== document.body && document.activeElement.tagName !== "INPUT") document.activeElement.blur();
+  if (CREDITS) { endCredits(); ev.preventDefault(); return; }
   if (Dlg.cut) { Dlg.advance(); ev.preventDefault(); return; }
   if (!G || G.state !== "play") return;
   const [wx, wy] = pointerWorld(ev);
@@ -4987,13 +5359,21 @@ window.addEventListener("keydown", ev => {
   if (inInput) { if (ev.code === "Escape" && ev.target.id === "dbgInput") { toggleDbg(); } return; }
   konamiFeed(ev.code);
   Snd.init();
+  if (CREDITS) { if (ev.code === "Escape" || ev.code === "Space" || ev.code === "Enter") { ev.preventDefault(); endCredits(); } return; }
+  if (G.opening && ev.code === "Escape") { ev.preventDefault(); skipOpening(); return; }
   if ($("overlay").classList.contains("show")) {
     /* menus use native button keys (Space and Enter). Only Escape and P are handled here. */
+    if (UI.map) {
+      if (ev.code === "ArrowLeft" || ev.code === "ArrowUp") { ev.preventDefault(); mapStep(-1); return; }
+      if (ev.code === "ArrowRight" || ev.code === "ArrowDown") { ev.preventDefault(); mapStep(1); return; }
+      if (ev.code === "KeyW") { ev.preventDefault(); closeModal(); return; }
+    }
     if ((ev.code === "Escape" || (ev.code === "KeyP" && UI.paused)) && G.state === "modal") { ev.preventDefault(); closeModal(); }
     return;
   }
   if (ev.code === "KeyP") { togglePause(); return; }
   if (ev.code === "KeyJ") { openJournal(); return; }
+  if (ev.code === "KeyW") { openMap(); return; }
   if (ev.code === "Space") {
     ev.preventDefault();
     if (ev.repeat) return;
@@ -5034,6 +5414,7 @@ function syncToggleLabels() {
 $("btnSfx").addEventListener("click", () => { Snd.init(); Snd.setSfx(!Snd.st.sfx); syncToggleLabels(); saveSettings(); Snd.fx.blip(); });
 $("btnMusic").addEventListener("click", () => { Snd.init(); Snd.setMusic(!Snd.st.music); syncToggleLabels(); saveSettings(); });
 $("btnPause").addEventListener("click", () => { Snd.init(); togglePause(); });
+$("btnMap").addEventListener("click", () => { Snd.init(); Snd.fx.select(); if (G && G.state === "play") openMap(); else Snd.fx.error(); });
 document.addEventListener("visibilitychange", () => { if (document.hidden) pauseGame(true); });
 window.addEventListener("blur", () => pauseGame(true));
 $("btnCrt").addEventListener("click", () => { Snd.init(); toggleCrt(); });
@@ -5166,6 +5547,7 @@ function frame(now) {
   if (UI.fpsAcc >= 0.5) { UI.fps = Math.round(UI.fpsN / UI.fpsAcc); UI.fpsAcc = 0; UI.fpsN = 0; }
   Pad.poll(dt);
   update(dt);
+  if (UI.map) drawMapNow();
   Snd.track(musicFor()); Snd.intensity(musicIntensity());
   sceneTick(dt);
   renderWorld();
@@ -5177,10 +5559,10 @@ function frame(now) {
 /* =====================================================================
    GAMEPAD: the Gamepad API, polled once per frame and edge detected.
    Standard mapping: A main action, B decline, X accept, Y haggle,
-   LB sell, RB buy, LT or RT flare, Start pause, Back journal, D-pad or
+   LB sell, RB buy, LT or RT flare, Start pause, Back journal, right stick click map, D-pad or
    left stick to pick goods (in play) or move focus (in menus).
    ===================================================================== */
-const PAD_NAMES = { 0: "a", 1: "b", 2: "x", 3: "y", 4: "lb", 5: "rb", 6: "lt", 7: "rt", 8: "back", 9: "start" };
+const PAD_NAMES = { 0: "a", 1: "b", 2: "x", 3: "y", 4: "lb", 5: "rb", 6: "lt", 7: "rt", 8: "back", 9: "start", 11: "rs" };
 const PAD_TALK = ["ditche", "sarual", "barnaby", "warden"];
 const Pad = { had: false, prev: {}, hold: {}, talkAt: 0, pad: null };
 
@@ -5237,16 +5619,19 @@ function padMenuPress(n) {
     else { const b = $("modal").querySelector("button:not([disabled])"); if (b) b.click(); }
   } else if (n === "b" || n === "start") {
     if (G.state === "modal") { Snd.init(); closeModal(); return; }
-    const back = $("modal").querySelector("#bBack, #jBack, #bHallBack, #bBack2, #cKeep, #cX");
+    const back = $("modal").querySelector("#bBack, #jBack, #bHallBack, #bBack2, #cKeep, #cX, #mapClose");
     if (back) back.click();
   }
 }
 function padPress(n) {
   Snd.init();
+  if (CREDITS) { endCredits(); return; }
+  if (G.opening && n === "start") { skipOpening(); return; }
   if ($("overlay").classList.contains("show")) { padMenuPress(n); return; }
   if (Dlg.cut) { if (n === "a" || n === "b" || n === "x") Dlg.advance(); return; }
   if (n === "start") { togglePause(); return; }
   if (n === "back") { openJournal(); return; }
+  if (n === "rs") { openMap(); return; }
   if (G.state !== "play") return;
   if (n === "a") padAction();
   else if (n === "x") { if (boardAct(0)) refreshBoard(); }
@@ -5295,6 +5680,570 @@ Pad.poll = function (dt) {
   }
   this.prev = now;
 };
+/* =====================================================================
+   MAP SCREEN: a parchment survey of Roaring Pines. The parchment, trees,
+   creek and compass are baked once from a seeded PRNG. Roads, icons, pins
+   and labels are drawn live from the game state, in palette colors only.
+   Press W, or use the MAP button, to open it.
+   ===================================================================== */
+const MAP_W = 320, MAP_H = 180;
+const creekX = y => 236 + Math.sin(y * 0.05) * 5;
+const MAP_LOCS = [
+  { id: "forest", name: "PINEFALL FOREST", short: "FOREST", x: 46, y: 46, ly: 14 },
+  { id: "lantern", name: "WAYFINDER LANTERN", short: "LANTERN", x: 140, y: 34, ly: 11 },
+  { id: "market", name: "CROSSROADS MARKET", short: "MARKET", x: 90, y: 104, ly: 11 },
+  { id: "post", name: "THE WAYPOST", short: "WAYPOST", x: 164, y: 94, ly: 9 },
+  { id: "toll", name: "MOSSY TOLL BRIDGE", short: "TOLL", x: 150, y: 136, ly: 11 },
+  { id: "bank", name: "BEAVER BANK", short: "BANK", x: 212, y: 118, ly: 11 },
+  { id: "bridge", name: "CREEK BRIDGE", short: "BRIDGE", x: Math.round(creekX(146)), y: 146, ly: 9 },
+  { id: "gate", name: "RIDGE GATE", short: "GATE", x: 284, y: 82, ly: 12 },
+  { id: "cup", name: "THE GOOD CUP", short: "GOOD CUP", x: 294, y: 32, ly: 11 }
+];
+const MAP_BY = {};
+MAP_LOCS.forEach(l => { MAP_BY[l.id] = l; });
+const MAP_ROADS = [
+  { need: 0, pts: [[10, 112], [50, 108], [90, 104], [128, 99], [164, 94], [190, 104], [212, 118], [228, 132], [MAP_BY.bridge.x, 146]] },
+  { need: 2, pts: [[MAP_BY.bridge.x, 146], [262, 122], [274, 100], [284, 82]] },
+  { need: 3, pts: [[284, 82], [290, 56], [294, 32]] },
+  { need: 0, pts: [[90, 104], [70, 76], [46, 46]] },
+  { need: 0, pts: [[164, 94], [152, 64], [140, 34]] },
+  { need: 0, pts: [[164, 94], [158, 116], [150, 136]] }
+];
+function segDist(px, py, a, b) {
+  const dx = b[0] - a[0], dy = b[1] - a[1], l2 = dx * dx + dy * dy;
+  const t = l2 ? clamp(((px - a[0]) * dx + (py - a[1]) * dy) / l2, 0, 1) : 0;
+  return Math.hypot(px - (a[0] + t * dx), py - (a[1] + t * dy));
+}
+function nearRoad(px, py, r) {
+  for (const road of MAP_ROADS) for (let i = 0; i < road.pts.length - 1; i++) if (segDist(px, py, road.pts[i], road.pts[i + 1]) < r) return true;
+  return false;
+}
+const MAP_BG = (function bakeMap() {
+  const [c, g] = mkCanvas(MAP_W, MAP_H);
+  const rng = mulberry32(0xA11CE);
+  /* parchment: cream with a Bayer stipple of tan toward the edges and in slow stains */
+  for (let y = 0; y < MAP_H; y++) for (let x = 0; x < MAP_W; x++) {
+    const e = Math.min(x, y, MAP_W - 1 - x, MAP_H - 1 - y);
+    let ch;
+    if (e < 2) ch = "O"; else if (e < 4) ch = "D"; else if (e < 5) ch = "W";
+    else {
+      const t = clamp((22 - e) / 22, 0, 1) * 0.7 + (vnoise(x * 0.06 + 7, y * 0.06) - 0.5) * 0.5;
+      ch = bayerAt(x, y) < t ? "C" : "K";
+    }
+    g.fillStyle = PAL[ch]; g.fillRect(x, y, 1, 1);
+  }
+  /* the creek: a wavy band of slate and gray with cream glints */
+  for (let y = 5; y < MAP_H - 5; y++) {
+    const cx = Math.round(creekX(y));
+    for (let dx = -3; dx <= 3; dx++) {
+      const ch = Math.abs(dx) === 3 ? "S" : (dx + y) % 5 === 0 ? "K" : "G";
+      g.fillStyle = PAL[ch]; g.fillRect(cx + dx, y, 1, 1);
+    }
+  }
+  /* pines: seeded scatter that keeps clear of roads, the creek, and every place */
+  const pine = (x, y, h) => {
+    for (let r = 0; r < h; r++) {
+      const hw = Math.round(1 + (r / h) * (h * 0.32));
+      g.fillStyle = PAL[r % 3 === 2 ? "P" : "T"]; g.fillRect(x - hw, y + r, hw * 2 + 1, 1);
+      g.fillStyle = PAL.M; g.fillRect(x - hw, y + r, 1, 1);
+    }
+    g.fillStyle = PAL.D; g.fillRect(x, y + h, 1, 2);
+  };
+  const tries = [];
+  for (let i = 0; i < 420; i++) tries.push([8 + rng() * 304, 10 + rng() * 160, 5 + Math.floor(rng() * 4)]);
+  tries.push(...[[30, 30], [60, 28], [38, 62], [24, 50], [64, 52], [54, 66], [20, 74]].map(([x, y]) => [x, y, 7]));
+  tries.sort((a, b) => a[1] - b[1]);
+  const placed = [];
+  for (const [x, y, h] of tries) {
+    if (Math.abs(x - creekX(y)) < 8 || nearRoad(x, y + h * 0.5, 7)) continue;
+    if (MAP_LOCS.some(l => Math.hypot(l.x - x, l.y - y) < 17)) continue;
+    if (x > 90 && x < 232 && y > 150) continue;
+    /* thin the middle of the map so it reads as a clearing */
+    const hub = Math.hypot(x - 150, y - 108);
+    if (hub < 52 && rng() < 0.85) continue;
+    if (placed.some(p => Math.abs(p[0] - x) < 5 && Math.abs(p[1] - y) < 6)) continue;
+    placed.push([x, y]); pine(Math.round(x), Math.round(y), h);
+  }
+  /* compass rose, lower left */
+  const cx = 26, cy = 150;
+  for (let i = 0; i <= 10; i++) {
+    const hw = Math.max(0, 3 - Math.floor(i * 0.34));
+    g.fillStyle = PAL.R; g.fillRect(cx - hw, cy - i, hw * 2 + 1, 1);        /* north needle */
+    g.fillStyle = PAL.D; g.fillRect(cx - hw, cy + i, hw * 2 + 1, 1);        /* south */
+    g.fillRect(cx - i, cy - hw, 1, hw * 2 + 1); g.fillRect(cx + i, cy - hw, 1, hw * 2 + 1);
+  }
+  g.fillStyle = PAL.O; g.fillRect(cx - 2, cy - 2, 5, 5); g.fillStyle = PAL.L; g.fillRect(cx - 1, cy - 1, 3, 3); g.fillStyle = PAL.O; g.fillRect(cx, cy, 1, 1);
+  g.drawImage(textCanvas("N", "O", false), cx - 1, cy - 18);
+  return c;
+})();
+/* Roads are solid once the stage that opens them is repaired, and dashed until then. */
+function drawMapRoads(g) {
+  for (const road of MAP_ROADS) {
+    const open = G.stages >= road.need;
+    let n = 0;
+    for (let i = 0; i < road.pts.length - 1; i++) {
+      const a = road.pts[i], b = road.pts[i + 1], len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      for (let s = 0; s <= len; s++) {
+        const x = Math.round(a[0] + (b[0] - a[0]) * (s / len)), y = Math.round(a[1] + (b[1] - a[1]) * (s / len));
+        n++;
+        if (open) { dot(g, x, y - 1, "W"); dot(g, x, y, n % 4 === 0 ? "D" : "C"); dot(g, x, y + 1, "W"); }
+        else if (n % 6 < 3) { dot(g, x, y, "D"); }
+      }
+    }
+  }
+}
+function mapBust(g, who, x, y, sel) {
+  rect(g, x - 9, y - 8, 18, 14, sel ? "L" : "O");
+  rect(g, x - 8, y - 7, 16, 12, "S");
+  g.drawImage(SPR[who].n, 0, 0, 16, 12, x - 8, y - 7, 16, 12);
+}
+function mapIcon(g, id, x, y, t, sel) {
+  if (id === "market") mapBust(g, "ditche", x, y, sel);
+  else if (id === "toll") mapBust(g, "sarual", x, y, sel);
+  else if (id === "bank") mapBust(g, "barnaby", x, y, sel);
+  else if (id === "lantern") { rect(g, x - 8, y - 8, 16, 16, sel ? "L" : "O"); rect(g, x - 7, y - 7, 14, 14, "S"); g.drawImage(SPR.wayfinderLantern.n, x - 6, y - 6); }
+  else if (id === "post") { rect(g, x - 8, y - 8, 16, 16, sel ? "L" : "O"); rect(g, x - 7, y - 7, 14, 14, "S"); g.drawImage((G.stages === 0 ? SPR.waypostBroken : SPR.waypostSignpost).n, x - 6, y - 6); }
+  else if (id === "forest") {
+    rect(g, x - 15, y - 10, 31, 22, sel ? "L" : "O"); rect(g, x - 14, y - 9, 29, 20, "S");
+    for (let i = 0; i < 29; i += 2) dot(g, x - 14 + i, y + 9 - (i % 4), "P");
+    for (const [dx, dy, h] of [[-9, 3, 9], [8, 4, 8], [0, -1, 12]]) {
+      for (let r = 0; r < h; r++) { const hw = 1 + Math.round(r * 0.4); rect(g, x + dx - hw, y + dy - 6 + r, hw * 2 + 1, 1, r % 3 === 2 ? "P" : "T"); dot(g, x + dx - hw, y + dy - 6 + r, "M"); }
+      rect(g, x + dx, y + dy - 6 + h, 1, 2, "D");
+    }
+  } else if (id === "bridge") {
+    rect(g, x - 9, y - 5, 19, 10, sel ? "L" : "O"); rect(g, x - 8, y - 4, 17, 8, "D");
+    if (G.stages >= 2) { for (let i = 0; i < 6; i++) rect(g, x - 8 + i * 3, y - 4, 2, 8, "W"); rect(g, x - 8, y - 5, 17, 1, "L"); rect(g, x - 8, y + 4, 17, 1, "L"); }
+    else { for (let i = 0; i < 6; i += 2) rect(g, x - 8 + i * 3, y - 4, 2, 8, "W"); dot(g, x + 1, y - 1, "R"); dot(g, x + 2, y, "R"); }
+  } else if (id === "gate") {
+    rect(g, x - 9, y - 11, 19, 22, sel ? "L" : "O");
+    rect(g, x - 8, y - 10, 17, 20, "D");
+    rect(g, x - 8, y - 10, 3, 20, "W"); rect(g, x + 6, y - 10, 3, 20, "W"); rect(g, x - 8, y - 10, 17, 3, "W");
+    if (G.stages >= 3) { rect(g, x - 4, y - 7, 9, 17, "L"); rect(g, x - 2, y - 5, 5, 15, "K"); }
+    else { for (let i = 0; i < 3; i++) rect(g, x - 4 + i * 3, y - 7, 2, 17, "B"); rect(g, x - 4, y + 1, 9, 1, "O"); }
+    if (G.stages < 2) { rect(g, x - 2, y - 2, 5, 4, "A"); rect(g, x - 1, y - 5, 3, 3, "G"); dot(g, x, y - 1, "O"); }
+    else if (G.stages === 2) mapPin(g, x + 15, y - 30, t, "!", "R");
+  } else if (id === "cup") {
+    const seen = G.stages >= 3 || winsCount() > 0;
+    if (!seen) { rect(g, x - 8, y - 8, 17, 17, sel ? "L" : "O"); rect(g, x - 7, y - 7, 15, 15, "G"); TC(g, "?", x, y - 3, "O", false); }
+    else {
+      rect(g, x - 9, y - 4, 19, 13, sel ? "L" : "O"); rect(g, x - 8, y - 3, 17, 11, "W"); rect(g, x - 8, y - 3, 17, 1, "D");
+      rect(g, x - 10, y - 8, 21, 5, "R"); rect(g, x - 8, y - 10, 17, 2, "R"); rect(g, x - 6, y - 10, 5, 1, "K");
+      rect(g, x - 5, y, 5, 5, "L"); rect(g, x + 3, y + 1, 4, 7, "D");
+      for (let i = 0; i < 3; i++) dot(g, x + 6 + Math.round(Math.sin(t * 2 + i) * 1.4), y - 14 - i * 3 - ((Math.floor(t * 3) + i) % 2), "K");
+    }
+  }
+}
+function mapLabel(g, loc, sel) {
+  const name = loc.id === "cup" && !(G.stages >= 3 || winsCount() > 0) ? "UNKNOWN" : loc.name;
+  const w = textW(name) + 4, x = clamp(Math.round(loc.x - w / 2), 5, 315 - w), y = loc.y + loc.ly;
+  rect(g, x - 1, y - 1, w + 2, 9, sel ? "O" : "D");
+  rect(g, x, y, w, 7, sel ? "L" : "K");
+  T(g, name, x + 2, y + 1, "O", false);
+}
+function mapPin(g, x, y, t, sym, col) {
+  const b = Math.round(Math.sin(t * 5) * 1.5);
+  rect(g, x - 4, y + b - 1, 9, 10, "O"); rect(g, x - 3, y + b, 7, 8, col);
+  dot(g, x - 1, y + b + 8, "O"); dot(g, x, y + b + 9, "O"); dot(g, x + 1, y + b + 8, "O");
+  TC(g, sym, x, y + b + 1, "O", false);
+}
+function drawMap(g, t, selId) {
+  g.drawImage(MAP_BG, 0, 0);
+  drawMapRoads(g);
+  /* sun or moon for the phase, bottom right */
+  const dusk = phase() === "dusk";
+  rect(g, 296, 160, 14, 14, "D"); rect(g, 297, 161, 12, 12, dusk ? "O" : "L");
+  if (dusk) { rect(g, 300, 164, 5, 5, "K"); rect(g, 302, 164, 4, 4, "O"); } else { rect(g, 300, 164, 5, 5, "A"); }
+  for (const loc of MAP_LOCS) mapIcon(g, loc.id, loc.x, loc.y, t, loc.id === selId);
+  /* selection brackets pulse around the chosen place */
+  const sel = MAP_BY[selId];
+  if (sel) {
+    const p = Math.floor(t * 3) % 2, r = 13 + p;
+    for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+      rect(g, sel.x + sx * r - (sx > 0 ? 3 : 0), sel.y + sy * r - (sy > 0 ? 0 : 0), 4, 1, "R");
+      rect(g, sel.x + sx * r - (sx > 0 ? 0 : 0), sel.y + sy * r - (sy > 0 ? 3 : 0), 1, 4, "R");
+    }
+  }
+  for (const loc of MAP_LOCS) mapLabel(g, loc, loc.id === selId);
+  /* pins: you are here, a quest mark, and any request */
+  mapPin(g, MAP_BY.market.x - 14, MAP_BY.market.y - 24, t, "W", "L");
+  TC(g, "YOU", MAP_BY.market.x - 14, MAP_BY.market.y - 34, "O", false);
+  const qm = cupMark();
+  if (qm) mapPin(g, MAP_BY.market.x + 14, MAP_BY.market.y - 24, t + 1, qm, "A");
+  if (G.req) {
+    const at = { sarual: "toll", ditche: "market", barnaby: "bank" }[G.req.m.giver];
+    if (at && !(at === "market" && qm)) mapPin(g, MAP_BY[at].x + 14, MAP_BY[at].y - 24, t + 2, "R", "R");
+  }
+  /* the title ribbon */
+  const ttl = "ROARING PINES SURVEY: NOT A CAMPING MAP", tw = textW(ttl) + 8;
+  rect(g, 160 - tw / 2 - 1, 168, tw + 2, 9, "O"); rect(g, 160 - tw / 2, 169, tw, 7, "D");
+  TC(g, ttl, 160, 170, "K", false);
+}
+const priceBit = k => { const it = Eco.items[k], pct = Math.round((it.p / it.base - 1) * 100); return ITEM_BY[k].name + " " + Math.round(it.p) + "G (" + (pct >= 0 ? "+" : "") + pct + "%)"; };
+function mapInfo(id) {
+  const loc = MAP_BY[id], L = [];
+  const news = region => (G.news && G.news.region === region ? "Latest wire: " + G.news.text : "");
+  const cost = repairCost();
+  if (id === "market") {
+    L.push("YOU ARE HERE. Ditche runs the parts stall" + (G.ditcheDisc > 0 ? " and sells to you at the crew rate." : "."));
+    L.push("Kettle: " + G.kettle.cups + " cups. Your mug: " + (G.coffeeBonus > 0 ? "full, plus " + G.coffeeBonus + " haggle." : "empty.") + " Gold " + G.gold + ".");
+    L.push(cupLine());
+  } else if (id === "forest") {
+    L.push("Supplies Timber Planks and Smoked Trout.");
+    L.push(priceBit("planks") + ", " + priceBit("trout") + ".");
+    const n = news("PINEFALL FOREST"); if (n) L.push(n);
+  } else if (id === "toll") {
+    L.push("Sarual's toll corridor. Supplies Brass Rivets and Dark Roast Coffee.");
+    L.push(priceBit("rivets") + ", " + priceBit("coffee") + ".");
+    const n = news("MOSSY TOLL BRIDGE"); if (n) L.push(n);
+    if (G.favors.waiver > 0) L.push("You hold " + G.favors.waiver + " Moss Waiver" + (G.favors.waiver > 1 ? "s" : "") + ".");
+  } else if (id === "lantern") {
+    L.push("Fuel " + Math.round(G.fuel) + " percent. It drains " + (phase() === "dusk" ? "2.2" : "0.8") + " percent a second " + (phase() === "dusk" ? "at dusk" : "in the market") + ".");
+    L.push("A Timber Plank adds 25 percent. You hold " + G.stock.planks + ".");
+  } else if (id === "post") {
+    L.push(G.stages >= 3 ? "All three stages are repaired. The way out is open." : G.stages + " of 3 stages repaired. Next: " + STAGE_NAMES[G.stages] + ".");
+    if (cost) L.push("Stage " + (G.stages + 1) + " needs " + cost.p + " Planks and " + cost.r + " Rivets. You hold " + G.stock.planks + " and " + G.stock.rivets + ". Repairs happen at dusk.");
+  } else if (id === "bank") {
+    L.push("Barnaby's creek bank. He loiters here by day and raids the crate after dusk.");
+    L.push(hasPerk("whisper") ? "Beaver Whisperer keeps him off your planks." : "Grit 5 earns the Beaver Whisperer perk.");
+    if (G.req && G.req.m.giver === "barnaby") L.push("Barnaby has a request open.");
+  } else if (id === "bridge") {
+    L.push(G.stages >= 2 ? "Repaired. The creek is politely bridged." : G.stages === 1 ? "Stage 2 is next. The creek still wants planks." : "Broken. Barnaby is already eyeing the planks.");
+  } else if (id === "gate") {
+    if (G.stages >= 3) L.push("The Ridge Gate stands open. Beyond it, a very good cup of coffee.");
+    else if (G.stages === 2) L.push("The final repair, and a boss fight. Sweet hits take 20 off its 100 HP. Keep the lantern fed.");
+    else L.push("Locked until the creek bridge is repaired. Two stages to go.");
+    const d = META.j.shoos.gate || 0;
+    if (d) L.push("Gates broken so far: " + d + ".");
+  } else if (id === "cup") {
+    L.push(G.stages >= 3 || winsCount() > 0 ? "Beyond the gate: a very good cup of coffee, a warm fire, and Merry Christmas." : "Unknown. It is not on any map, and it is strictly not a campsite.");
+  }
+  const left = Math.max(0, Math.ceil(DAY_LEN - G.dayTime));
+  return { title: loc.name, lines: L, status: "DAY " + G.day + " OF 3, " + (phase() === "dusk" ? "DUSK RUSH" : "MARKET") + ", " + Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0") + " LEFT" };
+}
+function mapSelect(id, quiet) {
+  if (!MAP_BY[id]) return;
+  UI.map = { sel: id, back: UI.map ? UI.map.back : null };
+  const m = mapInfo(id);
+  $("mapInfo").innerHTML = "<b>" + m.title + "</b> <span class=\"hint\">" + m.status + "</span><br>" + m.lines.map(l => "<span>" + l + "</span>").join("<br>");
+  document.querySelectorAll("#mapLocs button").forEach(b => b.classList.toggle("on", b.dataset.id === id));
+  if (!quiet) Snd.fx.blip();
+}
+function mapStep(d) {
+  const i = MAP_LOCS.findIndex(l => l.id === UI.map.sel);
+  mapSelect(MAP_LOCS[(i + d + MAP_LOCS.length) % MAP_LOCS.length].id);
+}
+function mapFit() {
+  const cv = $("mapCv");
+  if (!cv) return;
+  const k = clamp(Math.floor((Math.min(window.innerWidth - 80, 1000)) / MAP_W), 1, 3);
+  cv.style.width = MAP_W * k + "px"; cv.style.height = MAP_H * k + "px";
+}
+function showMap(back) {
+  showOverlay(
+    "<h2>MAP OF ROARING PINES</h2><canvas id=\"mapCv\" width=\"320\" height=\"180\" aria-label=\"Map of the clearing\"></canvas>" +
+    "<div id=\"mapInfo\" aria-live=\"polite\"></div><div class=\"maplocs\" id=\"mapLocs\"></div>" +
+    "<div class=\"btns\"><button class=\"cmd\" id=\"mapClose\" type=\"button\">Close</button><button class=\"cmd\" id=\"mapJournal\" type=\"button\">Journal</button></div>", "map");
+  UI.map = { sel: "market", back: back || closeModal };
+  const host = $("mapLocs");
+  MAP_LOCS.forEach(l => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "mini"; b.dataset.id = l.id; b.textContent = l.short;
+    b.addEventListener("click", () => { Snd.init(); mapSelect(l.id); });
+    host.appendChild(b);
+  });
+  $("mapCv").addEventListener("pointerdown", ev => {
+    Snd.init();
+    const r = $("mapCv").getBoundingClientRect();
+    const x = (ev.clientX - r.left) / r.width * MAP_W, y = (ev.clientY - r.top) / r.height * MAP_H;
+    let best = null, bd = 20;
+    for (const l of MAP_LOCS) { const d = Math.hypot(l.x - x, l.y - y); if (d < bd) { bd = d; best = l; } }
+    if (best) mapSelect(best.id);
+  });
+  bindBtn("mapClose", () => UI.map.back());
+  bindBtn("mapJournal", () => { const back = UI.map.back; showJournal(null, () => showMap(back)); });
+  mapFit(); mapSelect("market", true);
+  const mb = host.querySelector("[data-id=market]"); if (mb) mb.focus({ preventScroll: true });
+  drawMapNow();
+}
+function drawMapNow() {
+  const cv = $("mapCv");
+  if (!cv || !UI.map) return;
+  const g = cv.getContext("2d");
+  g.imageSmoothingEnabled = false;
+  drawMap(g, G.clock, UI.map.sel);
+}
+function openMap() {
+  if (!G) return;
+  if (G.state === "play") { pauseForModal(); showMap(closeModal); }
+}
+window.addEventListener("resize", mapFit);
+/* =====================================================================
+   STORY: the opening sequence and the credits roll. Both draw straight
+   onto the 320x180 world canvas with palette colors and Bayer fades.
+   The opening reuses the cutscene box for its words, so the text, the
+   skip keys and the gamepad all behave like every other cutscene.
+   ===================================================================== */
+const OPENING = [
+  [0, "warden", "Route 12, the map insists. The map has been wrong since the gas station."],
+  [0, "warden", "A brisk detour. Nothing unusual. I am simply not at my destination yet."],
+  [1, "warden", "The sign has four arrows, and every one of them is confident."],
+  [1, "warden", "Campground, left. I am not going to the campground. I am extremely not camping."],
+  [2, "warden", "A warm light between the pines. A lantern, and the smell of dark roast.", true],
+  [3, "ditche", "Darling! A customer. Or a lost person. Financially, the same thing."],
+  [3, "sarual", "State your business, and your moss. Toll Corridor, Form 27-B required."],
+  [3, "barnaby", "Arr, another landlubber. Mind the planks, matey. Tree Law be listening."],
+  [3, "warden", "I am not lost. I am on a detour, and this is not camping."],
+  [3, "ditche", "Three days, darling. Bolt the Waypost, and the road opens. Pour a cup first, or I will not haggle."]
+];
+const OPEN_CAPTIONS = ["ROUTE 12, SOMEWHERE", "A SIGNPOST WITH OPINIONS", "A WARM LIGHT", "ROARING PINES CROSSROADS"];
+const openingWanted = () => !(navigator.webdriver && !window.__FORCEINTRO) && !Store.get("introSeen", false);
+
+/* preview true replays the opening from the title screen and returns there, without starting a run */
+function startOpening(preview) {
+  hideOverlay();
+  G.opening = { t: 0, scene: 0, st: 0, preview: !!preview };
+  Snd.init();
+  Dlg.cutscene(OPENING.map(l => [l[1], l[2], !!l[3]]), finishOpening);
+}
+function finishOpening() {
+  if (!G || !G.opening) return;
+  const preview = G.opening.preview;
+  G.opening = null;
+  Dlg.clear();
+  if (preview) { G.state = "title"; showTitle(); return; }
+  Store.set("introSeen", true);
+  G.state = "intro";
+  showDayIntro();
+}
+function skipOpening() {
+  if (!G || !G.opening) return false;
+  Dlg.cut = null; Dlg.cur = null;
+  finishOpening();
+  return true;
+}
+function updateStory(dt) {
+  const O = G.opening;
+  if (O) {
+    O.t += dt; O.st += dt;
+    const s = Dlg.cut ? OPENING[Math.min(Dlg.cut.i, OPENING.length - 1)][0] : 3;
+    if (s !== O.scene) { O.scene = s; O.st = 0; }
+  }
+  if (CREDITS) {
+    CREDITS.t += dt;
+    for (const it of CREDITS.items) if (it.who && !it.played && it.sy < 96) { it.played = true; Snd.motif(it.who); }
+    if (CREDITS.t >= CREDITS.len) endCredits();
+  }
+}
+
+/* ---------- opening backdrops, baked once ---------- */
+const OPEN_BG = {};
+function bakeOpenBg(kind) {
+  if (OPEN_BG[kind]) return OPEN_BG[kind];
+  const [c, g] = mkCanvas(WORLD_W, WORLD_H);
+  const rng = mulberry32(kind === "road" ? 1201 : kind === "sign" ? 1202 : 1203);
+  g.drawImage(skyFor(kind === "road" ? 0.8 : kind === "sign" ? 0.93 : 0.98), 0, 0);
+  /* stars on the darker two */
+  if (kind !== "road") for (let i = 0; i < 70; i++) { g.fillStyle = PAL[i % 3 ? "G" : "K"]; g.fillRect(Math.floor(rng() * 320), Math.floor(rng() * 70), 1, 1); }
+  const HZ = kind === "road" ? 106 : 112;
+  const tree = (x, base, h, main, dark) => {
+    /* keep the road clear in the first scene */
+    if (kind === "road" && Math.abs(x - 160) < 12 + (base - HZ) * 1.6) return;
+    for (let r = 0; r < h; r++) {
+      const hw = Math.round(1 + (r / h) * (h * 0.24)) + (r % 6 > 3 ? 1 : 0);
+      g.fillStyle = PAL[main]; g.fillRect(x - hw, base - h + r, hw * 2 + 1, 1);
+      g.fillStyle = PAL[dark]; g.fillRect(x + (hw >> 1), base - h + r, hw - (hw >> 1) + 1, 1);
+    }
+  };
+  for (let x = -4; x < 330; x += 6 + Math.floor(rng() * 7)) tree(x, HZ + 4, 26 + Math.floor(rng() * 24), "P", "O");
+  /* ground, with the road in perspective for the first scene */
+  const img = g.createImageData(WORLD_W, WORLD_H - HZ);
+  const u32 = new Uint32Array(img.data.buffer);
+  for (let yy = 0; yy < WORLD_H - HZ; yy++) for (let x = 0; x < WORLD_W; x++) {
+    const y = HZ + yy, b = bayerAt(x, y), n = vnoise(x * 0.1, y * 0.2);
+    let ch;
+    if (kind === "road" && Math.abs(x - 160) < 7 + yy * 1.45) {
+      const edge = Math.abs(x - 160) > 5 + yy * 1.45;
+      const t = n * 0.5 + (b - 0.5) * 0.5;
+      ch = edge ? "D" : t < 0.25 ? "D" : t < 0.6 ? "W" : "C";
+      if (!edge && Math.abs(x - 160) <= 1 + yy * 0.03 && ((yy >> 3) & 1)) ch = "A";
+    } else {
+      const t = n * 0.6 + (b - 0.5) * 0.5;
+      ch = t < 0.3 ? "O" : t < 0.55 ? "P" : "T";
+    }
+    u32[yy * WORLD_W + x] = PAL32[ch];
+  }
+  g.putImageData(img, 0, HZ);
+  for (let x = -6; x < 330; x += 14 + Math.floor(rng() * 10)) tree(x, HZ + 30, 54 + Math.floor(rng() * 40), "T", "P");
+  for (let x = -6; x < 330; x += 40 + Math.floor(rng() * 20)) tree(x, HZ + 50, 90 + Math.floor(rng() * 30), "P", "O");
+  OPEN_BG[kind] = c;
+  return c;
+}
+function openBars(g, cap) {
+  rect(g, 0, 0, WORLD_W, 15, "O"); rect(g, 0, 15, WORLD_W, 1, "G");
+  rect(g, 0, WORLD_H - 15, WORLD_W, 15, "O"); rect(g, 0, WORLD_H - 16, WORLD_W, 1, "G");
+  TC(g, cap, 160, 5, "L");
+  T(g, "ESC SKIPS", WORLD_W - 4 - textW("ESC SKIPS"), WORLD_H - 10, "G", false);
+}
+const ease = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
+function drawSignScene(g, O) {
+  g.drawImage(bakeOpenBg("sign"), 0, 0);
+  /* the post */
+  rect(g, 154, 26, 9, 142, "D"); rect(g, 154, 26, 3, 142, "W"); rect(g, 161, 26, 2, 142, "O");
+  rect(g, 150, 22, 17, 5, "W"); rect(g, 150, 22, 17, 1, "L"); rect(g, 150, 26, 17, 1, "O");
+  const boards = [
+    { y: 36, text: "CAMPGROUND", dir: -1, strike: true }, { y: 62, text: "NOT CAMPING", dir: 1 },
+    { y: 88, text: "PINES 1 MI", dir: 1 }, { y: 114, text: "WRONG WAY", dir: -1 }
+  ];
+  boards.forEach((b, i) => {
+    const k = ease((O.st - 0.2 - i * 0.35) / 0.4);
+    if (k <= 0) return;
+    const w = textW(b.text) * 2 + 14, y = Math.round(b.y - (1 - k) * 40);
+    const x = b.dir > 0 ? 158 : 158 - w;
+    rect(g, x, y, w, 15, "D"); rect(g, x + 1, y + 1, w - 2, 13, "C"); rect(g, x + 1, y + 1, w - 2, 1, "K");
+    for (let j = 0; j < 7; j++) rect(g, b.dir > 0 ? x + w + j : x - 1 - j, y + j, 1, 15 - j * 2, j === 6 ? "D" : "C");
+    for (let j = 0; j < 7; j++) { dot(g, b.dir > 0 ? x + w + j : x - 1 - j, y + j, "D"); dot(g, b.dir > 0 ? x + w + j : x - 1 - j, y + 14 - j, "D"); }
+    const c = textCanvas(b.text, "O", false);
+    g.drawImage(c, 0, 0, c.width, c.height, x + 7, y + 3, c.width * 2, c.height * 2);
+    if (b.strike) { rect(g, x + 5, y + 7, w - 10, 2, "R"); }
+  });
+  contactShadow(g, 66, 153, 7);
+  drawChar(g, "warden", 58, 130, { beat: Math.floor(O.t * 1.1) & 1, blink: (O.t % 3.3) < 0.13 });
+  if (O.st > 1.6) drawGlyph(g, QUEST_ASK, 63, 118 + Math.round(Math.sin(O.t * 4)), "L");
+}
+function drawLightScene(g, O) {
+  g.drawImage(bakeOpenBg("light"), 0, 0);
+  updateFog(O.t, 0.9); g.drawImage(fogCanvas, 0, FOG_Y0);
+  const lx = 238, ly = 84;
+  /* a far off market: roofs, a counter, and warm windows */
+  rect(g, 204, 104, 74, 24, "O"); rect(g, 202, 102, 78, 3, "D"); rect(g, 202, 102, 78, 1, "W");
+  for (const [wx, wy] of [[212, 110], [230, 110], [248, 110], [264, 112]]) { rect(g, wx, wy, 5, 5, "A"); dot(g, wx + 1, wy + 1, "L"); }
+  drawLightRings(g, lx + 6, ly + 6, O.t, 0, 1);
+  g.drawImage(SPR.wayfinderLantern.n, lx, ly);
+  rect(g, lx + 5, ly - 40, 2, 40, "D");
+  for (let i = 0; i < 4; i++) dot(g, 252 + Math.round(Math.sin(O.t * 1.7 + i) * 2), 98 - i * 4 - ((Math.floor(O.t * 2) + i) % 2), "K");
+  const x = lerp(-14, 150, ease(O.st / 5));
+  contactShadow(g, rnd(x) + 8, 153, 6);
+  drawChar(g, "warden", x, 130, { beat: Math.floor(O.t * 6) & 1 });
+}
+function drawRoadScene(g, O) {
+  g.drawImage(bakeOpenBg("road"), 0, 0);
+  updateFog(O.t, 0.7); g.drawImage(fogCanvas, 0, FOG_Y0);
+  const x = lerp(-18, 138, ease(O.st / 7));
+  contactShadow(g, rnd(x) + 8, 156, 6);
+  drawChar(g, "warden", x, 133, { beat: Math.floor(O.t * 6) & 1 });
+  /* the empty travel mug, tilted at the Warden's side */
+  dot(g, x + 15, 146, "G"); dot(g, x + 15, 147, "S");
+  if (O.scene === 0 && O.t < 3.6) {
+    const a = 1 - ease((O.t - 2.6) / 1);
+    if (a > 0) {
+      ditherFill(g, 0.55 * a, "O");
+      TS(g, "WRONG TURN", 160 - textW("WRONG TURN") * 3 / 2, 56, "L", 3);
+      TS(g, "AT ROARING PINES", 160 - textW("AT ROARING PINES") * 2 / 2, 80, "K", 2);
+    }
+  }
+}
+/* Returns true when the scene covered the whole canvas, false when the normal world should draw. */
+function drawOpening(g) {
+  const O = G.opening;
+  if (!O) return false;
+  const s = O.scene;
+  if (s === 0) drawRoadScene(g, O);
+  else if (s === 1) drawSignScene(g, O);
+  else if (s === 2) drawLightScene(g, O);
+  else return false;
+  return true;
+}
+function drawOpeningOverlay(g) {
+  const O = G.opening;
+  if (!O) return;
+  const fade = 1 - ease(O.st / 0.7);
+  if (fade > 0.02) ditherFill(g, fade, "O");
+  openBars(g, OPEN_CAPTIONS[O.scene] || "");
+}
+
+/* ---------- credits ---------- */
+let CREDITS = null;
+const CREDIT_SPEED = 15;
+function creditItems(withRun) {
+  const it = [
+    ["big", "WRONG TURN"], ["big", "AT ROARING PINES"], ["gap", 6], ["sub", "A BRISK LOGISTICS SITUATION"], ["gap", 20],
+    ["head", "CAST"],
+    ["cast", "warden", "WARDEN", "LOST, AND NOT CAMPING"],
+    ["cast", "ditche", "DITCHE", "CROSSROADS PARTS BROKER"],
+    ["cast", "sarual", "SARUAL", "TOLL CORRIDOR CLERK"],
+    ["cast", "barnaby", "BARNABY", "UPHOLDER OF TREE LAW"],
+    ["gap", 8], ["head", "GUEST APPEARANCES"],
+    ["line", "THE RIVET SQUIRREL"], ["line", "THE MARGIN GHOST"], ["line", "THE COFFEE KETTLE"], ["line", "THE RIDGE GATE, AS ITSELF"],
+    ["gap", 12], ["head", "THE MACHINERY"],
+    ["line", "HTML, CSS, AND VANILLA JAVASCRIPT"], ["line", "A 320 BY 180 CANVAS, UPSCALED"], ["line", "SIXTEEN COLORS AND A BAYER MATRIX"],
+    ["line", "MUSIC SEQUENCED LIVE WITH WEB AUDIO"], ["line", "ZERO LIBRARIES AND ZERO FILES"], ["line", "MIT LICENSE"],
+    ["gap", 12], ["head", "SPECIAL THANKS"],
+    ["line", "EVERY MOSS WAIVER EVER STAMPED"], ["line", "THE KETTLE, STILL AT 94.5 C"], ["line", "THE PINES, FOR LISTENING"]
+  ];
+  if (withRun && G) {
+    const r = rateRun();
+    it.push(["gap", 14], ["head", "YOUR RUN"],
+      ["line", "ESCAPED ON DAY " + G.day + " OF 3"], ["line", "GOLD " + G.gold + "   TRADES " + G.totalTrades],
+      ["line", "NATURAL 20S " + G.nat20s + "   CRITTERS SHOOED " + G.shoos], ["line", "REQUESTS FILLED " + G.reqDone],
+      ["line", "THE PERFECT CUP: " + (cupReserve() ? "DONE" : G.cup && G.cup.step > 0 ? G.cup.step + " OF 4" : "NOT STARTED")],
+      ["line", r.title + ", SCORE " + r.score]);
+  }
+  it.push(["gap", 18], ["big", "THANK YOU FOR"], ["big", "ALWAYS AND EVER."], ["gap", 8], ["head", "MERRY CHRISTMAS."], ["gap", 8], ["line", DEDICATION_FROM]);
+  return it;
+}
+const CREDIT_H = { big: 14, sub: 9, head: 12, line: 9, cast: 27 };
+function startCredits(from) {
+  if (CREDITS) return;
+  hideOverlay();
+  const raw = creditItems(from === "victory");
+  let y = 0;
+  const items = raw.map(r => {
+    const h = r[0] === "gap" ? r[1] : CREDIT_H[r[0]];
+    const o = { kind: r[0], a: r[1], b: r[2], c: r[3], y, h, who: r[0] === "cast" ? r[1] : null, sy: 999 };
+    y += h;
+    return o;
+  });
+  CREDITS = { t: 0, from, items, total: y, len: (170 + y + 16) / CREDIT_SPEED };
+}
+function endCredits() {
+  if (!CREDITS) return;
+  const from = CREDITS.from;
+  CREDITS = null;
+  Snd.fx.select();
+  if (!G) return;
+  if (from === "victory" && G.state === "victory") showVictory();
+  else if (G.state === "title") showTitle();
+}
+function drawCredits(g) {
+  const C = CREDITS;
+  if (!C) return;
+  ditherFill(g, 0.84, "O");
+  const top = 170 - C.t * CREDIT_SPEED;
+  for (const it of C.items) {
+    const y = Math.round(top + it.y);
+    it.sy = y + it.h / 2;
+    if (y > WORLD_H - 14 || y + it.h < 16) continue;
+    if (it.kind === "big") { const c = textCanvas(it.a, "L", true); g.drawImage(c, 0, 0, c.width, c.height, 160 - Math.floor(c.width), y, c.width * 2, c.height * 2); }
+    else if (it.kind === "sub") TC(g, it.a, 160, y, "K");
+    else if (it.kind === "head") { TC(g, it.a, 160, y + 1, "A"); rect(g, 160 - textW(it.a) / 2 - 10, y + 3, 7, 1, "B"); rect(g, 160 + textW(it.a) / 2 + 3, y + 3, 7, 1, "B"); }
+    else if (it.kind === "line") TC(g, it.a, 160, y, "K");
+    else if (it.kind === "cast") {
+      const x0 = 160 - 74;
+      contactShadow(g, x0 + 8, y + 24, 6);
+      drawChar(g, it.a, x0, y, { beat: Math.floor(C.t * 1.1 + it.y) & 1, flip: it.a === "barnaby" });
+      T(g, it.b, x0 + 24, y + 6, "L");
+      T(g, it.c, x0 + 24, y + 15, "K");
+    }
+  }
+  /* letterbox with a soft dithered edge */
+  for (let i = 0; i < 6; i++) for (let x = 0; x < WORLD_W; x++) {
+    if (bayerAt(x, i) < (1 - i / 6)) { dot(g, x, 16 + i, "O"); dot(g, x, WORLD_H - 17 - i, "O"); }
+  }
+  rect(g, 0, 0, WORLD_W, 15, "O"); rect(g, 0, WORLD_H - 15, WORLD_W, 15, "O");
+  rect(g, 0, 15, WORLD_W, 1, "G"); rect(g, 0, WORLD_H - 16, WORLD_W, 1, "G");
+  TC(g, "CREDITS", 160, 5, "L");
+  T(g, "ESC OR CLICK SKIPS", WORLD_W - 4 - textW("ESC OR CLICK SKIPS"), WORLD_H - 10, "G", false);
+}
 
 /* =====================================================================
    SELF TEST: open index.html?selftest and the game checks its own rules
@@ -5311,6 +6260,7 @@ function runSelfTest() {
   };
   const rngSave = { seed: RNG.seed, locked: RNG.locked }, j0 = JSON.stringify(META.j), konami0 = konamiAt;
   Store.mem = {};
+  Store.set("introSeen", true);
   const play = o => { G = freshGame(); Eco.init(); Dlg.clear(); FX.clear(); hideOverlay(); G.state = "play"; G.dayTime = 3; Object.assign(G, o || {}); return G; };
   const noDash = s => !/[\u2013\u2014]/.test(s);
   const pureBW = () => {
@@ -5481,9 +6431,9 @@ function runSelfTest() {
   });
 
   /* ---- journal, hall of fame, epilogue ---- */
-  t("journal has 33 unique entries across all tabs", () => {
+  t("journal has 38 unique entries across all tabs", () => {
     const ids = new Set(JOURNAL.map(e => e.id));
-    return JOURNAL.length === 33 && ids.size === 33 && JOURNAL_TABS.every(tab => JOURNAL.some(e => e.cat === tab)) && JOURNAL.every(e => noDash(e.name + e.text));
+    return JOURNAL.length === 38 && ids.size === 38 && JOURNAL_TABS.every(tab => JOURNAL.some(e => e.cat === tab)) && JOURNAL.every(e => noDash(e.name + e.text));
   });
   t("discovering an entry counts it once and queues a toast", () => {
     META.j = { seen: {}, shoos: {} }; META.toast = null;
@@ -5653,6 +6603,186 @@ function runSelfTest() {
     return cont && ask && !$("bCont") && noDash(Save.describe(Object.assign(Save.peek() || { day: 1, snap: { stages: 0, gold: 1 } }, {})));
   });
 
+
+  /* ---- sky, sun, moon, clouds, birds, and ambient sound ---- */
+  const palSet = new Set(Object.values(SPRITE_PALETTE).filter(Boolean).map(h => parseInt(h.slice(1), 16)));
+  const onlyPalette = cv => {
+    const d = cv.getContext("2d").getImageData(0, 0, cv.width, cv.height).data;
+    for (let i = 0; i < d.length; i += 4) if (d[i + 3] === 255 && !palSet.has((d[i] << 16) | (d[i + 1] << 8) | d[i + 2])) return false;
+    return true;
+  };
+  const sig = cv => { const d = cv.getContext("2d").getImageData(0, 0, cv.width, cv.height).data; let h = 0; for (let i = 0; i + 2 < d.length; i += 4 * 37) h = (Math.imul(h, 31) + d[i] + d[i + 1] * 3 + d[i + 2] * 7) | 0; return h; };
+  t("the sky is a 16 color Bayer dither at every time of day", () => [0, 0.1, 0.22, 0.4, 0.55, 0.7, 0.8, 0.9, 1].every(v => { const c = skyFor(v); return c.width === 320 && c.height === 106 && onlyPalette(c); }));
+  t("the sky really changes from dawn to noon to dusk to night", () => {
+    const s = [0, 0.35, 0.72, 1].map(v => sig(skyFor(v)));
+    return new Set(s).size === 4;
+  });
+  t("time of day follows the clock, with fixed looks for the title, day card and ending", () => {
+    play({ dayTime: 0 }); const a = todNow(); G.dayTime = DAY_LEN; const b = todNow(); G.dayTime = 25; const m = todNow();
+    G.state = "title"; const ti = todNow(); G.state = "intro"; const di = todNow(); G.state = "victory"; const vi = todNow();
+    return a === 0 && b === 1 && Math.abs(m - 1 / 3) < 0.01 && ti === 0.74 && di === 0.02 && vi === 0.03;
+  });
+  t("the sun and clouds show by day, the moon and stars by night", () => {
+    const px = (fn, tod) => { const [c, g] = mkCanvas(320, 106); fn(g, tod); return g.getImageData(0, 0, 320, 106).data.reduce((n, v, i) => n + (i % 4 === 3 && v > 0 ? 1 : 0), 0); };
+    play();
+    return px((g, v) => drawSun(g, v), 0.3) > 30 && px((g, v) => drawSun(g, v), 0.9) === 0 &&
+      px((g, v) => drawMoon(g, v), 0.95) > 10 && px((g, v) => drawMoon(g, v), 0.3) === 0 &&
+      starLevel(0.3) === 0 && starLevel(1) === 1 && px((g, v) => drawStars(g, 1, v), 1) > 40 && px((g, v) => drawClouds(g, 3, v, 2), 0.3) > 60;
+  });
+  t("the sun rides an arc and sets behind the pines", () => { const a = sunPos(0), b = sunPos(0.4), c = sunPos(0.8); return a.y > 90 && b.y < 40 && c.y > 90 && a.x < b.x && b.x < c.x; });
+  t("frames render clean at dawn, noon, golden hour, dusk and night", () => {
+    let bad = 0;
+    for (const dt of [0, 12, 40, 52, 62, 74]) { play({ dayTime: dt }); renderWorld(); bad += pureBW(); }
+    return { ok: bad === 0, info: bad + " pixels" };
+  });
+  t("birds fly by day and not at night, and leaves follow the day count", () => {
+    play({ dayTime: 5 }); AMB.birds = []; AMB.birdT = 0; ambientTick(0.01);
+    const day = AMB.birds.length > 0 || REDUCED_MOTION;
+    play({ dayTime: 70 }); AMB.birds = []; AMB.birdT = 0; ambientTick(0.01);
+    const night = AMB.birds.length === 0;
+    AMB.birds = [];
+    return day && night && LEAVES.length === 16;
+  });
+  t("ambient sounds exist and stay quiet without an audio context", () => typeof Snd.fx.chirp === "function" && typeof Snd.fx.cricket === "function" && (Snd.fx.chirp(), Snd.fx.cricket(), true));
+
+  /* ---- Ditche's questline, The Perfect Cup ---- */
+  const cutEnd = () => { while (Dlg.cut) Dlg.advance(); Dlg.clear(); };
+  t("the questline has four steps with clean dialogue from Ditche and Warden only", () =>
+    CUP_STEPS.length === 4 && CUP_STEPS.every(s => noDash(s.name + s.hint + s.remind + (s.gateHint || "") + s.ask.concat(s.done).map(l => l[1]).join("")) &&
+      s.ask.concat(s.done).every(l => l[0] === "ditche" || l[0] === "warden")));
+  t("Ditche offers no quest before a good pour, then shows a ! and asks", () => {
+    play(); const none = cupMark() === ""; talkTo("ditche"); const quiet = G.state === "play" && !G.cup.asked;
+    G.coffeeBonus = 2; const bang = cupMark() === "!"; talkTo("ditche"); const asked = G.state === "cut" && G.cup.asked && G.cup.step === 0;
+    cutEnd();
+    return none && quiet && bang && asked && journalSeen("q_cup") > 0;
+  });
+  t("First Sip takes one coffee, pays 20 gold and 15 XP, and shows a ? when ready", () => {
+    play({ coffeeBonus: 2 }); talkTo("ditche"); cutEnd();
+    G.stock.coffee = 0; const waiting = cupMark() === ""; talkTo("ditche"); const stay = G.cup.step === 0;
+    G.stock.coffee = 2; const q = cupMark() === "?"; const g0 = G.gold, x0 = G.xp; talkTo("ditche"); cutEnd();
+    return waiting && stay && q && G.cup.step === 1 && G.stock.coffee === 1 && G.gold === g0 + 20 && G.xp === x0 + 15 && journalSeen("q_sip") > 0;
+  });
+  t("The Right Mug completes when the High-Altitude Roast is combined", () => {
+    play({ coffeeBonus: 2, cup: { step: 1, asked: false, poured: false } }); talkTo("ditche"); cutEnd();
+    const asked = G.cup.asked && G.cup.step === 1; tryCombine("mug", "beans"); cutEnd();
+    const ready = cupMark() === "?"; talkTo("ditche"); cutEnd();
+    return asked && ready && G.cup.step === 2 && journalSeen("q_mug") > 0;
+  });
+  t("The Real Pour uses a thin band, rewards a perfect pour with +3, and fails softly", () => {
+    play({ coffeeBonus: 2, kettle: { cups: 4, temp: 94.5 }, cup: { step: 2, asked: true, poured: false } });
+    const open = cupPourOpen(); openPour(); const thin = G.pour.special && Math.abs(G.pour.hi - G.pour.lo - 0.09) < 0.001;
+    pourDown(); G.pour.level = G.pour.lo - 0.1; pourUp(); const miss = G.cup.step === 2 && G.coffeeBonus === 2;
+    G.pour = { state: "idle", level: 0, lo: 0.6, hi: 0.76, t: 0, msg: "" }; openPour(); pourDown(); G.pour.level = (G.pour.lo + G.pour.hi) / 2; pourUp();
+    const msg = G.pour.msg; cutEnd();
+    return open && thin && miss && G.cup.step === 3 && G.coffeeBonus === 3 && /PERFECT \+3/.test(msg) && journalSeen("q_pour") > 0;
+  });
+  t("The Reserve waits for Day 2, takes a coffee and a trout, and widens the gold band", () => {
+    play({ day: 1, coffeeBonus: 2, cup: { step: 3, asked: false, poured: true } });
+    talkTo("ditche"); const gated = G.cup.step === 3 && !G.cup.asked && /Day 2/.test(cupLine());
+    G.day = 2; talkTo("ditche"); cutEnd(); const asked = G.cup.asked;
+    G.stock.coffee = 0; G.stock.trout = 0; talkTo("ditche"); const short = G.cup.step === 3;
+    G.stock.coffee = 1; G.stock.trout = 1; const g0 = G.gold; talkTo("ditche"); cutEnd();
+    const done = G.cup.step === 4 && cupDone() && cupReserve() && G.gold === g0 + 30 && G.stock.coffee === 0 && G.stock.trout === 0 && journalSeen("q_last") > 0;
+    G.coffeeBonus = 0; G.kettle.cups = 3; openPour(); const wide = Math.abs(G.pour.hi - G.pour.lo - 0.2) < 0.001 && !G.pour.special;
+    return gated && asked && short && done && wide;
+  });
+  t("finishing the questline adds 25 to the score and changes Ditche's epilogue", () => {
+    play({ gold: 100 }); const a = rateRun().score, e0 = epilogue()[0][1]; G.cup = { step: 4, asked: false, poured: true };
+    return rateRun().score === a + 25 && /Reserve tin/.test(epilogue()[0][1]) && e0 !== epilogue()[0][1] && noDash(epilogue()[0][1]);
+  });
+  t("quest progress rides the morning snapshot, retry, and the save slot", () => {
+    play({ day: 2, cup: { step: 2, asked: true, poured: false } }); takeSnapshot(); Save.write();
+    G.cup = { step: 0, asked: false, poured: false }; retryDay(); const retried = G.cup.step === 2 && G.cup.asked;
+    G.cup = { step: 0, asked: false, poured: false }; const ok = Save.load(); const loaded = ok && G.cup.step === 2 && G.cup.asked;
+    const d = JSON.parse(JSON.stringify(Store.get("save", null))); delete d.snap.cup; Store.set("save", d); Save.load();
+    const legacy = G.cup.step === 0 && !G.cup.asked;
+    const bad = JSON.parse(JSON.stringify(d)); bad.snap.cup = { step: 9 };
+    return retried && loaded && legacy && !Save.valid(bad) && Save.valid(d);
+  });
+  t("the quest shows in the side panel and the goal strip", () => {
+    play({ coffeeBonus: 2 }); refreshSheet(); const a = /FIRST SIP/.test($("quest").textContent) || /Ditche has a job/.test($("quest").textContent);
+    return a && /QUEST/.test(goalText()) && (G.cup.step = 4, refreshSheet(), /done/.test($("quest").textContent));
+  });
+
+  /* ---- the map ---- */
+  t("the map has nine places inside the canvas, and every road stays inside it too", () =>
+    MAP_LOCS.length === 9 && new Set(MAP_LOCS.map(l => l.id)).size === 9 && MAP_LOCS.every(l => l.x > 8 && l.x < 312 && l.y > 8 && l.y < 172 && l.name === l.name.toUpperCase()) &&
+    MAP_ROADS.every(r => r.pts.every(([x, y]) => x >= 0 && x < 320 && y >= 0 && y < 180)));
+  t("the map art is pure palette, and every place explains itself without dashes", () => {
+    play({ coffeeBonus: 2 });
+    return onlyPalette(MAP_BG) && MAP_LOCS.every(l => { const m = mapInfo(l.id); return m.lines.length > 0 && noDash(m.title + m.status + m.lines.join("")); });
+  });
+  t("the map shows the live stage, the gate, and the hidden destination", () => {
+    Store.set("wins", 0); play({ stages: 0 }); const a = mapInfo("gate").lines.join(" "), c0 = mapInfo("cup").lines.join(" ");
+    G.stages = 2; const b = mapInfo("gate").lines.join(" "); G.stages = 3; const c = mapInfo("gate").lines.join(" "), c1 = mapInfo("cup").lines.join(" ");
+    return /Locked/.test(a) && /boss fight/.test(b) && /stands open/.test(c) && /Unknown/.test(c0) && /Merry Christmas/.test(c1) && /Pinefall|Timber/.test(mapInfo("forest").lines.join(" "));
+  });
+  t("W opens the map, arrows move the pin, and the map closes back to play", () => {
+    play(); openMap();
+    const open = G.state === "modal" && !!UI.map && !!$("mapCv") && UI.map.sel === "market";
+    mapStep(1); const stepped = UI.map.sel === "post";
+    window.dispatchEvent(new KeyboardEvent("keydown", { code: "ArrowRight", bubbles: true })); const keyed = UI.map.sel === "toll";
+    drawMapNow(); const drawn = onlyPalette($("mapCv"));
+    window.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyW", bubbles: true }));
+    return open && stepped && keyed && drawn && G.state === "play" && !UI.map && !$("overlay").classList.contains("show");
+  });
+  t("the journal and the map link to each other", () => {
+    play(); openJournal(); const j = !!$("jMap"); $("jMap").click(); const m = !!UI.map && G.state === "modal";
+    $("mapJournal").click(); const back = !!$("jgrid"); closeModal();
+    return j && m && back && G.state === "play" && !!$("btnMap");
+  });
+  t("the journal has a Quests tab and the journal count is 38", () => JOURNAL.length === 38 && JOURNAL_TABS.includes("QUESTS") && JOURNAL.filter(e => e.cat === "QUESTS").length === 5);
+
+  /* ---- the opening and the credits ---- */
+  t("the opening has ten lines across four scenes with clean words from the cast", () =>
+    OPENING.length === 10 && [0, 1, 2, 3].every(s => OPENING.some(l => l[0] === s)) && OPENING.every(l => ["warden", "ditche", "sarual", "barnaby"].includes(l[1]) && noDash(l[2])) && OPEN_CAPTIONS.length === 4);
+  t("every opening scene renders with no pure black or white", () => {
+    let bad = 0;
+    for (const s of [0, 1, 2, 3]) { play(); G.opening = { t: 6, scene: s, st: 4 }; renderWorld(); bad += pureBW(); }
+    G.opening = null;
+    return { ok: bad === 0, info: bad + " pixels" };
+  });
+  t("the opening plays as a cutscene, can be skipped, and is only marked seen when it starts a run", () => {
+    Store.set("introSeen", false); play(); G.state = "title"; startOpening(true);
+    const preview = G.state === "cut" && !!G.opening && !!Dlg.cut && todNow() === 0.74;
+    skipOpening(); const home = G.state === "title" && !G.opening && !!$("bStart") && Store.get("introSeen", false) === false;
+    play(); startOpening(false); const run = G.state === "cut" && G.opening && !G.opening.preview;
+    updateStory(0.5); Dlg.cut.i = 5; updateStory(0.1); const scene = G.opening.scene === 3;
+    skipOpening(); const card = G.state === "intro" && !G.opening && !!$("bGo") && Store.get("introSeen", false) === true;
+    Store.set("introSeen", true);
+    return preview && home && run && scene && card;
+  });
+  t("a new run plays the opening only until it has been seen, and never for daily or Plus", () => {
+    Store.set("introSeen", false);
+    const was = navigator.webdriver; let hidden = false;
+    try { Object.defineProperty(navigator, "webdriver", { value: false, configurable: true }); hidden = true; } catch (e) { hidden = false; }
+    const wants = openingWanted();
+    newRun({ plus: true }); const plusSkips = G.state === "intro" && !G.opening && !!$("bGo");
+    newRun({ daily: true }); const dailySkips = !G.opening;
+    newRun(); const first = G.state === "cut" && !!G.opening;
+    skipOpening(); const second = (newRun(), !G.opening && !openingWanted());
+    if (hidden) { try { delete navigator.webdriver; } catch (e) { /* ignore */ } if (was) Object.defineProperty(navigator, "webdriver", { value: was, configurable: true }); }
+    Store.set("introSeen", true);
+    return (!hidden || wants) && plusSkips && dailySkips && (!hidden || first) && second;
+  });
+  t("the credits roll from the title, honor skip, and return to the title", () => {
+    play(); G.state = "title"; showTitle(); const btn = !!$("bCred") && !!$("bIntro");
+    startCredits("title"); const on = !!CREDITS && !$("overlay").classList.contains("show");
+    const text = CREDITS.items.map(i => (i.a || "") + (i.b || "") + (i.c || "")).join(" ");
+    const words = /THANK YOU FOR/.test(text) && /ALWAYS AND EVER/.test(text) && /MERRY CHRISTMAS/.test(text) && /Warden, Ditche, Sarual, and Barnaby/.test(text) && ["WARDEN", "DITCHE", "SARUAL", "BARNABY"].every(n => text.indexOf(n) >= 0);
+    let bad = 0; for (const tt of [0, 8, 20, 36]) { CREDITS.t = tt; renderWorld(); bad += pureBW(); }
+    window.dispatchEvent(new KeyboardEvent("keydown", { code: "Escape", bubbles: true }));
+    return btn && on && words && noDash(text) && bad === 0 && !CREDITS && G.state === "title" && $("overlay").classList.contains("title");
+  });
+  t("the credits from the victory screen add the run summary and come back to the victory screen", () => {
+    play({ day: 3, stages: 3, gold: 140, totalTrades: 12, cup: { step: 4, asked: false, poured: true } }); startVictory(); showVictory();
+    const btn = !!$("bCredits"); $("bCredits").click();
+    const text = CREDITS.items.map(i => (i.a || "")).join(" ");
+    const run = /YOUR RUN/.test(text) && /GOLD 140/.test(text) && /PERFECT CUP: DONE/.test(text);
+    CREDITS.t = CREDITS.len + 1; updateStory(0.01);
+    return btn && run && !CREDITS && G.state === "victory" && $("overlay").classList.contains("victory");
+  });
+
   /* ---- store, controller, page structure ---- */
   t("store round trips in memory and returns defaults", () => { Store.set("zz", { a: 1 }); return Store.get("zz", null).a === 1 && Store.get("nope", 7) === 7; });
   t("controller: A pours, then D-pad down selects the next good", () => {
@@ -5678,7 +6808,7 @@ function runSelfTest() {
   META.j = JSON.parse(j0); META.toast = null; WIPE = null; PARADE = null; konamiAt = konami0;
   RNG.locked = rngSave.locked;
   if (rngSave.locked) RNG.init(rngSave.seed); else RNG.init((Date.now() ^ 0x9E3779B9) >>> 0);
-  META.preLock = null;
+  META.preLock = null; CREDITS = null; AMB.birds = [];
   G = freshGame(); Eco.init(); Dlg.clear(); FX.clear(); hideOverlay(); G.verb = "talk";
   uiDirty.all = true; buildTargets(); showTitle();
 

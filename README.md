@@ -27,10 +27,34 @@ Open `index.html` in any modern browser. The title screen introduces the cast; p
 
 ### Journal, perks and gear
 
-- **Journal (J or the Journal button):** a field notebook with six tabs: People, Critters, Goods, Recipes, Events and Secrets (33 entries in all, including the Ridge Gate). Entries fill in the first time you meet someone, trade a good, craft a recipe, shoo a critter, or live through a random event. Unmet entries show as silhouettes. It is saved in local storage, so it survives new runs and page reloads.
+- **Journal (J or the Journal button):** a field notebook with seven tabs: People, Critters, Goods, Recipes, Events, Quests and Secrets (38 entries in all, including the Ridge Gate and the coffee questline). Entries fill in the first time you meet someone, trade a good, craft a recipe, shoo a critter, or live through a random event. Unmet entries show as silhouettes. It is saved in local storage, so it survives new runs and page reloads.
 - **Perks:** each stat unlocks a perk at 3 and another at 5. Charm gives Silver Tongue (a natural 19 also wins) and Runway Regular (Ditche never looks stingy). Logistics gives Foreman's Eye (a slower bolt marker) and Spare Parts (every finished repair refunds a rivet). Grit gives Lantern Heart (less dusk drain) and Beaver Whisperer (Barnaby stops raiding). Earned perks show as badges on the character sheet.
 - **Gear slots:** the three crafted items (True-ish North Pointer, High-Altitude Roast, Shortcut Permit) sit in equipment slots on the sheet and show what they do once you build them.
 - **WAYFINDER FLARE** now plays a short battle style summon: letterbox bars, dithered light rays, and a sliding title card.
+
+### The Perfect Cup (Ditche's questline)
+
+Once you have poured a coffee at the kettle, Ditche has a job for you. A small gold "!" appears beside his thought bubble when he wants to talk, and a "?" when a step is ready to hand in. The side panel and the top strip both name the current step. The quest has four steps and every reward is gold and XP:
+
+1. **First Sip:** pour a coffee for the +2 haggle bonus, then bring Ditche one Dark Roast.
+2. **The Right Mug:** craft the High-Altitude Roast and show it to him.
+3. **The Real Pour:** a special pour with a very thin perfect band. A perfect pour finishes the step and adds +3 haggle bonus instead of the usual +2.
+4. **The Reserve:** from Day 2, hand over one coffee and one trout. His private tin makes every later pour easier (a wider perfect band and a +3 perfect bonus), adds 25 to your score, and changes his line in the epilogue.
+
+The questline is saved with the dawn autosave, restored by Retry Day, and listed in the journal's Quests tab.
+
+### Map screen
+
+Press **W**, click the MAP button in the top bar, or click the right stick on a controller. The hand-drawn map of Roaring Pines has nine places: the forest road, the lantern post, the market, the Waypost, the toll corridor, Barnaby's creek bank, the bridge, the Ridge Gate and Ditche's cup. Arrow keys or clicks move between pins, and the card underneath shows current prices by region, wire news, the Waypost stage, the boss and your quest step. The roads are dashed until the first stage is repaired. The map links to the journal and back.
+
+### Opening and credits
+
+- **Opening sequence:** the first time you start a detour there is a short four scene prologue (the wrong turn, the sign, the light, the crossroads) with letterbox bars. Escape, Start on a controller, or a click skips it. It plays once; **Watch Intro** on the title screen replays it any time, and it is skipped in automated browsers.
+- **Credits:** a dithered roll with the cast, the thank you line and your run summary when it follows a win. Open it from the title screen (**Credits**) or the victory card (**Credits**). Escape, Space, Enter or a click ends it.
+
+### Day and night
+
+The sky follows the day clock through seven keyframes (dawn, morning, noon, afternoon, golden hour, sunset, night), cross faded with the same Bayer dither and drawn only with palette colors. A sun arcs overhead and sets, the moon and stars come up at dusk, clouds drift faster on later days, leaves blow past, birds cross the sky by day, and chirps give way to crickets at night. The lantern glow, fireflies and a warm golden-hour tint all follow the same clock. Reduced motion turns the birds off.
 
 ### After you win
 
@@ -53,6 +77,7 @@ Open `index.html` in any modern browser. The title screen introduces the cast; p
 | M | Music on or off |
 | C | CRT shader on or off |
 | J | Journal |
+| W | Map of Roaring Pines |
 | Backquote (`~`) | Debug console |
 
 Settings (sound, music, display mode, seed lock), your best rating, journal, wins, hall of fame and daily bests are remembered in local storage when the browser allows it.
@@ -95,7 +120,7 @@ Any standard gamepad works. The first button press connects it (a small toast co
 
 ## Self test
 
-Open `index.html?selftest` (add `?selftest` to the address). The game runs about 70 checks on itself in the page and shows a PASS or FAIL list: canvas size, palette rules, sprite grids, pure black and white pixels in rendered frames, seeded RNG, starting prices and elasticity, repair costs, recipes and their exact lines, haggle math, mood shifts, perks, request and event caps over many simulated days, journal and hall of fame rules, Detour Plus, Daily Detour, the secret code, the screen wipe, the Ridge Gate boss rules, music data and state mapping, save and load, and a fake gamepad. It runs in memory, never touches your saved data, and puts the title screen back when it finishes. The result is also in the tab title and in `window.__selftest`.
+Open `index.html?selftest` (add `?selftest` to the address). The game runs about 100 checks on itself in the page and shows a PASS or FAIL list: canvas size, palette rules, sprite grids, pure black and white pixels in rendered frames, seeded RNG, starting prices and elasticity, repair costs, recipes and their exact lines, haggle math, mood shifts, perks, request and event caps over many simulated days, journal and hall of fame rules, Detour Plus, Daily Detour, the secret code, the screen wipe, the Ridge Gate boss rules, music data and state mapping, save and load, a fake gamepad, the sky at six times of day, the questline end to end, the map, the opening and the credits. It runs in memory, never touches your saved data, and puts the title screen back when it finishes. The result is also in the tab title and in `window.__selftest`.
 
 ## How it is built
 
@@ -106,6 +131,7 @@ This is deliberately one file with no toolchain. Notes for anyone reading the so
 - **Sprites:** the four cast sprites (16x24) and five small props (12x12) are plain string grids decoded once into cached canvases.
 - **Seeded randomness:** the game uses a mulberry32 generator. A run is fully determined by its seed, which is why Daily Detour and the seed lock work. Cosmetic effects use a separate generator so they never disturb the run.
 - **Economy:** four goods with mean reverting prices, per item elasticity, scheduled regional shocks, and sparklines of recent history.
+- **Sky and story:** `skyFor` blends keyframed five color ramps with the Bayer matrix, so the day cycle stays inside the palette. The opening and credits are drawn on the same pixel canvas from baked backdrops, and the quest rides on the normal dialogue cutscene queue.
 - **State machine:** title, intro, play, modal, cutscene, summary, loss and victory, with a small dialogue queue and a pause that suspends the clock.
 - **Display:** the 2D canvas is the source of truth. A single pass WebGL shader (NEAREST filtered texture) draws the CRT look on top, and the game falls back to plain 2D when WebGL is missing or lost.
 - **Audio:** every sound is synthesized with the Web Audio API at runtime. Music is data: each track is a tempo, a chord and bass per bar, an arpeggio, a lead melody and drum patterns, played by one lookahead scheduler with crossfades between tracks.
