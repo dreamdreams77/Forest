@@ -17,6 +17,21 @@ Open `index.html` in any modern browser. The title screen introduces the cast; p
 - **Win:** repair all three Waypost stages by the end of Day 3 dusk. **Lose:** the lantern hits 0 percent, or Day 3 ends first. Retry Day restores the morning snapshot.
 - The strip in the top bar always tells you the next useful thing to do.
 
+### Journal, perks and gear
+
+- **Journal (J or the Journal button):** a field notebook with six tabs: People, Critters, Goods, Recipes, Events and Secrets (32 entries in all). Entries fill in the first time you meet someone, trade a good, craft a recipe, shoo a critter, or live through a random event. Unmet entries show as silhouettes. It is saved in local storage, so it survives new runs and page reloads.
+- **Perks:** each stat unlocks a perk at 3 and another at 5. Charm gives Silver Tongue (a natural 19 also wins) and Runway Regular (Ditche never looks stingy). Logistics gives Foreman's Eye (a slower bolt marker) and Spare Parts (every finished repair refunds a rivet). Grit gives Lantern Heart (less dusk drain) and Beaver Whisperer (Barnaby stops raiding). Earned perks show as badges on the character sheet.
+- **Gear slots:** the three crafted items (True-ish North Pointer, High-Altitude Roast, Shortcut Permit) sit in equipment slots on the sheet and show what they do once you build them.
+- **WAYFINDER FLARE** now plays a short battle style summon: letterbox bars, dithered light rays, and a sliding title card.
+
+### After you win
+
+- **Epilogue and hall of fame:** the ending shows a short cast epilogue that depends on your rating. If your score makes the top ten, enter three arcade initials (arrow keys or type letters, Enter to save). The Hall of Fame is on the title screen.
+- **Detour Plus:** unlocked by your first win. It is the same trip, harder: you start with 50 gold, every stage needs one more rivet, pests come faster, the lantern drains faster, and Ditche is less generous. Wins score a bonus.
+- **Daily Detour:** one shared seed per calendar day, so everyone gets the same market and the same shocks. Your best score of the day is kept, and Copy Result puts a short shareable summary on your clipboard.
+- There is one secret code from the golden age of console games. Try it on the title screen.
+- Day changes and the title menu use a short dithered screen wipe. It is skipped when the operating system asks for reduced motion.
+
 ### Controls
 
 | Key | Action |
@@ -29,9 +44,10 @@ Open `index.html` in any modern browser. The title screen introduces the cast; p
 | P | Pause (also pauses when the tab loses focus) |
 | M | Music on or off |
 | C | CRT shader on or off |
+| J | Journal |
 | Backquote (`~`) | Debug console |
 
-Settings (sound, music, display mode, seed lock) and your best rating are remembered in local storage when the browser allows it.
+Settings (sound, music, display mode, seed lock), your best rating, journal, wins, hall of fame and daily bests are remembered in local storage when the browser allows it.
 
 ## Display
 
@@ -41,6 +57,41 @@ The world is drawn on a locked 320x180 offscreen canvas with a 16 color palette,
 - **Raw:** plain integer-scaled 2D with image smoothing off. This is also the automatic fallback if WebGL is missing or the context is lost.
 
 Toggle with the CRT button, the `C` key, or the `crt` console command. Particles (steam, spark bursts, flare rings, coffee splashes) are integer-snapped, palette-only, and fade with a Bayer dither instead of alpha.
+
+### Controller
+
+Any standard gamepad works. The first button press connects it (a small toast confirms), and rumble is used for flares, natural 20s, rivet hits and thefts where the pad supports it.
+
+| Button | Action |
+| --- | --- |
+| A | The main action: pour coffee, strike the rivet bar, shoo the nearest pest, start the repair, or start a haggle |
+| B | Decline, back, or close |
+| X | Accept or hand in |
+| Y | Haggle the selected item |
+| LB / RB | Sell / buy the selected item |
+| LT or RT | WAYFINDER FLARE |
+| D-pad or left stick | Up and down pick an item, left and right talk to the cast (in menus they move focus, and A clicks) |
+| Start | Pause |
+| Back | Journal |
+
+## Self test
+
+Open `index.html?selftest` (add `?selftest` to the address). The game runs about 50 checks on itself in the page and shows a PASS or FAIL list: canvas size, palette rules, sprite grids, pure black and white pixels in rendered frames, seeded RNG, starting prices and elasticity, repair costs, recipes and their exact lines, haggle math, mood shifts, perks, request and event caps over many simulated days, journal and hall of fame rules, Detour Plus, Daily Detour, the secret code, the screen wipe, and a fake gamepad. It runs in memory, never touches your saved data, and puts the title screen back when it finishes. The result is also in the tab title and in `window.__selftest`.
+
+## How it is built
+
+This is deliberately one file with no toolchain. Notes for anyone reading the source:
+
+- **Locked pixel canvas:** all art is drawn at 320x180 on an offscreen canvas, with every coordinate rounded to an integer, then scaled up at an integer factor with smoothing off.
+- **16 color palette:** every sprite pixel and effect comes from `SPRITE_PALETTE`. Pure black and pure white never appear, and there are no canvas gradients or blur. Sky, fog, light rays and fades use a 4x4 Bayer matrix for ordered dithering.
+- **Sprites:** the four cast sprites (16x24) and five small props (12x12) are plain string grids decoded once into cached canvases.
+- **Seeded randomness:** the game uses a mulberry32 generator. A run is fully determined by its seed, which is why Daily Detour and the seed lock work. Cosmetic effects use a separate generator so they never disturb the run.
+- **Economy:** four goods with mean reverting prices, per item elasticity, scheduled regional shocks, and sparklines of recent history.
+- **State machine:** title, intro, play, modal, cutscene, summary, loss and victory, with a small dialogue queue and a pause that suspends the clock.
+- **Display:** the 2D canvas is the source of truth. A single pass WebGL shader (NEAREST filtered texture) draws the CRT look on top, and the game falls back to plain 2D when WebGL is missing or lost.
+- **Audio:** every sound and the music loop are synthesized with the Web Audio API at runtime. There are no audio files.
+- **Persistence:** a thin `localStorage` wrapper with an in memory mode, which the self test uses.
+- **Writing rule:** the project uses no em dashes or en dashes in code, comments, strings or docs, and the self test checks the page source for them.
 
 ## Debug console
 

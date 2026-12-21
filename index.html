@@ -134,6 +134,34 @@ canvas.ic{width:24px;height:24px;image-rendering:pixelated;flex:0 0 auto}
 .stat small{display:block;color:var(--crema);font-size:10px}
 #xpline{display:flex;justify-content:space-between;color:var(--gold);margin-bottom:6px}
 #satchel,#buffs{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:6px}
+#gear{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-bottom:6px}
+.gslot{background:var(--ink);border:2px dashed var(--slate2);border-radius:4px;padding:3px 4px;font-size:10px;line-height:1.2;min-height:46px;display:flex;flex-direction:column;gap:2px;color:var(--slate2);text-shadow:none}
+.gslot .gh{display:flex;align-items:center;gap:4px;letter-spacing:1px;font-size:10px}
+.gslot .ic{opacity:.35}
+.gslot.on{border-style:solid;border-color:var(--gold);color:var(--parch)}
+.gslot.on .ic{opacity:1}
+.gslot.on .gh{color:var(--gold)}
+#perks{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}
+.perk{background:var(--ink);border:2px solid var(--slate2);border-radius:10px;padding:0 7px;font-size:10px;color:var(--slate2);text-shadow:none;cursor:help}
+.perk.on{border-color:var(--amber);color:var(--gold)}
+.plus{color:var(--ink);background:var(--amber);border-radius:3px;padding:0 5px;font-size:10px;min-width:0!important;text-shadow:none}
+.jtabs{display:flex;flex-wrap:wrap;gap:5px;margin:4px 0 8px}
+.jtabs .mini.on{border-color:var(--gold);color:var(--gold)}
+.jgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px;max-height:44vh;overflow-y:auto;padding-right:3px}
+.jcard{display:flex;gap:8px;background:var(--ink);border:2px solid var(--slate2);border-radius:4px;padding:5px;font-size:12px;line-height:1.3;text-shadow:none}
+.jcard.known{border-color:var(--amber)}
+.jcard b{color:var(--gold)}
+.jcard small{display:block;color:var(--crema);font-size:10px;margin-top:2px}
+.jic{flex:0 0 40px;width:40px;height:40px;image-rendering:pixelated}
+.hof{width:100%;border-collapse:collapse;font-size:12px;margin:4px 0}
+.hof th{color:var(--gold);text-align:left;font-weight:normal;letter-spacing:1px;font-size:10px}
+.hof td,.hof th{padding:2px 6px;border-bottom:1px solid var(--slate2)}
+.hof tr.me td{color:var(--gold)}
+.hof td.n{text-align:right}
+.inis{display:flex;gap:6px;margin:6px 0}
+.ini{width:40px;height:44px;text-align:center;font-family:inherit;font-size:26px;background:var(--ink);color:var(--gold);border:3px solid var(--parch);border-radius:4px;text-transform:uppercase;padding:0}
+.ini:focus{border-color:var(--gold);outline:none}
+.epi p{margin:0 0 6px}
 .sat{background:var(--ink);border:2px solid var(--slate2);border-radius:4px;padding:3px;display:flex;align-items:center;gap:4px;font-size:11px}
 .sat:hover{border-color:var(--gold)}
 .sat.used{opacity:.5}
@@ -178,12 +206,13 @@ canvas.ic{width:24px;height:24px;image-rendering:pixelated;flex:0 0 auto}
       <button class="mini" id="btnMusic" type="button">MUSIC: ON</button>
       <button class="mini" id="btnCrt" type="button">CRT: SHADER</button>
       <button class="mini" id="btnPause" type="button">PAUSE</button>
+      <button class="mini" id="btnJournal" type="button">JOURNAL</button>
       <button class="mini" id="btnHelp" type="button">HELP</button>
     </div>
   </header>
 
   <section id="hud" class="win" aria-label="Status">
-    <div class="hf"><span class="k">DAY</span><b id="hDay">1/3</b></div>
+    <div class="hf"><span class="k">DAY</span><b id="hDay">1/3</b><b id="hMode" class="plus" hidden></b></div>
     <div class="hf wide"><span class="k" id="hPhase">MARKET</span><div class="bar timebar"><i id="hTimeFill"></i><u class="mark"></u></div><b id="hTime">1:15</b></div>
     <div class="hf"><span class="k">GOLD</span><b id="hGold">65</b></div>
     <div class="hf wide"><span class="k">LANTERN</span><div class="bar fuel" id="hFuelBar"><i id="hFuel"></i></div><b id="hFuelN">100%</b></div>
@@ -241,6 +270,10 @@ canvas.ic{width:24px;height:24px;image-rendering:pixelated;flex:0 0 auto}
       <div class="title">WARDEN</div>
       <div id="stats"></div>
       <div id="xpline"><span id="xpTxt">XP 0</span><span id="xpNote">40 XP per level</span></div>
+      <div class="title">GEAR</div>
+      <div id="gear"></div>
+      <div class="title">PERKS</div>
+      <div id="perks"></div>
       <div class="title">SATCHEL</div>
       <div id="satchel"></div>
       <div class="title">BUFFS</div>
@@ -531,8 +564,9 @@ const RNG = {
 RNG.init((Date.now() ^ 0x9E3779B9) >>> 0);
 /* Tiny localStorage wrapper. Storage can be missing or throw (private mode, sandboxed frames), so every call is guarded. */
 const Store = {
-  get(k, d) { try { const v = localStorage.getItem("wtrp." + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
-  set(k, v) { try { localStorage.setItem("wtrp." + k, JSON.stringify(v)); } catch (e) { /* storage unavailable, keep playing */ } }
+  mem: null,
+  get(k, d) { if (this.mem) return k in this.mem ? JSON.parse(this.mem[k]) : d; try { const v = localStorage.getItem("wtrp." + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { if (this.mem) { this.mem[k] = JSON.stringify(v); return; } try { localStorage.setItem("wtrp." + k, JSON.stringify(v)); } catch (e) { /* storage unavailable, keep playing */ } }
 };
 /* Cosmetic RNG: particles and blinks never disturb the seeded stream. */
 const crand = mulberry32((Date.now() * 7919) >>> 0);
@@ -1653,7 +1687,8 @@ function freshGame() {
     gaugeFull: false, startGold: 65, totalTrades: 0, nat20s: 0, shoos: 0, fuelWarn: 0,
     mood: { v: 0, until: 0 }, favors: { waiver: 0, runway: 0, immunity: 0 },
     req: null, nextReqT: 11, reqToday: 0, reqDone: 0, reqFailed: 0, lastMission: "",
-    evt: null, nextEvT: 12, evToday: { market: 0, dusk: 0 }, lastEvent: "", calm: 0, fogBank: 0, ghostFly: null
+    evt: null, nextEvT: 12, evToday: { market: 0, dusk: 0 }, lastEvent: "", calm: 0, fogBank: 0, ghostFly: null,
+    plus: false, daily: "", perks: {}
   };
 }
 const phase = () => (G.dayTime < MARKET_LEN ? "market" : "dusk");
@@ -1784,6 +1819,7 @@ function buyItem(k) {
   const price = buyQuote(k);
   if (G.gold < price) { say("ditche", "Darling, that is " + price + " gold and you hold " + G.gold + ". The runway has a minimum."); Snd.fx.error(); return; }
   G.gold -= price; G.stock[k]++;
+  jot("i_" + k);
   const d = dealFor(k);
   if (d) d.units--;
   Snd.fx.coin(); FX.coin(POS.ditche.x + 24, POS.ditche.y + 20);
@@ -1796,6 +1832,7 @@ function sellItem(k) {
   if (G.stock[k] <= 0) { say("sarual", "You cannot sell what you do not hold, Warden. I checked three times."); Snd.fx.error(); return; }
   const price = sellQuote(k);
   G.gold += price; G.stock[k]--;
+  jot("i_" + k);
   const d = dealFor(k);
   if (d && d.pct > 0) d.units--;
   Snd.fx.coin(); FX.coin(POS.ditche.x + 24, POS.ditche.y + 20);
@@ -1813,6 +1850,7 @@ function startHaggle() {
   if (!marketOpen()) return closedMsg();
   if (G.die || G.pour.state !== "idle" || G.repair.active || G.haggleCd > 0) { Snd.fx.error(); return; }
   const k = G.selected;
+  jot("i_" + k);
   const nat = RNG.int(1, 20);
   const runway = G.favors.runway > 0 ? 3 : 0;
   if (runway) G.favors.runway--;
@@ -1861,7 +1899,7 @@ function resolveHaggle() {
     G.kettle.cups = 4;
     FX.sparkBurst(cx, cy, 28, 1.3);
     FX.sparkBurst(cx, cy, 12, 0.7);
-    Snd.fx.good(); Snd.fx.coin(); shake(2, 0.2);
+    Snd.fx.good(); Snd.fx.coin(); shake(2, 0.2); rumble(300, 0.6);
     gainXp(15, cx, cy - 14); gainLimit(30);
     say("ditche", "A natural twenty. Thirty percent off " + name + ", and the kettle is on the house, darling.");
     say("warden", "Intentional. All of it. The die was always going to do that.");
@@ -1874,7 +1912,7 @@ function resolveHaggle() {
       G.barn = { t: 0, phase: "in", x: 332, took: false };
       say("barnaby", "Natural one, matey. Fumbled haggles be treated as unattended timber. One plank, confiscated.");
     } else say("barnaby", "Natural one. I would seize a plank, but you hold none. Tragic. Tomorrow, perhaps.");
-  } else if (total >= D.dc) {
+  } else if (total >= D.dc || (nat === 19 && hasPerk("silver"))) {
     const pct = clamp(0.12 + 0.02 * G.stats.charm + (total - D.dc >= 5 ? 0.04 : 0), 0.12, 0.28);
     D.result = "SUCCESS";
     G.deals[k] = { pct, units: 3, until: G.simT + 25 };
@@ -1974,7 +2012,7 @@ function repairCost() {
   let [p, r] = STAGE_COST[si];
   if (si === 2 && G.crafted.permit) r = Math.ceil(r / 2);
   p = Math.max(1, p - (G.stats.logi - 1));
-  r = Math.max(1, r - Math.floor(G.stats.logi / 2));
+  r = Math.max(1, r - Math.floor(G.stats.logi / 2)) + (G.plus ? PLUS.extraRivets : 0);
   return { p, r };
 }
 function startRepair() {
@@ -1998,7 +2036,7 @@ function startRepair() {
 function newZone() {
   const R = G.repair;
   R.zoneX = RNG.int(6, 60 - R.zoneW - 4);
-  R.speed = 62 + 24 * R.tries;
+  R.speed = (62 + 24 * R.tries) * (hasPerk("foreman") ? 0.88 : 1);
 }
 function strike() {
   const R = G.repair;
@@ -2010,7 +2048,7 @@ function strike() {
   if (hit) {
     R.hits++; R.marks.push(true);
     G.hitStop = 0.05;
-    shake(2, 0.14);
+    shake(2, 0.14); rumble(90, 0.5);
     Snd.fx.hammer();
     FX.sparkBurst(BAR.inner + R.x + 1, BAR.y + 4, 16, 1);
     if (R.r - R.saved > 1) { R.saved++; G.stock.rivets++; floater("RIVET SAVED", 162, 98, "L"); uiDirty.market = true; uiDirty.sheet = true; }
@@ -2043,6 +2081,7 @@ function completeStage() {
   G.repair = { active: false };
   G.stages = si + 1;
   G.wState = "idle";
+  if (hasPerk("spare")) { G.stock.rivets++; floater("SPARE PART", 162, 98, "L"); uiDirty.sheet = true; uiDirty.market = true; }
   gainXp(10, 162, 120); gainLimit(10);
   Snd.fx.good(); Snd.fx.stamp();
   FX.sparkBurst(162, 140, 18, 1.1);
@@ -2105,8 +2144,7 @@ function triggerFlare(force) {
   G.flare = { t: FLARE_FREEZE, el: 0, ringT: 0 };
   for (const r of G.raiders) { r.state = "shooed"; r.vx = (r.x < 160 ? -1 : 1) * 160; r.vy = -90; }
   if (Eco.next) Eco.next.revealed = true;
-  Snd.fx.flare(); shake(2, 0.3);
-  showBanner("WAYFINDER FLARE", "L");
+  Snd.fx.flare(); shake(2, 0.3); rumble(450, 0.9);
   FX.ring(LANTERN_C.x, LANTERN_C.y, 110, 3, 1.9, 0.95);
   say("warden", "WAYFINDER FLARE. The clock freezes, the pests scatter, and the next price spike shows its hand.");
   const n = Eco.next;
@@ -2134,7 +2172,9 @@ function raiderHp(type) {
   return Math.max(1, G.stats.grit >= 2 ? base - 1 : base);
 }
 function spawnRaider() {
-  const type = RNG.pick(["squirrel", "squirrel", "squirrel", "squirrel", "barnaby", "ghost", "ghost"]);
+  let type = RNG.pick(["squirrel", "squirrel", "squirrel", "squirrel", "barnaby", "ghost", "ghost"]);
+  if (type === "barnaby" && hasPerk("whisper")) type = "squirrel";
+  jot("c_" + type);
   const def = RAIDER_DEF[type];
   let x, y;
   if (type === "ghost" && RNG.chance(0.6)) { x = RNG.range(40, 280); y = -14; }
@@ -2162,7 +2202,7 @@ function stealFrom(r) {
   if (!loot) { loot = "fuel"; G.fuel = Math.max(0, G.fuel - 10); }
   r.loot = loot; r.state = "flee";
   r.speech = RNG.pick(def.say); r.sayT = 1.2;
-  Snd.fx.steal(); shake(1, 0.1);
+  Snd.fx.steal(); shake(1, 0.1); rumble(160, 0.6);
   const what = loot === "planks" ? "1 Timber Plank" : loot === "rivets" ? "1 Brass Rivet" : "10 percent lantern fuel";
   floater(loot === "fuel" ? "-10% FUEL" : "-1 " + (loot === "planks" ? "PLANK" : "RIVET"), r.x + 6, r.y - 6, "R");
   FX.dust(r.x + def.w / 2, r.y + def.h, 6);
@@ -2173,7 +2213,7 @@ function stealFrom(r) {
 function updateRaiders(dt) {
   if (phase() === "dusk" && G.flare.t <= 0 && G.calm <= 0) {
     G.raidTimer -= dt;
-    if (G.raidTimer <= 0) { G.raidTimer = 4.5; spawnRaider(); }
+    if (G.raidTimer <= 0) { G.raidTimer = G.plus ? PLUS.raidEvery : 4.5; spawnRaider(); }
   }
   for (let i = G.raiders.length - 1; i >= 0; i--) {
     const r = G.raiders[i], def = RAIDER_DEF[r.type];
@@ -2220,7 +2260,7 @@ function shoo(r) {
   FX.sparkBurst(r.x + def.w / 2, r.y + def.h / 2, 4, 0.45);
   if (G.stats.grit >= 4) for (const o of G.raiders) if (o !== r && o.state === "in") o.stun = 0.5;
   if (r.hp > 0) { r.stun = 0.3; r.x += (r.x < 200 ? -4 : 4); floater("HIT", r.x + 4, r.y - 4, "K"); return; }
-  r.state = "shooed"; G.shoos++;
+  r.state = "shooed"; G.shoos++; tallyShoo(r.type);
   r.vx = (r.x < 160 ? -1 : 1) * 130; r.vy = -110;
   if (r.loot) {
     if (r.loot === "fuel") G.fuel = Math.min(100, G.fuel + 10); else G.stock[r.loot]++;
@@ -2241,6 +2281,7 @@ function tipText() {
 }
 function talkTo(who) {
   const n = G.talkN[who]++;
+  jot("p_" + who);
   const dusk = phase() === "dusk";
   if (who === "warden") {
     const L = [
@@ -2317,6 +2358,7 @@ const INSPECT = {
   gate: () => G.stages >= 3 ? "The Ridge Gate stands open. Beyond it, a very good cup of coffee." : "The Ridge Gate is a frame of splinters and ambition."
 };
 function inspect(key) {
+  if (JOURNAL_BY["p_" + key]) jot("p_" + key); else if (JOURNAL_BY["i_" + key]) jot("i_" + key);
   let text;
   if (INSPECT[key]) { text = INSPECT[key](); say(key === "ditche" || key === "sarual" || key === "barnaby" ? key : "warden", text); }
   else if (PUZZLE[key]) say("warden", PUZZLE[key].desc);
@@ -2333,6 +2375,7 @@ function tryCombine(a, b) {
   }
   G.sat[rec.a] = false; G.sat[rec.b] = false; G.sat[rec.out] = true;
   G.crafted[rec.out] = true;
+  jot("r_" + rec.out);
   const cx = POS.warden.x + 8, cy = POS.warden.y;
   FX.sparkBurst(cx, cy, 22, 1);
   Snd.fx.good(); Snd.fx.level();
@@ -2398,7 +2441,7 @@ function lanternWarning(critical) {
   else say("barnaby", "Lantern be runnin' low, matey. A plank in the flame buys another 25 percent.");
 }
 function rateRun() {
-  const score = G.gold + (3 - G.day) * 60 + G.nat20s * 20 + G.shoos * 3 + G.reqDone * 5 + Math.round(G.fuel / 5);
+  const score = G.gold + (3 - G.day) * 60 + G.nat20s * 20 + G.shoos * 3 + G.reqDone * 5 + Math.round(G.fuel / 5) + (G.plus ? PLUS.scoreBonus : 0);
   const title = score >= 200 ? "TRAIL LEGEND, NEVER LOST" : score >= 120 ? "CERTIFIED NOT CAMPER" : score >= 60 ? "ACCIDENTAL TOURIST" : "BARELY STAMPED";
   return { score, title };
 }
@@ -2428,14 +2471,25 @@ function retryDay() {
   const s = JSON.parse(JSON.stringify(G.snapshot));
   G.gold = s.gold; G.stock = s.stock; G.limit = s.limit; G.xp = s.xp; G.stats = s.stats; G.stages = s.stages;
   G.sat = s.sat; G.crafted = s.crafted; G.ditcheDisc = s.ditcheDisc; G.kettle = s.kettle; G.talkN = s.talkN; G.signTip = s.signTip; G.favors = s.favors;
+  G.perks = {}; checkPerks(true);
   G.fuel = Math.max(s.fuel, 75);
   Eco.restore(s.eco);
   startDay(true);
 }
-function newRun() {
-  if (!RNG.locked) RNG.init((Date.now() ^ ((Math.random() * 4294967296) >>> 0)) >>> 0); else RNG.init(RNG.seed);
+function newRun(opts) {
+  opts = opts || {};
+  if (opts.daily) {
+    if (!META.preLock) META.preLock = { locked: RNG.locked, seed: RNG.seed };
+    RNG.locked = false;
+    RNG.init(dailySeed(dailyDate()));
+  } else {
+    if (META.preLock) { RNG.locked = META.preLock.locked; RNG.seed = META.preLock.seed; META.preLock = null; }
+    if (!RNG.locked) RNG.init((Date.now() ^ ((Math.random() * 4294967296) >>> 0)) >>> 0); else RNG.init(RNG.seed);
+  }
   const keepUi = { verb: "talk" };
   G = freshGame();
+  G.plus = !!opts.plus; G.daily = opts.daily ? dailyDate() : "";
+  if (G.plus) { G.gold = PLUS.gold; G.startGold = PLUS.gold; }
   Eco.init();
   G.verb = keepUi.verb;
   Dlg.clear(); FX.clear();
@@ -2446,6 +2500,7 @@ function newRun() {
 function startVictory() {
   G.state = "victory";
   G.ending = { t: 0 };
+  Store.set("wins", winsCount() + 1);
   Snd.duck(0.25); Snd.fx.carol();
   hideOverlay();
   setTimeout(() => { if (G && G.state === "victory") showVictory(); }, 9000);
@@ -2480,6 +2535,8 @@ function aiStates() {
    MAIN SIMULATION STEP
    ===================================================================== */
 function update(rawDt) {
+  updateWipe(rawDt); updateParade(rawDt);
+  if (META.toast) { META.toast.age += rawDt; if (META.toast.age > 2.6) META.toast = null; }
   G.clock += rawDt;
   if (G.shake.t > 0) { G.shake.t -= rawDt; if (G.shake.t <= 0) G.shake.amp = 0; }
   for (let i = G.floaters.length - 1; i >= 0; i--) { G.floaters[i].age += rawDt; if (G.floaters[i].age > G.floaters[i].life) G.floaters.splice(i, 1); }
@@ -2493,13 +2550,14 @@ function update(rawDt) {
   if (G.state !== "play") return;
 
   G.simT += dt;
+  checkPerks(false);
   Eco.update(dt);
   G.haggleCd = Math.max(0, G.haggleCd - dt);
   updateFlare(dt);
   const wasDusk = phase() === "dusk";
   if (G.flare.t <= 0) {
     G.dayTime = Math.min(G.dayTime + dt, G.repair.active ? DAY_LEN : DAY_LEN + 1);
-    const drain = (phase() === "dusk" ? 2.2 : 0.8) * dt * (G.calm > 0 ? 0.5 : 1);
+    const drain = (phase() === "dusk" ? 2.2 * (hasPerk("heart") ? 0.9 : 1) : 0.8) * dt * (G.calm > 0 ? 0.5 : 1) * (G.plus ? PLUS.drain : 1);
     G.fuel = Math.max(0, G.fuel - drain);
   }
   if (!wasDusk && phase() === "dusk") onDusk();
@@ -2540,26 +2598,29 @@ const MOODS = [
 ];
 function rollMood() {
   const r = RNG.r();
-  const m = r < 0.28 ? MOODS[0] : r < 0.7 ? MOODS[1] : MOODS[2];
+  const gen = G.plus ? 0.15 : 0.28, neu = G.plus ? 0.55 : 0.7;
+  const m = r < gen ? MOODS[0] : r < neu ? MOODS[1] : MOODS[2];
   G.mood = { v: m.v, until: G.simT + RNG.range(9, 15) };
 }
 function updateMood() { if (G.simT >= G.mood.until) rollMood(); }
-const moodInfo = () => MOODS.find(m => m.v === G.mood.v) || MOODS[1];
+/* the perk Runway Regular makes a stingy Ditche read as unreadable */
+const effMood = () => (hasPerk("regular") && G.mood.v > 0 ? 0 : G.mood.v);
+const moodInfo = () => MOODS.find(m => m.v === effMood()) || MOODS[1];
 
 /* The DC the player can work out (dcShown) and the true DC with Ditche's hidden mood (dcTrue). */
 function haggleInfo(k) {
   const it = Eco.items[k];
   const dcShown = ITEM_BY[k].dc + (it.p > it.base * 1.15 ? 2 : 0) + (G.coffeeBonus === 0 ? 3 : 0);
   const bonus = G.stats.charm + G.coffeeBonus + (G.favors.runway > 0 ? 3 : 0);
-  return { dcShown, dcTrue: Math.max(5, dcShown + G.mood.v), bonus };
+  return { dcShown, dcTrue: Math.max(5, dcShown + effMood()), bonus };
 }
 /* Chance of a success: a natural 1 always fails, a natural 20 always wins. */
-function oddsFor(dc, bonus) {
+function oddsFor(dc, bonus, silver) {
   let c = 1;
-  for (let n = 2; n <= 19; n++) if (n + bonus >= dc) c++;
+  for (let n = 2; n <= 19; n++) if (n + bonus >= dc || (n === 19 && silver)) c++;
   return c / 20;
 }
-function haggleOddsPct(k) { const h = haggleInfo(k); return Math.round(oddsFor(h.dcShown, h.bonus) * 100); }
+function haggleOddsPct(k) { const h = haggleInfo(k); return Math.round(oddsFor(h.dcShown, h.bonus, hasPerk("silver")) * 100); }
 
 /* ---------- favors earned from requests ---------- */
 const FAVORS = {
@@ -2768,6 +2829,7 @@ function fireEvent(ph) {
   let r = RNG.range(0, total), ev = pool[pool.length - 1];
   for (const e of pool) { r -= e.w; if (r <= 0) { ev = e; break; } }
   G.lastEvent = ev.id; G.evToday[ph]++;
+  jot("e_" + ev.id);
   G.nextEvT = RNG.range(16, 24);
   ev.run();
 }
@@ -2845,6 +2907,218 @@ function boardAct(i) {
   if (!b.enabled) { Snd.fx.error(); return true; }
   b.fn();
   return true;
+}
+
+/* =====================================================================
+   META LAYER: journal, perks, New Game Plus, the daily seed, the hall of
+   fame, epilogues, the secret code, and screen wipes. Everything here is
+   plain data plus small helpers so the UI and the self test can share it.
+   ===================================================================== */
+const META = { j: null, toast: null, preLock: null };
+(function loadJournal() {
+  const j = Store.get("journal", null);
+  META.j = j && j.seen ? j : { seen: {}, shoos: {} };
+  if (!META.j.shoos) META.j.shoos = {};
+})();
+
+/* ---------- journal entries, built from the game tables so nothing drifts ---------- */
+const JOURNAL = [];
+const JOURNAL_TABS = ["PEOPLE", "CRITTERS", "GOODS", "RECIPES", "EVENTS", "SECRETS"];
+(function buildJournal() {
+  const add = (id, cat, name, text, o) => JOURNAL.push(Object.assign({ id, cat, name, text }, o || {}));
+  add("p_warden", "PEOPLE", "Warden", "Lost, caffeinated, and in full denial. Carries an empty mug and total confidence.", { spr: "warden" });
+  add("p_ditche", "PEOPLE", "Ditche", "Crossroads Parts Broker. Treats the clearing as a runway and respects only good coffee.", { spr: "ditche" });
+  add("p_sarual", "PEOPLE", "Sarual", "Toll Corridor Clerk. Three ink pads, one green visor, and a moss waiver for every occasion.", { spr: "sarual" });
+  add("p_barnaby", "PEOPLE", "Barnaby", "A beaver in a waistcoat. Upholds maritime tree law, mostly in his own favor.", { spr: "barnaby" });
+  add("c_squirrel", "CRITTERS", "Rivet Squirrel", "Fast, small, and obsessed with brass. Falls to one firm click once Grit is 2.", { spr: "squirrel" });
+  add("c_ghost", "CRITTERS", "Margin Ghost", "Drifts in from above to judge the paperwork. Takes whatever it can reach, unfiled.", { spr: "ghost" });
+  add("c_barnaby", "CRITTERS", "Salvage Barnaby", "After hours, a plank left unattended is salvage. It takes two clicks to change his mind.", { spr: "barnaby" });
+  ITEMS.forEach(it => add("i_" + it.k, "GOODS", it.name, it.desc, { icon: it.k }));
+  ["compass", "acorn", "mug", "beans", "form", "scrap"].forEach(k => add("i_" + k, "GOODS", PUZZLE[k].name, PUZZLE[k].desc, { icon: k }));
+  RECIPES.forEach(r => add("r_" + r.out, "RECIPES", PUZZLE[r.out].name, PUZZLE[r.a].name + " plus " + PUZZLE[r.b].name + ". " + PUZZLE[r.out].desc, { icon: r.out }));
+  const EV = {
+    windfall: ["Windfall Crate", "A wagon loses a crate at the bend. One free item, finders keepers."],
+    squirrel: ["Lucky Squirrel", "A squirrel drops a Brass Rivet by the crate and bolts."],
+    ghost: ["Ghost in the Margins", "A ghost annotates the price sheet with the next shock."],
+    gust: ["Lantern Gust", "A gust licks the lantern and takes five percent of the glow."],
+    spill: ["Kettle Tipped", "The kettle tips over on its own. Nobody touched it, apparently."],
+    peddler: ["Peddler's Cart", "A squeaky cart sells Brass Rivets at 60 percent of market."],
+    audit: ["Toll Audit", "Sarual audits the satchel. Pay the fee, or argue well."],
+    hiker: ["Stray Hiker", "A hiker asks for a campground that does not exist."],
+    stampede: ["Dusk Stampede", "Three critters at once. Bring a steady hand."],
+    calm: ["Moonlit Calm", "Theft is suspended and the lantern burns at half speed."],
+    fog: ["Fog Bank", "Fog slows every thief by a quarter."]
+  };
+  EVENT_DEFS.forEach(e => add("e_" + e.id, "EVENTS", EV[e.id][0], EV[e.id][1]));
+  add("s_konami", "SECRETS", "The Code", "Up, up, down, down, left, right, left, right, B, A. Even the pines clapped.", {});
+})();
+const JOURNAL_BY = {};
+JOURNAL.forEach(e => { JOURNAL_BY[e.id] = e; });
+
+function journalSeen(id) { return META.j.seen[id] || 0; }
+function journalCount() { return JOURNAL.filter(e => META.j.seen[e.id]).length; }
+function jot(id) {
+  const e = JOURNAL_BY[id];
+  if (!e) return;
+  const fresh = !META.j.seen[id];
+  META.j.seen[id] = (META.j.seen[id] || 0) + 1;
+  Store.set("journal", META.j);
+  if (fresh) {
+    META.toast = { text: "JOURNAL: " + e.name.toUpperCase(), age: 0 };
+    Snd.fx.stamp();
+    uiDirty.journal = true;
+  }
+}
+function tallyShoo(type) { META.j.shoos[type] = (META.j.shoos[type] || 0) + 1; Store.set("journal", META.j); }
+
+/* ---------- perks: stat milestones with a name and an effect ---------- */
+const PERKS = [
+  { id: "silver", stat: "charm", lv: 3, name: "SILVER TONGUE", desc: "A natural 19 also wins the haggle." },
+  { id: "regular", stat: "charm", lv: 5, name: "RUNWAY REGULAR", desc: "Ditche never looks stingy to you." },
+  { id: "foreman", stat: "logi", lv: 3, name: "FOREMAN'S EYE", desc: "The bolt marker moves 12 percent slower." },
+  { id: "spare", stat: "logi", lv: 5, name: "SPARE PARTS", desc: "Every finished repair refunds one rivet." },
+  { id: "heart", stat: "grit", lv: 3, name: "LANTERN HEART", desc: "Dusk lantern drain is 10 percent lower." },
+  { id: "whisper", stat: "grit", lv: 5, name: "BEAVER WHISPERER", desc: "Barnaby stops raiding the crate." }
+];
+const PERK_BY = {};
+PERKS.forEach(p => { PERK_BY[p.id] = p; });
+const hasPerk = id => !!G && G.stats[PERK_BY[id].stat] >= PERK_BY[id].lv;
+/* Called every step: announce a perk once, the moment its stat crosses the line. */
+function checkPerks(silent) {
+  for (const p of PERKS) {
+    if (!hasPerk(p.id)) { G.perks[p.id] = false; continue; }
+    if (G.perks[p.id]) continue;
+    G.perks[p.id] = true;
+    if (silent) continue;
+    const cx = POS.warden.x + 8, cy = POS.warden.y;
+    showBanner("PERK: " + p.name, "L");
+    Snd.fx.level(); Snd.fx.good();
+    FX.sparkBurst(cx, cy, 24, 1);
+    FX.ring(cx, cy + 8, 60, 2, 0.8, 0.9);
+    say("warden", "New perk, " + p.name + ". " + p.desc, false, true);
+  }
+}
+
+/* ---------- Detour Plus, the harder run unlocked by a win ---------- */
+const PLUS = { gold: 50, extraRivets: 1, raidEvery: 3.9, drain: 1.08, scoreBonus: 40 };
+const winsCount = () => Store.get("wins", 0);
+const plusUnlocked = () => winsCount() > 0;
+
+/* ---------- daily seed: the same starting market for everyone on a given UTC date ---------- */
+function dailyDate() {
+  const d = new Date();
+  return d.getUTCFullYear() + "-" + String(d.getUTCMonth() + 1).padStart(2, "0") + "-" + String(d.getUTCDate()).padStart(2, "0");
+}
+function dailySeed(ds) {
+  let h = 2166136261;
+  const s = "wtrp-daily-" + ds;
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+function dailyBest() {
+  const d = Store.get("daily", null);
+  return d && d.date === dailyDate() ? d : null;
+}
+function shareText(rate) {
+  return "Wrong Turn at Roaring Pines" + (G.daily ? " Daily " + G.daily : G.plus ? " Detour Plus" : "") + ": " + rate.title + ", score " + rate.score + ", escaped on day " + G.day + " of 3.";
+}
+
+/* ---------- hall of fame: arcade initials and a top ten ---------- */
+const HOF_MAX = 10;
+const scoresGet = () => Store.get("scores", []);
+function scoreQualifies(score) {
+  const t = scoresGet();
+  return score > 0 && (t.length < HOF_MAX || score > t[t.length - 1].score);
+}
+function cleanInitials(s) { return String(s || "").toUpperCase().replace(/[^A-Z]/g, "").slice(0, 3).padEnd(3, "A"); }
+function scoreAdd(ini, score, title, mode, day) {
+  const t = scoresGet();
+  const e = { ini: cleanInitials(ini), score, title, mode, day };
+  t.push(e);
+  t.sort((a, b) => b.score - a.score);
+  t.length = Math.min(t.length, HOF_MAX);
+  Store.set("scores", t);
+  Store.set("ini", e.ini);
+  return t.findIndex(x => x === e);
+}
+
+/* ---------- rating-based epilogue from the cast ---------- */
+function epilogue() {
+  const r = rateRun();
+  const tier = r.score >= 200 ? 3 : r.score >= 120 ? 2 : r.score >= 60 ? 1 : 0;
+  const D = [
+    "Darling, you survived on coffee and spite. Next time, bring a better mug.",
+    "A respectable detour. I would sell you the crew rate again, no questions asked.",
+    "That was not a detour, that was a collection. The runway salutes you.",
+    "Legendary. I would put your name on a rivet, but your legend does not fit on a rivet."
+  ];
+  const S = [
+    "Stamped, barely. The ink was still wet when you crossed. I will not look at the form again.",
+    "Filed under accidental tourism. Every box is checked. Not camping, confirmed.",
+    "Flawless paperwork, Warden. I may even frame the receipt.",
+    "A perfect file. There is a drawer in your name now, with a lock and a tiny moss waiver inside."
+  ];
+  const B = [
+    "Ye limped through, matey. The creek forgives ye. Tree Law forgives nothing, but it be tired.",
+    "Fair sailing, Warden. A few planks short of legend, but the waistcoat approves.",
+    "Handsome work. Maritime Tree Law grants ye honorary salvage rights, mostly.",
+    "A true navigator of the pines. I tip my waistcoat, and not one plank leaves this bank."
+  ];
+  let d = D[tier], s = S[tier], b = B[tier];
+  if (G.nat20s >= 3) d = "Natural twenties, " + G.nat20s + " of them. I want that die in my collection, darling.";
+  if (G.reqDone >= 3) s = "Requests filled: " + G.reqDone + ". I keep a drawer labeled reliable now. It is a very small drawer.";
+  if (G.perks && G.perks.whisper) b = "Ye whispered me into submission. I be proud, and a little betrayed, matey.";
+  else if (G.shoos >= 10) b = "Shooed " + G.shoos + " critters. Tree Law be furious, and impressed, matey.";
+  if (G.plus) s += " Detour Plus, no less. I upgraded your stamp.";
+  return [["ditche", d], ["sarual", s], ["barnaby", b]];
+}
+
+/* ---------- the secret code: a cast parade ---------- */
+const KONAMI = ["ArrowUp", "ArrowUp", "ArrowDown", "ArrowDown", "ArrowLeft", "ArrowRight", "ArrowLeft", "ArrowRight", "KeyB", "KeyA"];
+let konamiAt = 0, PARADE = null;
+function konamiFeed(code) {
+  if (code === KONAMI[konamiAt]) konamiAt++;
+  else konamiAt = code === KONAMI[0] ? 1 : 0;
+  if (konamiAt < KONAMI.length) return false;
+  konamiAt = 0;
+  startParade();
+  return true;
+}
+function startParade() {
+  PARADE = { t: 0, burst: 0 };
+  jot("s_konami");
+  Snd.fx.level(); Snd.fx.good();
+  if (G) showBanner("THE CODE", "L");
+}
+const PARADE_CAST = [
+  { id: "warden", say: "NOT CAMPING!" }, { id: "ditche", say: "RUNWAY!" }, { id: "sarual", say: "STAMPED!" }, { id: "barnaby", say: "TREE LAW!" }
+];
+function updateParade(dt) {
+  if (!PARADE) return;
+  PARADE.t += dt;
+  PARADE.burst -= dt;
+  if (PARADE.burst <= 0) {
+    PARADE.burst = 0.35;
+    const x = -10 + PARADE.t * 52;
+    if (x > 0 && x < 320) FX.sparkBurst(x + 8, 146, 7, 0.6);
+  }
+  if (PARADE.t > 8) PARADE = null;
+}
+
+/* ---------- screen wipes: a Bayer dissolve with a JRPG style title card ---------- */
+let WIPE = null;
+function transition(title, sub, fn) {
+  /* automated browsers skip the wipe so scripted runs stay deterministic */
+  const skip = REDUCED_MOTION || WIPE || (navigator.webdriver && !window.__FORCEWIPE);
+  if (skip) { fn(); return; }
+  WIPE = { t: 0, dur: 1.1, title, sub, fn, fired: false };
+  hideOverlay();
+}
+function updateWipe(dt) {
+  if (!WIPE) return;
+  WIPE.t += dt;
+  if (!WIPE.fired && WIPE.t >= WIPE.dur / 2) { WIPE.fired = true; WIPE.fn(); }
+  if (WIPE.t >= WIPE.dur) WIPE = null;
 }
 
 /* =====================================================================
@@ -3218,7 +3492,7 @@ function drawGlyph(g, rows, x, y, col) {
 }
 function drawDitcheTell(g, t) {
   if (phase() !== "market") return;
-  const v = G.mood.v, bx = POS.ditche.x, by = POS.ditche.y - 17;
+  const v = effMood(), bx = POS.ditche.x, by = POS.ditche.y - 17;
   const bob = Math.round(Math.sin(t * 3.2) * 1);
   /* a small thought bubble keeps the icon readable against the stall sign */
   drawWin(g, bx, by, 16, 15);
@@ -3279,7 +3553,7 @@ function drawTitleCast(g, t) {
   TITLE_CAST.forEach((c, i) => {
     const f = flags(i);
     contactShadow(g, c.x + 8, 173, 7);
-    drawChar(g, c.id, c.x, 149, { flip: !!c.flip, beat: f.beat, blink: f.blink });
+    drawChar(g, c.id, c.x, 149 - (PARADE ? (Math.floor(t * 7 + i) & 1) : 0), { flip: !!c.flip, beat: f.beat, blink: f.blink });
     TC(g, c.name, c.x + 8, 174, i === who ? "L" : "K");
     if (i === who) {
       const s = c.lines[round % c.lines.length];
@@ -3289,6 +3563,107 @@ function drawTitleCast(g, t) {
       dot(g, c.x + 7, by + 12, "K"); dot(g, c.x + 8, by + 12, "K"); dot(g, c.x + 8, by + 13, "G");
     }
   });
+}
+
+/* ---------- WAYFINDER FLARE summon: letterbox bars, light rays, a sliding title ---------- */
+function drawSummon(g) {
+  const F = G.flare;
+  if (F.t <= 0 || F.el > 1.9) return;
+  const el = F.el;
+  const k = clamp(el / 0.22, 0, 1) * (1 - clamp((el - 1.55) / 0.35, 0, 1));
+  const bh = Math.round(20 * k);
+  /* rays from the lantern, thinned by the Bayer matrix so they read as light */
+  const len = Math.min(230, el * 420);
+  if (k > 0.05) {
+    for (let a = 0; a < 16; a++) {
+      const ang = a * (Math.PI / 8) + el * 0.35;
+      for (let d = 14; d < len; d += 3) {
+        const x = rnd(LANTERN_C.x + Math.cos(ang) * d), y = rnd(LANTERN_C.y + Math.sin(ang) * d);
+        if (x < 0 || x >= WORLD_W || y < bh || y >= WORLD_H - bh) continue;
+        if (bayerAt(x, y) < 0.55 * (1 - d / 240)) dot(g, x, y, d < len * 0.5 ? "L" : "A");
+      }
+    }
+  }
+  if (bh > 0) {
+    rect(g, 0, 0, WORLD_W, bh, "O"); rect(g, 0, bh - 1, WORLD_W, 1, "G");
+    rect(g, 0, WORLD_H - bh, WORLD_W, bh, "O"); rect(g, 0, WORLD_H - bh, WORLD_W, 1, "G");
+  }
+  if (k > 0.85) {
+    const s = "WAYFINDER FLARE", w = (s.length * 4 + 1) * 2;
+    const slide = clamp((el - 0.2) / 0.35, 0, 1);
+    const x = rnd(lerp(WORLD_W + 6, 160 - w / 2, 1 - Math.pow(1 - slide, 3)));
+    const y = 84;
+    drawWin(g, 160 - w / 2 - 8, y - 6, w + 16, 30);
+    TS(g, s, x, y, "L", 2);
+    /* a bright stripe sweeps across the lettering once it has landed */
+    if (slide >= 1) {
+      const sx = rnd(160 - w / 2 + ((el - 0.55) / 0.6) * (w + 10) - 8);
+      if (sx > 160 - w / 2 - 8 && sx < 160 + w / 2) {
+        g.save(); g.beginPath(); g.rect(sx, y - 1, 6, 16); g.clip();
+        TS(g, s, x, y, "K", 2);
+        g.restore();
+      }
+      TC(g, "CLOCK FROZEN. PESTS SCATTERED.", 160, y + 16, "K");
+    }
+  }
+}
+
+/* ---------- journal toast, secret parade, and the screen wipe ---------- */
+function drawToast(g) {
+  const T0 = META.toast;
+  if (!T0) return;
+  const w = textW(T0.text) + 12;
+  const slide = Math.min(1, T0.age / 0.25) * (1 - clamp((T0.age - 2.3) / 0.3, 0, 1));
+  const x = rnd(lerp(WORLD_W + 2, WORLD_W - w - 4, slide));
+  drawWin(g, x, 164, w, 13);
+  T(g, T0.text, x + 6, 168, "L");
+}
+function drawParade(g) {
+  const P = PARADE;
+  if (!P) return;
+  const talker = Math.floor(P.t / 1.7) % PARADE_CAST.length;
+  PARADE_CAST.forEach((c, i) => {
+    const x = -16 - i * 30 + P.t * 56;
+    if (x < -18 || x > WORLD_W + 2) return;
+    const hop = Math.abs(Math.sin(P.t * 9 + i)) * 4;
+    const y = 148 - hop;
+    contactShadow(g, x + 8, 173, 7 - Math.min(3, hop));
+    drawChar(g, c.id, x, y, { flip: c.id === "barnaby", beat: Math.floor(P.t * 8 + i) & 1, blink: false });
+    if (i === talker) {
+      const w = textW(c.say) + 10, bx = clamp(x + 8 - w / 2, 3, WORLD_W - w - 3);
+      drawWin(g, bx, y - 16, w, 12);
+      TC(g, c.say, bx + w / 2, y - 12, "K", false);
+    }
+  });
+}
+const ditherPat = {};
+function ditherFill(g, amount, ch) {
+  const lv = clamp(Math.round(amount * 16), 0, 16);
+  if (lv <= 0) return;
+  if (lv >= 16) { g.fillStyle = PAL[ch]; g.fillRect(0, 0, WORLD_W, WORLD_H); return; }
+  const key = ch + lv;
+  if (!ditherPat[key]) {
+    const [tc, tg] = mkCanvas(4, 4);
+    tg.fillStyle = PAL[ch];
+    for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) if (bayerAt(x, y) < lv / 16) tg.fillRect(x, y, 1, 1);
+    ditherPat[key] = g.createPattern(tc, "repeat");
+  }
+  g.fillStyle = ditherPat[key];
+  g.fillRect(0, 0, WORLD_W, WORLD_H);
+}
+function drawWipe(g) {
+  const W = WIPE;
+  if (!W) return;
+  const half = W.dur / 2;
+  const p = W.t < half ? W.t / half : 1 - (W.t - half) / half;
+  const e = p * p * (3 - 2 * p);
+  ditherFill(g, e * 1.1, "O");
+  if (e > 0.8) {
+    const w = (W.title.length * 4 + 1) * 3;
+    rect(g, 60, 58, 200, 1, "G"); rect(g, 60, 112, 200, 1, "G");
+    TS(g, W.title, 160 - w / 2, 70, "L", 3);
+    if (W.sub) TC(g, W.sub, 160, 96, "K");
+  }
 }
 
 /* ---------- full frame ---------- */
@@ -3324,6 +3699,7 @@ function renderWorld() {
   drawScene(g);
   if (G.state === "title") drawTitleCast(g, t);
   else if (G.state === "play" || G.state === "modal") drawDitcheTell(g, t);
+  drawParade(g);
   drawGhostFly(g);
   /* fireflies */
   if (night > 0.2) {
@@ -3346,10 +3722,13 @@ function renderWorld() {
     drawFlareHud(g);
     drawStatusChips(g);
     drawNewsToast(g);
-    drawBanner(g);
+    if (G.flare.t <= 0) drawBanner(g);
+    drawSummon(g);
     drawSentence(g);
   }
   if (G.flare.t > 0 && G.flare.el < 0.45) FX.flash(g, 0.7 * (1 - G.flare.el / 0.45));
+  drawToast(g);
+  drawWipe(g);
   void lowFuel;
 }
 function drawEnding(g, t) {
@@ -3415,7 +3794,6 @@ function hitTest(wx, wy) {
   if (inR(280, 90, 32, 62)) return { kind: "obj", key: "gate", label: "INSPECT THE RIDGE GATE" };
   return null;
 }
-
 /* =====================================================================
    UI: overlays, market rows, stats, input, debug console, main loop
    ===================================================================== */
@@ -3479,13 +3857,24 @@ function togglePause() { if (UI.paused) closeModal(); else pauseGame(false); }
 function bindBtn(id, fn) { const b = $(id); if (b) b.addEventListener("click", () => { Snd.init(); Snd.fx.select(); fn(); }); }
 
 function showTitle() {
-  const best = Store.get("best", null);
+  const best = Store.get("best", null), bp = Store.get("bestPlus", null), db = dailyBest();
+  const notes = [];
+  if (best) notes.push("Best escape: " + best.title + " (" + best.score + ").");
+  if (bp) notes.push("Detour Plus best: " + bp.score + ".");
+  if (db) notes.push("Today's daily best: " + db.score + ".");
   showOverlay(
     "<h2 class=\"sr\">WRONG TURN AT ROARING PINES</h2>" +
     "<p class=\"cast\"><b>Warden</b> is lost and explicitly not camping. <b>Ditche</b> brokers parts and wants good coffee. <b>Sarual</b> stamps moss waivers. <b>Barnaby</b>, a beaver in a waistcoat, upholds maritime tree law.</p>" +
-    "<p class=\"hint\">Three days. Trade, read Ditche's mood before you haggle, take requests from the cast, survive the odd event, and bolt the Waypost by Day 3 dusk." + (best ? " Best escape: " + best.title + " (" + best.score + ")." : "") + "</p>" +
-    "<div class=\"btns\"><button class=\"cmd\" id=\"bStart\" type=\"button\">Begin Detour</button><button class=\"cmd\" id=\"bHelp\" type=\"button\">How To Play</button></div>", "title");
-  bindBtn("bStart", () => newRun());
+    "<p class=\"hint\">Three days. Trade, read Ditche's mood before you haggle, take requests from the cast, survive the odd event, and bolt the Waypost by Day 3 dusk." + (notes.length ? " " + notes.join(" ") : "") + "</p>" +
+    "<div class=\"btns\"><button class=\"cmd\" id=\"bStart\" type=\"button\">Begin Detour</button>" +
+    "<button class=\"cmd\" id=\"bDaily\" type=\"button\">Daily Detour</button>" +
+    (plusUnlocked() ? "<button class=\"cmd\" id=\"bPlus\" type=\"button\">Detour Plus</button>" : "") +
+    "<button class=\"cmd\" id=\"bHall\" type=\"button\">Hall of Fame</button>" +
+    "<button class=\"cmd\" id=\"bHelp\" type=\"button\">How To Play</button></div>", "title");
+  bindBtn("bStart", () => transition("DAY 1", "NOT CAMPING. DEFINITELY NOT.", () => newRun()));
+  bindBtn("bDaily", () => transition("DAILY DETOUR", dailyDate(), () => newRun({ daily: true })));
+  bindBtn("bPlus", () => transition("DETOUR PLUS", "STINGIER, FASTER, LOUDER", () => newRun({ plus: true })));
+  bindBtn("bHall", () => showHall(-1, showTitle));
   bindBtn("bHelp", () => showHelp(true));
 }
 function showHelp(fromTitle, fromPause) {
@@ -3496,13 +3885,16 @@ function showHelp(fromTitle, fromPause) {
     "<li><b>Haggle:</b> rolls a D20 plus Charm plus the coffee bonus against a target DC. A natural 20 gives 30 percent off and a free kettle refill. A natural 1 lets Barnaby confiscate a plank.</li>" +
     "<li><b>Ditche's tells:</b> the item row shows your odds against the posted DC. The icon over Ditche shows his hidden mood: notes mean generous (DC 2 lower), dots mean unreadable, a red scribble means stingy (DC 2 higher). Wait for the notes.</li>" +
     "<li><b>Requests:</b> Ditche, Sarual, and Barnaby ask for items during the market. Press Y or Accept, bring the goods before the timer ends, and Hand In for gold, XP, and a favor: Moss Waiver (wider bolt zone), Runway Pass (+3 haggle), or Tree Law Shield (blocks one theft). N declines.</li>" +
+    "<li><b>Perks, gear, journal:</b> Charm, Logistics, or Grit at 3 and at 5 earns a named perk. The gear slots show your three crafted items. Press J for the journal, which remembers every person, critter, good, recipe, and event you meet across runs.</li>" +
+    "<li><b>Modes:</b> win once to unlock Detour Plus. The Daily Detour shares one starting seed per UTC date. Wins can sign the Hall of Fame with three arcade initials.</li>" +
+    "<li><b>Controller:</b> A is the main action (pour, strike, shoo, repair, haggle), X and B answer requests, the D-pad picks a good, the bumpers sell and buy, Y haggles, and Start pauses.</li>" +
     "<li><b>Random events:</b> crates, squirrels, ghosts, peddlers, audits, and at dusk a stampede, a moonlit calm, or a fog bank. Choice events default after 20 seconds.</li>" +
     "<li><b>Talk To, Inspect:</b> pick the verb, then click a character or object, or use the target chips. With coffee poured, Ditche and Sarual share price tips.</li>" +
     "<li><b>Combine:</b> pair satchel items. Try the compass, the mug, and the toll form.</li>" +
     "<li><b>Dusk rush (25s):</b> the market closes. Press Repair Waypost, then hit Space or click the post when the marker crosses the gold zone. Each sweet hit saves a Brass Rivet. Click thieves to shoo them.</li>" +
     "<li><b>Lantern:</b> drains faster at dusk. Burn a Timber Plank to add 25 percent fuel. If it hits 0 percent, you lose.</li>" +
     "<li><b>Limit Break:</b> trades, haggles, and bolts fill the gauge. Press F for WAYFINDER FLARE: the clock freezes for 8 seconds, pests scatter, and the next price spike is revealed.</li>" +
-    "<li><b>Keys:</b> Space, F, 1 to 4 select an item, B buy, S sell, Y and N answer requests and events, P pause, M music, C CRT shader, backquote console.</li></ul>" +
+    "<li><b>Keys:</b> Space, F, 1 to 4 select an item, B buy, S sell, Y and N answer requests and events, J journal, P pause, M music, C CRT shader, backquote console.</li></ul>" +
     "<div class=\"btns\"><button class=\"cmd\" id=\"bBack\" type=\"button\">" + (fromTitle ? "Back" : "Close") + "</button></div>");
   bindBtn("bBack", () => { if (fromTitle) showTitle(); else if (fromPause) showPauseOverlay(false); else closeModal(); });
 }
@@ -3515,6 +3907,7 @@ function showDayIntro() {
   showOverlay(
     "<h2>DAY " + d + " OF 3</h2><p>" + flavor + "</p>" +
     "<p class=\"hint\">Gold " + G.gold + ". Lantern " + Math.round(G.fuel) + " percent. " + (d > 1 ? "Dawn dew tops up the lantern." : "Not camping.") + "</p>" +
+    (G.plus ? "<p class=\"hint\"><b>DETOUR PLUS:</b> stingier Ditche, faster thieves, a hungrier lantern, one extra rivet per stage, and 50 starting gold.</p>" : G.daily ? "<p class=\"hint\"><b>DAILY DETOUR " + G.daily + ":</b> everyone starts from the same seed today.</p>" : "") +
     "<div class=\"btns\"><button class=\"cmd\" id=\"bGo\" type=\"button\">Begin Day " + d + "</button></div>");
   bindBtn("bGo", () => startDay(false));
 }
@@ -3525,7 +3918,7 @@ function showSummary() {
     "<p class=\"hint\">Today: " + (G.gold - (G.snapshot ? G.snapshot.gold : G.gold) >= 0 ? "+" : "") + (G.gold - (G.snapshot ? G.snapshot.gold : G.gold)) + " gold, " + G.tradesToday + " trades, " + G.nat20s + " natural 20s so far, " + G.shoos + " critters shooed, " + G.reqDone + " requests filled.</p>" +
     "<p><b>DITCHE:</b> The light fades, darling. Pack the collection. Tomorrow the runway reopens, and so does the coffee.</p>" +
     "<div class=\"btns\"><button class=\"cmd\" id=\"bNext\" type=\"button\">Next Day</button></div>");
-  bindBtn("bNext", () => { G.day++; G.state = "intro"; showDayIntro(); });
+  bindBtn("bNext", () => transition("DAY " + (G.day + 1), "OF 3. STILL NOT CAMPING.", () => { G.day++; G.state = "intro"; showDayIntro(); }));
 }
 function showLoss(reason) {
   const lantern = reason === "lantern";
@@ -3534,22 +3927,151 @@ function showLoss(reason) {
     "<p><b>" + (lantern ? "DITCHE" : "SARUAL") + ":</b> " +
     (lantern ? "Pitch dark in the pines, Warden. Even the coffee kettle gave up." : "Shift ended before Stage 3 cleared inspection, Warden. Filing an overnight detour slip, strictly not camping.") + "</p>" +
     "<div class=\"btns\"><button class=\"cmd\" id=\"bRetry\" type=\"button\">Retry Day</button><button class=\"cmd\" id=\"bNew\" type=\"button\">New Run</button></div>");
-  bindBtn("bRetry", () => retryDay());
-  bindBtn("bNew", () => newRun());
+  const again = { plus: G.plus, daily: !!G.daily };
+  bindBtn("bRetry", () => transition("RETRY DAY " + G.day, "BACK TO THE MORNING SNAPSHOT", () => retryDay()));
+  bindBtn("bNew", () => transition("NEW DETOUR", "", () => newRun(again)));
 }
 function showVictory() {
-  const rate = rateRun(), best = Store.get("best", null);
+  const rate = rateRun(), bestKey = G.plus ? "bestPlus" : "best", best = Store.get(bestKey, null);
   let bestNote;
-  if (!best || rate.score > best.score) { Store.set("best", { score: rate.score, title: rate.title }); bestNote = best ? "New personal best!" : "First escape on record."; }
+  if (!best || rate.score > best.score) { Store.set(bestKey, { score: rate.score, title: rate.title }); bestNote = best ? "New personal best!" : "First escape on record."; }
   else bestNote = "Personal best: " + best.score + " (" + best.title + ").";
+  if (G.daily) { const d = dailyBest(); if (!d || rate.score > d.score) Store.set("daily", { date: G.daily, score: rate.score, title: rate.title }); }
+  const mode = G.plus ? " Detour Plus." : G.daily ? " Daily " + G.daily + "." : "";
   showOverlay(
     "<h2>YOU ESCAPED THE PINES</h2>" +
     "<div class=\"banner\">" + CHRISTMAS_BANNER + "</div>" +
     "<p>" + DEDICATION + "</p><p class=\"hint\">" + DEDICATION_FROM + "</p>" +
-    "<p class=\"hint\">Day " + G.day + " of 3. Gold " + G.gold + ". Trades made: " + G.totalTrades + ". Seed " + RNG.seed + ".</p>" +
+    "<p class=\"hint\">Day " + G.day + " of 3. Gold " + G.gold + ". Trades made: " + G.totalTrades + ". Seed " + RNG.seed + "." + mode + "</p>" +
     "<p><b>Rating: " + rate.title + "</b> (score " + rate.score + "). " + bestNote + "</p>" +
-    "<div class=\"btns\"><button class=\"cmd\" id=\"bAgain\" type=\"button\">New Run</button></div>", "victory");
-  bindBtn("bAgain", () => { Snd.duck(1); newRun(); });
+    "<div class=\"btns\"><button class=\"cmd\" id=\"bEpi\" type=\"button\">Epilogue</button>" +
+    "<button class=\"cmd\" id=\"bAgain\" type=\"button\">New Run</button>" +
+    "<button class=\"cmd\" id=\"bPlusAgain\" type=\"button\">Detour Plus</button>" +
+    "<button class=\"cmd\" id=\"bShare\" type=\"button\">Copy Result</button></div>", "victory");
+  bindBtn("bEpi", showEpilogue);
+  bindBtn("bAgain", () => { Snd.duck(1); transition("NEW DETOUR", "", () => newRun()); });
+  bindBtn("bPlusAgain", () => { Snd.duck(1); transition("DETOUR PLUS", "STINGIER, FASTER, LOUDER", () => newRun({ plus: true })); });
+  bindBtn("bShare", () => copyResult(rate));
+}
+function copyResult(rate) {
+  const txt = shareText(rate);
+  if ($("shareBox")) $("shareBox").remove();
+  const inp = document.createElement("input");
+  inp.id = "shareBox"; inp.readOnly = true; inp.value = txt; inp.setAttribute("aria-label", "Result text");
+  inp.style.cssText = "width:100%;margin-top:8px;background:var(--ink);color:var(--parch);border:2px solid var(--slate2);padding:4px 6px;font-family:inherit;font-size:12px";
+  $("modal").appendChild(inp);
+  inp.focus(); inp.select();
+  try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(() => { $("bShare").textContent = "Copied"; }, () => {}); } catch (e) { /* the text box is selected for a manual copy */ }
+}
+function showEpilogue() {
+  const rate = rateRun(), ep = epilogue();
+  const mode = G.daily ? "D" : G.plus ? "P" : "N";
+  const q = !G.signed && scoreQualifies(rate.score);
+  showOverlay(
+    "<h2>EPILOGUE</h2><div class=\"epi\">" + ep.map(([w, t]) => "<p><b>" + SPEAKER_NAME[w] + ":</b> " + t + "</p>").join("") + "</div>" +
+    (q ? "<p class=\"hint\">NEW HIGH SCORE: " + rate.score + ". Enter your initials. Up and down change a letter.</p><div class=\"inis\"><input class=\"ini\" maxlength=\"1\" aria-label=\"First initial\"><input class=\"ini\" maxlength=\"1\" aria-label=\"Second initial\"><input class=\"ini\" maxlength=\"1\" aria-label=\"Third initial\"></div>" : "") +
+    "<div class=\"btns\">" + (q ? "<button class=\"cmd\" id=\"bSign\" type=\"button\">Sign the Hall of Fame</button>" : "<button class=\"cmd\" id=\"bHall2\" type=\"button\">Hall of Fame</button>") + "<button class=\"cmd\" id=\"bBack2\" type=\"button\">Back</button></div>", "victory");
+  bindBtn("bBack2", showVictory);
+  bindBtn("bHall2", () => showHall(-1, showVictory));
+  if (!q) return;
+  const ins = [...$("modal").querySelectorAll(".ini")];
+  const last = cleanInitials(Store.get("ini", "AAA"));
+  const save = () => {
+    const ini = ins.map(i => i.value || "A").join("");
+    G.signed = true;
+    const idx = scoreAdd(ini, rate.score, rate.title, mode, G.day);
+    Snd.fx.stamp();
+    showHall(idx, showVictory);
+  };
+  ins.forEach((el, i) => {
+    el.value = last[i];
+    el.addEventListener("focus", () => el.select());
+    el.addEventListener("input", () => {
+      el.value = el.value.toUpperCase().replace(/[^A-Z]/g, "").slice(-1);
+      if (el.value && ins[i + 1]) ins[i + 1].focus();
+    });
+    el.addEventListener("keydown", ev => {
+      const step = d => { ev.preventDefault(); el.value = String.fromCharCode(((((el.value || "A").charCodeAt(0) - 65 + d) % 26) + 26) % 26 + 65); Snd.fx.blip(); el.select(); };
+      if (ev.code === "ArrowUp") step(1);
+      else if (ev.code === "ArrowDown") step(-1);
+      else if (ev.code === "ArrowLeft" && ins[i - 1]) { ev.preventDefault(); ins[i - 1].focus(); }
+      else if (ev.code === "ArrowRight" && ins[i + 1]) { ev.preventDefault(); ins[i + 1].focus(); }
+      else if (ev.code === "Backspace" && !el.value && ins[i - 1]) { ev.preventDefault(); ins[i - 1].focus(); }
+      else if (ev.code === "Enter") { ev.preventDefault(); save(); }
+    });
+  });
+  bindBtn("bSign", save);
+  ins[0].focus();
+}
+function showHall(hl, back) {
+  const t = scoresGet();
+  const rows = t.map((e, i) => "<tr" + (i === hl ? " class=\"me\"" : "") + "><td>" + (i + 1) + "</td><td>" + e.ini + "</td><td class=\"n\">" + e.score + "</td><td>" + e.mode + "</td><td>" + e.title + "</td></tr>").join("");
+  showOverlay(
+    "<h2>HALL OF FAME</h2>" +
+    (t.length ? "<table class=\"hof\"><tr><th>#</th><th>NAME</th><th>SCORE</th><th>MODE</th><th>RATING</th></tr>" + rows + "</table><p class=\"hint\">Modes: N normal, P Detour Plus, D Daily.</p>" : "<p>No escapes on record yet. The pines are patient.</p>") +
+    "<div class=\"btns\"><button class=\"cmd\" id=\"bHallBack\" type=\"button\">Back</button></div>");
+  bindBtn("bHallBack", back);
+}
+function journalIcon(e, known) {
+  const c = document.createElement("canvas");
+  c.width = 16; c.height = 16; c.className = "jic";
+  const g = c.getContext("2d");
+  g.imageSmoothingEnabled = false;
+  if (e.spr === "squirrel" || e.spr === "ghost") g.drawImage(SPR[e.spr].n, 2, 2);
+  else if (e.spr) g.drawImage(SPR[e.spr].n, 0, 0, 16, 16, 0, 0, 16, 16);
+  else if (e.icon) g.drawImage(ICON[e.icon], 4, 4);
+  else g.drawImage(textCanvas(e.cat === "SECRETS" ? "?" : "!", "L", true), 5, 4);
+  if (!known) { g.globalCompositeOperation = "source-in"; g.fillStyle = PAL.S; g.fillRect(0, 0, 16, 16); }
+  return c;
+}
+function showJournal(tab, back) {
+  UI.jtab = tab || UI.jtab || "PEOPLE";
+  showOverlay(
+    "<h2>JOURNAL <span class=\"hint\" id=\"jcount\"></span></h2><div class=\"jtabs\" id=\"jtabs\"></div><div class=\"jgrid\" id=\"jgrid\"></div>" +
+    "<div class=\"btns\"><button class=\"cmd\" id=\"jBack\" type=\"button\">Close</button></div>");
+  JOURNAL_TABS.forEach(t => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "mini"; b.dataset.t = t;
+    b.addEventListener("click", () => { Snd.fx.blip(); UI.jtab = t; renderJournal(); });
+    $("jtabs").appendChild(b);
+  });
+  bindBtn("jBack", back || closeModal);
+  renderJournal();
+}
+function renderJournal() {
+  cacheTxt($("jcount"), journalCount() + " of " + JOURNAL.length + " entries");
+  document.querySelectorAll("#jtabs .mini").forEach(b => {
+    const list = JOURNAL.filter(e => e.cat === b.dataset.t);
+    b.textContent = b.dataset.t + " " + list.filter(e => journalSeen(e.id)).length + "/" + list.length;
+    b.classList.toggle("on", b.dataset.t === UI.jtab);
+  });
+  const grid = $("jgrid");
+  grid.textContent = "";
+  JOURNAL.filter(e => e.cat === UI.jtab).forEach(e => {
+    const n = journalSeen(e.id), known = n > 0;
+    const card = document.createElement("div");
+    card.className = "jcard" + (known ? " known" : "");
+    card.appendChild(journalIcon(e, known));
+    const body = document.createElement("div");
+    const nm = document.createElement("b");
+    nm.textContent = known ? e.name : "???";
+    const tx = document.createElement("div");
+    tx.textContent = known ? e.text : (e.cat === "SECRETS" ? "Some codes are older than this game." : "Not yet discovered.");
+    body.appendChild(nm); body.appendChild(tx);
+    if (known) {
+      const sm = document.createElement("small");
+      const sh = META.j.shoos[e.id.slice(2)] || 0;
+      sm.textContent = e.cat === "CRITTERS" ? "Encounters " + n + ". Shooed " + sh + "." : e.cat === "EVENTS" ? "Seen " + n + (n === 1 ? " time." : " times.") : e.cat === "PEOPLE" ? "Met " + n + (n === 1 ? " time." : " times.") : "Noted " + n + (n === 1 ? " time." : " times.");
+      body.appendChild(sm);
+    }
+    card.appendChild(body);
+    grid.appendChild(card);
+  });
+}
+function openJournal() {
+  if (!G) return;
+  if (G.state === "play") { pauseForModal(); showJournal(null, closeModal); }
+  else if (G.state === "title") showJournal(null, showTitle);
 }
 function showCombine() {
   pauseForModal();
@@ -3665,7 +4187,7 @@ function refreshMarket(force) {
     e.tag.classList.toggle("bad", bad);
     const showOdds = open && G.selected === it.k;
     e.odds.classList.toggle("on", showOdds);
-    if (showOdds) cacheTxt(e.odds, "HAGGLE ODDS " + haggleOddsPct(it.k) + "%");
+    if (showOdds) cacheTxt(e.odds, "ODDS " + haggleOddsPct(it.k) + "%");
   }
   cacheTxt($("mktHint"), open ? "Select an item, then Haggle. Prices follow supply, demand, and the news." : (G.state === "play" ? "Stalls closed for dusk. Bolt the Waypost and shoo critters." : "Market paused."));
 }
@@ -3678,6 +4200,45 @@ const STAT_DEF = [
   ["logi", "LOGISTICS", () => { const c = repairCost() || { p: 0, r: 0 }; return "Next repair " + c.p + "P " + c.r + "R"; }],
   ["grit", "GRIT", () => "Shoo clicks: crit " + raiderHp("squirrel") + ", big " + raiderHp("barnaby")]
 ];
+const GEAR = [
+  { k: "pointer", slot: "NORTH", name: "TRUE-ISH NORTH", need: "Compass + Acorn", fx: "+1 Logistics, reveals the next price shock." },
+  { k: "roast", slot: "ROAST", name: "HIGH-ALTITUDE ROAST", need: "Mug + Beans", fx: "Ditche's buy prices drop 20 percent, and the Limit Break jumps by half." },
+  { k: "permit", slot: "PERMIT", name: "SHORTCUT PERMIT", need: "Form + Map Scrap", fx: "Stage 3 needs half the rivets, and +1 Charm." }
+];
+const STAT_LABEL = { charm: "CHARM", logi: "LOGISTICS", grit: "GRIT" };
+function buildGear() {
+  const host = $("gear");
+  host.textContent = "";
+  GEAR.forEach(g0 => {
+    const d = document.createElement("div");
+    d.className = "gslot"; d.dataset.k = g0.k;
+    d.innerHTML = "<div class=\"gh\"></div><div class=\"gt\"></div>";
+    d.querySelector(".gh").appendChild(iconEl(g0.k));
+    d.querySelector(".gh").appendChild(document.createTextNode(g0.slot));
+    host.appendChild(d);
+  });
+  const ph = $("perks");
+  ph.textContent = "";
+  PERKS.forEach(p => { const s = document.createElement("span"); s.className = "perk"; s.dataset.id = p.id; ph.appendChild(s); });
+}
+function refreshGear() {
+  GEAR.forEach(g0 => {
+    const d = document.querySelector(".gslot[data-k=" + g0.k + "]");
+    const on = !!G.crafted[g0.k];
+    d.classList.toggle("on", on);
+    cacheTxt(d.querySelector(".gt"), on ? g0.name : "EMPTY");
+    const t = on ? g0.name + ": " + g0.fx : "Empty slot. Combine " + g0.need + " to fill it.";
+    if (d.title !== t) d.title = t;
+  });
+  PERKS.forEach(p => {
+    const el = document.querySelector(".perk[data-id=" + p.id + "]");
+    const on = hasPerk(p.id);
+    el.classList.toggle("on", on);
+    cacheTxt(el, on ? p.name : STAT_LABEL[p.stat] + " " + p.lv);
+    const t = (on ? "" : "Unlocks at " + STAT_LABEL[p.stat] + " " + p.lv + ". ") + p.name + ": " + p.desc;
+    if (el.title !== t) el.title = t;
+  });
+}
 function buildStats() {
   const host = $("stats");
   host.textContent = "";
@@ -3688,6 +4249,7 @@ function buildStats() {
     r.querySelector("button").addEventListener("click", () => { Snd.init(); levelUp(k); refreshSheet(); });
     host.appendChild(r);
   });
+  buildGear();
 }
 function refreshSheet() {
   STAT_DEF.forEach(([k, , fx]) => {
@@ -3700,6 +4262,7 @@ function refreshSheet() {
     cacheTxt(r.querySelector("small"), "LV " + G.stats[k] + ". " + fx());
     r.querySelector("button").disabled = G.xp < statCost || G.stats[k] >= 6;
   });
+  refreshGear();
   cacheTxt($("xpTxt"), "XP " + G.xp);
   cacheTxt($("xpNote"), G.xp >= statCost ? "LEVEL UP READY" : (statCost - G.xp) + " XP to next level");
   const sat = $("satchel");
@@ -3818,6 +4381,8 @@ function refreshBoard() {
 }
 function refreshHud() {
   cacheTxt($("hDay"), G.day + "/3");
+  const mode = G.plus ? "PLUS" : G.daily ? "DAILY" : "", hm = $("hMode");
+  if (hm._m !== mode) { hm._m = mode; hm.textContent = mode; hm.hidden = !mode; }
   const dusk = G.dayTime >= MARKET_LEN;
   cacheTxt($("hPhase"), G.flare.t > 0 ? "FLARE" : dusk ? "DUSK RUSH" : "MARKET");
   const left = Math.max(0, Math.ceil(DAY_LEN - G.dayTime));
@@ -3922,7 +4487,8 @@ let dbgOn = false;
 window.addEventListener("keydown", ev => {
   const inInput = ev.target && ev.target.tagName === "INPUT";
   if (ev.code === "Backquote") { ev.preventDefault(); toggleDbg(); return; }
-  if (inInput) { if (ev.code === "Escape") { toggleDbg(); } return; }
+  if (inInput) { if (ev.code === "Escape" && ev.target.id === "dbgInput") { toggleDbg(); } return; }
+  konamiFeed(ev.code);
   Snd.init();
   if ($("overlay").classList.contains("show")) {
     /* menus use native button keys (Space and Enter). Only Escape and P are handled here. */
@@ -3930,6 +4496,7 @@ window.addEventListener("keydown", ev => {
     return;
   }
   if (ev.code === "KeyP") { togglePause(); return; }
+  if (ev.code === "KeyJ") { openJournal(); return; }
   if (ev.code === "Space") {
     ev.preventDefault();
     if (ev.repeat) return;
@@ -3973,6 +4540,7 @@ $("btnPause").addEventListener("click", () => { Snd.init(); togglePause(); });
 document.addEventListener("visibilitychange", () => { if (document.hidden) pauseGame(true); });
 window.addEventListener("blur", () => pauseGame(true));
 $("btnCrt").addEventListener("click", () => { Snd.init(); toggleCrt(); });
+$("btnJournal").addEventListener("click", () => { Snd.init(); openJournal(); });
 $("btnHelp").addEventListener("click", () => { Snd.init(); if (G.state === "play") showHelp(false); else showHelp(G.state === "title"); });
 
 /* =====================================================================
@@ -4083,12 +4651,426 @@ function frame(now) {
   frame.last = now;
   UI.fpsAcc = (UI.fpsAcc || 0) + dt; UI.fpsN = (UI.fpsN || 0) + 1;
   if (UI.fpsAcc >= 0.5) { UI.fps = Math.round(UI.fpsN / UI.fpsAcc); UI.fpsAcc = 0; UI.fpsN = 0; }
+  Pad.poll(dt);
   update(dt);
   sceneTick(dt);
   renderWorld();
   presentFrame();
   uiTick(dt);
   requestAnimationFrame(frame);
+}
+
+/* =====================================================================
+   GAMEPAD: the Gamepad API, polled once per frame and edge detected.
+   Standard mapping: A main action, B decline, X accept, Y haggle,
+   LB sell, RB buy, LT or RT flare, Start pause, Back journal, D-pad or
+   left stick to pick goods (in play) or move focus (in menus).
+   ===================================================================== */
+const PAD_NAMES = { 0: "a", 1: "b", 2: "x", 3: "y", 4: "lb", 5: "rb", 6: "lt", 7: "rt", 8: "back", 9: "start" };
+const PAD_TALK = ["ditche", "sarual", "barnaby", "warden"];
+const Pad = { had: false, prev: {}, hold: {}, talkAt: 0, pad: null };
+
+/* Rumble is best effort: it silently does nothing without a pad or an actuator. */
+function rumble(ms, strength) {
+  const p = Pad.pad;
+  try {
+    if (p && p.vibrationActuator && p.vibrationActuator.playEffect) p.vibrationActuator.playEffect("dual-rumble", { duration: ms, strongMagnitude: strength, weakMagnitude: strength * 0.6 });
+  } catch (e) { /* ignore */ }
+}
+function nearestRaider() {
+  let best = null, bd = 1e9;
+  for (const r of G.raiders) {
+    if (r.state !== "in") continue;
+    const t = crateTarget(r), d = Math.hypot(t.x - r.x, t.y - r.y);
+    if (d < bd) { bd = d; best = r; }
+  }
+  return best;
+}
+/* One button, many jobs: whatever the moment calls for. */
+function padAction() {
+  if (G.state !== "play") return;
+  if (G.repair.active) { strike(); return; }
+  if (G.pour.state === "ready") { pourDown(); return; }
+  if (G.pour.state !== "idle") return;
+  if (phase() === "dusk") {
+    const r = nearestRaider();
+    if (r) { shoo(r); return; }
+    if (G.stages < 3) startRepair();
+    return;
+  }
+  if (G.coffeeBonus === 0 && (G.kettle.cups > 0 || G.stock.coffee > 0)) { openPour(); return; }
+  startHaggle();
+}
+function padFocusMove(dir) {
+  const host = $("modal");
+  const els = [...host.querySelectorAll("button:not([disabled]), input.ini, input#shareBox")];
+  if (!els.length) return;
+  let i = els.indexOf(document.activeElement);
+  i = i < 0 ? 0 : (i + dir + els.length) % els.length;
+  els[i].focus();
+  Snd.fx.blip();
+}
+function padMenuPress(n) {
+  const ae = document.activeElement;
+  const onIni = ae && ae.classList && ae.classList.contains("ini");
+  const key = code => ae.dispatchEvent(new KeyboardEvent("keydown", { code, bubbles: true, cancelable: true }));
+  if (n === "up" || n === "down" || n === "left" || n === "right") {
+    if (onIni) key({ up: "ArrowUp", down: "ArrowDown", left: "ArrowLeft", right: "ArrowRight" }[n]);
+    else padFocusMove(n === "up" || n === "left" ? -1 : 1);
+  } else if (n === "a") {
+    if (onIni) key("Enter");
+    else if (ae && ae.tagName === "BUTTON" && $("modal").contains(ae)) { Snd.init(); ae.click(); }
+    else { const b = $("modal").querySelector("button:not([disabled])"); if (b) b.click(); }
+  } else if (n === "b" || n === "start") {
+    if (G.state === "modal") { Snd.init(); closeModal(); return; }
+    const back = $("modal").querySelector("#bBack, #jBack, #bHallBack, #bBack2, #cX");
+    if (back) back.click();
+  }
+}
+function padPress(n) {
+  Snd.init();
+  if ($("overlay").classList.contains("show")) { padMenuPress(n); return; }
+  if (Dlg.cut) { if (n === "a" || n === "b" || n === "x") Dlg.advance(); return; }
+  if (n === "start") { togglePause(); return; }
+  if (n === "back") { openJournal(); return; }
+  if (G.state !== "play") return;
+  if (n === "a") padAction();
+  else if (n === "x") { if (boardAct(0)) refreshBoard(); }
+  else if (n === "b") { if (boardAct(1)) refreshBoard(); }
+  else if (n === "y") startHaggle();
+  else if (n === "lb") { sellItem(G.selected); refreshMarket(true); }
+  else if (n === "rb") { buyItem(G.selected); refreshMarket(true); }
+  else if (n === "lt" || n === "rt") triggerFlare(false);
+  else if (n === "up" || n === "down") {
+    const i = ITEMS.findIndex(it => it.k === G.selected);
+    G.selected = ITEMS[(i + (n === "down" ? 1 : ITEMS.length - 1)) % ITEMS.length].k;
+    Snd.fx.blip(); refreshMarket(true);
+  } else if (n === "left" || n === "right") {
+    Pad.talkAt = (Pad.talkAt + (n === "right" ? 1 : PAD_TALK.length - 1)) % PAD_TALK.length;
+    talkTo(PAD_TALK[Pad.talkAt]);
+  }
+}
+function padRelease(n) {
+  if (n === "a" && G.pour && G.pour.state === "filling" && !$("overlay").classList.contains("show")) pourUp();
+}
+Pad.poll = function (dt) {
+  const list = navigator.getGamepads ? navigator.getGamepads() : [];
+  let pad = null;
+  for (const p of list) if (p && p.connected) { pad = p; break; }
+  if (!pad) { if (this.had) { this.had = false; this.prev = {}; this.hold = {}; this.pad = null; } return; }
+  this.pad = pad;
+  if (!this.had) {
+    this.had = true;
+    META.toast = { text: "GAMEPAD CONNECTED", age: 0 };
+    return;
+  }
+  const down = b => !!pad.buttons[b] && (pad.buttons[b].pressed || pad.buttons[b].value > 0.5);
+  const ax = pad.axes[0] || 0, ay = pad.axes[1] || 0;
+  const now = {};
+  for (const i in PAD_NAMES) now[PAD_NAMES[i]] = down(+i);
+  now.up = down(12) || ay < -0.6; now.down = down(13) || ay > 0.6;
+  now.left = down(14) || ax < -0.6; now.right = down(15) || ax > 0.6;
+  const dirs = { up: 1, down: 1, left: 1, right: 1 };
+  for (const n in now) {
+    if (now[n] && !this.prev[n]) { this.hold[n] = 0.38; padPress(n); }
+    else if (now[n] && dirs[n]) {
+      /* held directions repeat, so long menus and initials are quick to drive */
+      this.hold[n] -= dt;
+      if (this.hold[n] <= 0) { this.hold[n] = 0.12; padPress(n); }
+    } else if (!now[n] && this.prev[n]) padRelease(n);
+  }
+  this.prev = now;
+};
+
+/* =====================================================================
+   SELF TEST: open index.html?selftest and the game checks its own rules
+   in the page, then shows a PASS or FAIL list. It never touches saved
+   data (the Store runs in memory) and puts the title screen back after.
+   ===================================================================== */
+function runSelfTest() {
+  const results = [];
+  const t = (name, fn) => {
+    let ok = false, info = "";
+    try { const r = fn(); ok = r === true || !!(r && r.ok === true); info = r && r.info !== undefined ? r.info : ""; }
+    catch (e) { info = String((e && e.message) || e); }
+    results.push({ name, ok, info });
+  };
+  const rngSave = { seed: RNG.seed, locked: RNG.locked }, j0 = JSON.stringify(META.j), konami0 = konamiAt;
+  Store.mem = {};
+  const play = o => { G = freshGame(); Eco.init(); Dlg.clear(); FX.clear(); G.state = "play"; G.dayTime = 3; Object.assign(G, o || {}); return G; };
+  const noDash = s => !/[\u2013\u2014]/.test(s);
+  const pureBW = () => {
+    const d = WG.getImageData(0, 0, WORLD_W, WORLD_H).data;
+    let n = 0;
+    for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 0 && ((d[i] === 0 && d[i + 1] === 0 && d[i + 2] === 0) || (d[i] === 255 && d[i + 1] === 255 && d[i + 2] === 255))) n++;
+    return n;
+  };
+
+  /* ---- rendering rules ---- */
+  t("world canvas is a locked 320x180", () => WORLD.width === 320 && WORLD.height === 180);
+  t("palette has 16 entries and no pure black or white", () => {
+    const keys = Object.keys(SPRITE_PALETTE), vals = Object.values(SPRITE_PALETTE).filter(Boolean);
+    return keys.length === 16 && vals.every(v => /^#[0-9a-f]{6}$/.test(v)) && !vals.includes("#" + "0".repeat(6)) && !vals.includes("#" + "f".repeat(6));
+  });
+  t("sprite grids have the right size and only palette characters", () => {
+    const ok = (grid, w, h) => grid.length === h && grid.every(r => r.length === w && [...r].every(c => c in SPRITE_PALETTE));
+    return Object.values(SPRITES_16X24).every(g => ok(g, 16, 24)) && Object.values(SPRITES_12X12).every(g => ok(g, 12, 12));
+  });
+  t("the cast has exactly four sprites with the right names", () => Object.keys(SPRITES_16X24).join() === "warden,ditche,sarual,barnaby");
+  t("screen canvas scales with smoothing off and pixelated CSS", () => {
+    const c = $("screen");
+    return c.getContext("2d").imageSmoothingEnabled === false && /pixelated|crisp/.test(getComputedStyle(c).imageRendering);
+  });
+  [["title", () => { play(); G.state = "title"; }], ["market", () => { play(); }], ["dusk", () => { play(); G.dayTime = 60; G.raiders = []; spawnRaider(); }],
+   ["victory", () => { play(); G.state = "victory"; G.ending = { t: 4 }; }], ["flare", () => { play(); G.limit = 100; triggerFlare(false); G.flare.el = 0.9; }]].forEach(([name, setup]) => {
+    t("frame renders without pure black or white pixels: " + name, () => { setup(); renderWorld(); const n = pureBW(); return { ok: n === 0, info: n + " pixels" }; });
+  });
+  t("page source has no em or en dashes", () => noDash(document.documentElement.outerHTML));
+  t("zero external resources were loaded", () => performance.getEntriesByType("resource").every(e => /^(file|data|blob|about):/.test(e.name) || e.name === location.href));
+
+  /* ---- randomness ---- */
+  t("seeded RNG replays exactly", () => {
+    RNG.init(123); const a = [RNG.r(), RNG.int(1, 20), RNG.range(0, 5)];
+    RNG.init(123); const b = [RNG.r(), RNG.int(1, 20), RNG.range(0, 5)];
+    return JSON.stringify(a) === JSON.stringify(b);
+  });
+  t("daily seed is stable per date and differs between dates", () => dailySeed("2026-01-01") === dailySeed("2026-01-01") && dailySeed("2026-01-01") !== dailySeed("2026-01-02"));
+
+  /* ---- economy ---- */
+  t("base prices are 14, 22, 12 and 18, coffee elasticity 0.92", () => {
+    play();
+    return Eco.items.planks.base === 14 && Eco.items.rivets.base === 22 && Eco.items.trout.base === 12 && Eco.items.coffee.base === 18 && Eco.items.coffee.eps === 0.92;
+  });
+  t("prices stay inside their clamp over ten simulated minutes and revert to base", () => {
+    RNG.init(77); play();
+    const sums = { planks: 0, rivets: 0, trout: 0, coffee: 0 };
+    let n = 0, inside = true;
+    for (let i = 0; i < 12000; i++) {
+      Eco.update(0.05);
+      for (const k in sums) { const it = Eco.items[k]; if (it.p < it.base * 0.35 - 1e-9 || it.p > it.base * 3.2 + 1e-9) inside = false; if (i > 6000) sums[k] += it.p / it.base; }
+      if (i > 6000) n++;
+    }
+    const means = Object.values(sums).map(s => s / n);
+    return { ok: inside && means.every(m => m > 0.7 && m < 1.5), info: means.map(m => m.toFixed(2)).join(" ") };
+  });
+  t("buying costs more than selling for every good", () => { play(); return ITEMS.every(it => buyQuote(it.k) > sellQuote(it.k)); });
+
+  /* ---- start state, stats, costs ---- */
+  t("start state matches the brief", () => {
+    play({ day: 1 });
+    return G.gold === 65 && G.fuel === 100 && G.limit === 0 && G.stats.charm === 1 && G.stats.logi === 1 && G.stats.grit === 1 &&
+      G.stock.planks === 2 && G.stock.rivets === 1 && G.stock.trout === 1 && G.stock.coffee === 2 && Object.keys(PUZZLE).filter(k => G.sat[k]).length === 6;
+  });
+  t("repair costs are 3P 2R, 5P 3R, 6P 6R and 6P 3R with the permit", () => {
+    play();
+    const at = s => { G.stages = s; return repairCost(); };
+    const a = at(0), b = at(1), c = at(2); G.crafted.permit = true; const d = at(2);
+    return a.p === 3 && a.r === 2 && b.p === 5 && b.r === 3 && c.p === 6 && c.r === 6 && d.r === 3;
+  });
+  t("a level costs 40 XP and stats cap at 6", () => {
+    play(); G.xp = 39; levelUp("charm"); const a = G.stats.charm;
+    G.xp = 40; levelUp("charm"); const b = G.stats.charm, left = G.xp;
+    G.stats.charm = 6; G.xp = 80; levelUp("charm");
+    return a === 1 && b === 2 && left === 0 && G.stats.charm === 6;
+  });
+
+  /* ---- recipes ---- */
+  const said = text => [...Dlg.q, ...(Dlg.cur ? [Dlg.cur] : [])].some(l => l.text === text);
+  t("compass and acorn make the True-ish North Pointer (+1 Logistics)", () => {
+    play(); const ok = tryCombine("compass", "acorn");
+    return ok && G.sat.pointer && !G.sat.compass && !G.sat.acorn && G.stats.logi === 2;
+  });
+  t("mug and beans make the High-Altitude Roast with Ditche's exact line", () => {
+    play(); const ok = tryCombine("beans", "mug");
+    return ok && G.ditcheDisc === 0.2 && said("Now that wakes up the rivets. Thank You for Always and Ever. Take the crew rate, Warden.");
+  });
+  t("form and scrap make the Permit, with Sarual's stamp line", () => {
+    play(); const ok = tryCombine("form", "scrap");
+    return ok && G.crafted.permit && G.stats.charm === 2 && said("Sarual sets down the coffee cup and stamps it APPROVED.");
+  });
+  t("a wrong pair keeps both items", () => { play(); const ok = tryCombine("mug", "scrap"); return !ok && G.sat.mug && G.sat.scrap; });
+  t("the crew rate lowers buy prices by 20 percent", () => { play(); const before = buyQuote("planks"); G.ditcheDisc = 0.2; return buyQuote("planks") < before; });
+
+  /* ---- haggle math ---- */
+  t("odds: a natural 1 always fails and a natural 20 always wins", () => oddsFor(99, 0) === 0.05 && oddsFor(1, 50) === 0.95 && Math.round(oddsFor(12, 2) * 100) === 55);
+  t("Ditche's mood moves the true DC by 2 and the shown DC never leaks it", () => {
+    play(); Eco.items.planks.p = Eco.items.planks.base; G.coffeeBonus = 2;
+    G.mood = { v: 0, until: 1e9 }; const h0 = haggleInfo("planks");
+    G.mood = { v: 2, until: 1e9 }; const h1 = haggleInfo("planks");
+    G.mood = { v: -2, until: 1e9 }; const h2 = haggleInfo("planks");
+    return h0.dcShown === 11 && h1.dcShown === 11 && h2.dcShown === 11 && h1.dcTrue === 13 && h2.dcTrue === 9 && h0.dcTrue === 11;
+  });
+  t("no coffee adds 3 to the DC and a price spike adds 2", () => {
+    play(); Eco.items.planks.p = Eco.items.planks.base * 1.2; G.coffeeBonus = 0; G.mood = { v: 0, until: 1e9 };
+    return haggleInfo("planks").dcShown === 11 + 2 + 3;
+  });
+  t("Silver Tongue makes a natural 19 count", () => oddsFor(25, 2, true) > oddsFor(25, 2, false) && PERK_BY.silver.lv === 3);
+  t("Runway Regular hides a stingy mood", () => {
+    play(); G.stats.charm = 5; G.mood = { v: 2, until: 1e9 }; Eco.items.planks.p = Eco.items.planks.base; G.coffeeBonus = 2;
+    const h = haggleInfo("planks");
+    return h.dcTrue === h.dcShown && effMood() === 0;
+  });
+
+  /* ---- perks ---- */
+  t("perks unlock at stat 3 and 5 and announce once", () => {
+    play(); G.stats.charm = 2; checkPerks(false);
+    const none = !G.perks.silver;
+    G.stats.charm = 3; checkPerks(false);
+    const first = G.perks.silver && G.banner && G.banner.text === "PERK: SILVER TONGUE";
+    G.banner = null; checkPerks(false);
+    return none && first && G.banner === null && !hasPerk("regular");
+  });
+  t("Spare Parts refunds a rivet when a stage completes", () => {
+    play(); G.stats.logi = 5; G.repair = { active: true, stage: 0, r: 2, p: 3, saved: 0, tries: 3, hits: 0, marks: [] };
+    const before = G.stock.rivets; completeStage();
+    return G.stock.rivets === before + 1;
+  });
+
+  /* ---- requests and events ---- */
+  t("a request pays gold, XP and a favor, and takes its items", () => {
+    play(); G.stock.trout = 2; G.nextReqT = 1e9;
+    G.req = { m: MISSIONS.find(m => m.id === "trout2"), state: "offer", t: 18 };
+    acceptMission(); const gold = G.gold, xp = G.xp; handInMission();
+    return G.req === null && G.stock.trout === 0 && G.gold === gold + 34 && G.xp === xp + 15 && G.favors.waiver === 1 && G.reqDone === 1;
+  });
+  t("hand in refuses when items are missing", () => {
+    play(); G.stock.trout = 1; G.req = { m: MISSIONS.find(m => m.id === "trout2"), state: "active", t: 20 };
+    handInMission(); return G.req !== null && G.stock.trout === 1;
+  });
+  t("favors work: waiver widens the zone, runway adds 3, tree law blocks a theft", () => {
+    play({ dayTime: MARKET_LEN + 1 }); G.favors = { waiver: 1, runway: 1, immunity: 1 };
+    G.stock.planks = 9; G.stock.rivets = 9; startRepair();
+    const zone = G.repair.zoneW === 18 && G.favors.waiver === 0;
+    G.repair = { active: false }; G.wState = "idle";
+    spawnRaider(); const r = G.raiders[0]; const p0 = G.stock.planks + G.stock.rivets; stealFrom(r);
+    return zone && G.favors.immunity === 0 && G.stock.planks + G.stock.rivets === p0;
+  });
+  t("events and requests respect their daily caps over 30 simulated days", () => {
+    let worst = [0, 0, 0];
+    for (let run = 0; run < 30; run++) {
+      play(); startDay(false); G.state = "play";
+      let offers = 0, last = null;
+      for (let i = 0; i < 740; i++) {
+        G.fuel = 100; G.raiders = [];
+        update(0.1);
+        if (G.req && G.req !== last) { last = G.req; offers++; }
+        if (G.req && G.req.state === "offer") G.req.t = 0.1;
+        if (G.state !== "play" || G.dayTime >= DAY_LEN - 0.3) break;
+      }
+      worst = [Math.max(worst[0], G.evToday.market), Math.max(worst[1], G.evToday.dusk), Math.max(worst[2], offers)];
+    }
+    return { ok: worst[0] <= 2 && worst[1] <= 1 && worst[2] <= 2, info: worst.join(" ") };
+  });
+  t("every event runs without error", () => {
+    EVENT_DEFS.forEach(e => { play(); if (e.phase === "dusk") G.dayTime = MARKET_LEN + 1; if (!e.cond || e.cond()) e.run(); G.evt = null; });
+    return true;
+  });
+
+  /* ---- journal, hall of fame, epilogue ---- */
+  t("journal has 32 unique entries across all tabs", () => {
+    const ids = new Set(JOURNAL.map(e => e.id));
+    return JOURNAL.length === 32 && ids.size === 32 && JOURNAL_TABS.every(tab => JOURNAL.some(e => e.cat === tab)) && JOURNAL.every(e => noDash(e.name + e.text));
+  });
+  t("discovering an entry counts it once and queues a toast", () => {
+    META.j = { seen: {}, shoos: {} }; META.toast = null;
+    jot("p_ditche"); const toast = !!META.toast; jot("p_ditche");
+    return toast && journalSeen("p_ditche") === 2 && journalCount() === 1;
+  });
+  t("hall of fame keeps ten sorted entries and cleans initials", () => {
+    Store.set("scores", []);
+    for (let i = 0; i < 12; i++) scoreAdd("zz" + i, 50 + i * 10, "X", "N", 3);
+    const s = scoresGet();
+    return s.length === 10 && s[0].score === 160 && s[9].score === 70 && cleanInitials("a1b!") === "ABA" && cleanInitials("") === "AAA" && !scoreQualifies(60) && scoreQualifies(80);
+  });
+  t("epilogue gives three cast lines at every tier", () => {
+    let ok = true;
+    [0, 40, 100, 400].forEach(g => { play({ day: 3 }); G.gold = g; G.fuel = 0; const e = epilogue(); ok = ok && e.length === 3 && e.map(x => x[0]).join() === "ditche,sarual,barnaby" && e.every(x => x[1].length > 20 && noDash(x[1])); });
+    return ok;
+  });
+
+  /* ---- modes ---- */
+  t("Detour Plus: 50 gold, one extra rivet per stage, a score bonus", () => {
+    newRun({ plus: true });
+    const a = G.plus && G.gold === 50 && repairCost().r === 3;
+    const s = rateRun().score;
+    G.plus = false;
+    return a && s - rateRun().score === PLUS.scoreBonus;
+  });
+  t("Daily Detour starts from the same market every time", () => {
+    newRun({ daily: true }); const a = RNG.seed + "|" + Eco.items.planks.p + "|" + Eco.next.tpl.item;
+    newRun({ daily: true }); const b = RNG.seed + "|" + Eco.items.planks.p + "|" + Eco.next.tpl.item;
+    newRun(); newRun(); newRun();
+    return a === b && G.daily === "";
+  });
+  t("the secret code needs the exact sequence", () => {
+    konamiAt = 0; PARADE = null;
+    konamiFeed("ArrowUp"); konamiFeed("KeyZ"); const reset = konamiAt === 0 && !PARADE;
+    const early = KONAMI.slice(0, -1).every(c => !konamiFeed(c));
+    const done = konamiFeed("KeyA") === true && !!PARADE;
+    PARADE = null; konamiAt = 0;
+    return reset && early && done && journalSeen("s_konami") > 0;
+  });
+  t("the screen wipe fires its callback at the midpoint and clears itself", () => {
+    if (REDUCED_MOTION) return { ok: true, info: "skipped, reduced motion" };
+    window.__FORCEWIPE = true; let ran = 0;
+    transition("TEST", "", () => { ran++; });
+    const waiting = ran === 0 && !!WIPE;
+    updateWipe(0.6); const mid = ran === 1;
+    updateWipe(0.6);
+    delete window.__FORCEWIPE;
+    return waiting && mid && WIPE === null;
+  });
+
+  /* ---- store, controller, page structure ---- */
+  t("store round trips in memory and returns defaults", () => { Store.set("zz", { a: 1 }); return Store.get("zz", null).a === 1 && Store.get("nope", 7) === 7; });
+  t("controller: A pours, then D-pad down selects the next good", () => {
+    const pad = { connected: true, id: "selftest pad", axes: [0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) };
+    navigator.getGamepads = () => [pad];
+    Pad.had = false; Pad.prev = {}; Pad.hold = {};
+    play(); G.coffeeBonus = 0; G.selected = "planks";
+    Pad.poll(0.016);
+    pad.buttons[0].pressed = true; Pad.poll(0.016);
+    const poured = G.pour.state === "ready";
+    pad.buttons[0].pressed = false; Pad.poll(0.016);
+    pad.buttons[13].pressed = true; Pad.poll(0.016);
+    const moved = G.selected === "rivets";
+    delete navigator.getGamepads; Pad.had = false; Pad.pad = null; Pad.prev = {};
+    return poured && moved;
+  });
+  t("page structure: four market rows, four verbs, a dialog, a journal button", () =>
+    document.querySelectorAll("#rows .mrow").length === 4 && document.querySelectorAll(".verb").length === 4 &&
+    $("modal").getAttribute("role") === "dialog" && !!$("btnJournal"));
+
+  /* ---- put everything back ---- */
+  Store.mem = null;
+  META.j = JSON.parse(j0); META.toast = null; WIPE = null; PARADE = null; konamiAt = konami0;
+  RNG.locked = rngSave.locked;
+  if (rngSave.locked) RNG.init(rngSave.seed); else RNG.init((Date.now() ^ 0x9E3779B9) >>> 0);
+  META.preLock = null;
+  G = freshGame(); Eco.init(); Dlg.clear(); FX.clear(); hideOverlay(); G.verb = "talk";
+  uiDirty.all = true; buildTargets(); showTitle();
+
+  const pass = results.filter(r => r.ok).length, fail = results.length - pass;
+  window.__selftest = { pass, fail, total: results.length, results };
+  document.title = "SELFTEST " + (fail ? "FAIL " : "PASS ") + pass + "/" + results.length;
+  document.body.dataset.selftest = fail ? "fail" : "pass";
+  console.log("[selftest] " + pass + "/" + results.length + " passed" + (fail ? ", " + fail + " failed" : ""));
+  results.filter(r => !r.ok).forEach(r => console.log("[selftest] FAIL " + r.name + (r.info ? " (" + r.info + ")" : "")));
+  const box = document.createElement("div");
+  box.id = "selftest"; box.setAttribute("role", "status");
+  box.style.cssText = "position:fixed;inset:0;z-index:99;background:rgba(24,29,44,.97);color:#f0e4cc;font:12px/1.5 monospace;overflow:auto;padding:16px 20px";
+  const h = document.createElement("h2");
+  h.style.cssText = "margin:0 0 8px;color:" + (fail ? "#e89c3a" : "#ffd97d");
+  h.textContent = "SELF TEST: " + pass + " of " + results.length + " passed";
+  const close = document.createElement("button");
+  close.type = "button"; close.textContent = "Close"; close.className = "cmd";
+  close.addEventListener("click", () => box.remove());
+  const pre = document.createElement("pre");
+  pre.style.cssText = "margin:10px 0;white-space:pre-wrap";
+  pre.textContent = results.map(r => (r.ok ? "PASS  " : "FAIL  ") + r.name + (r.info ? "  [" + r.info + "]" : "")).join("\n");
+  box.appendChild(h); box.appendChild(close); box.appendChild(pre);
+  document.body.appendChild(box);
+  close.focus();
 }
 frame.last = performance.now();
 
@@ -4111,6 +5093,7 @@ portraitTo("warden");
 dbgBoot();
 showTitle();
 requestAnimationFrame(frame);
+if (/[?&]selftest\b/.test(location.search)) setTimeout(runSelfTest, 400);
 </script>
 </body>
 </html>
