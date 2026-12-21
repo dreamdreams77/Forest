@@ -144,6 +144,15 @@ canvas.ic{width:24px;height:24px;image-rendering:pixelated;flex:0 0 auto}
 #perks{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}
 #quest{font-size:11px;line-height:1.35;margin-bottom:6px;color:var(--parch)}
 #quest b{color:var(--gold)}
+.trust{display:grid;gap:3px;margin-bottom:5px}
+.trow{display:flex;align-items:center;gap:6px;font-size:11px}
+.trow b{width:62px;color:var(--parch);font-weight:normal;letter-spacing:1px}
+.trow small{color:var(--crema);font-size:10px}
+.trow .pips{display:flex;gap:2px}
+.trow .pips span{width:9px;height:9px;background:var(--ink);border:1px solid var(--parch)}
+.trow .pips span.f{background:var(--amber)}
+.qline{font-size:11px;line-height:1.35}
+.gold{color:var(--gold);font-size:11px;letter-spacing:1px}
 .perk{background:var(--ink);border:2px solid var(--slate2);border-radius:10px;padding:0 7px;font-size:10px;color:var(--slate2);text-shadow:none;cursor:help}
 .perk.on{border-color:var(--amber);color:var(--gold)}
 .plus{color:var(--ink);background:var(--amber);border-radius:3px;padding:0 5px;font-size:10px;min-width:0!important;text-shadow:none}
@@ -262,6 +271,7 @@ canvas.ic{width:24px;height:24px;image-rendering:pixelated;flex:0 0 auto}
         <button id="btnPour" class="cmd sm" type="button">Pour Coffee</button>
         <button id="btnRefuel" class="cmd sm" type="button">Refuel Lantern</button>
         <button id="btnRepair" class="cmd sm" type="button">Repair Waypost</button>
+        <button id="btnFish" class="cmd sm" type="button">Cast Line</button>
       </div>
       <div class="hint" id="verbHint"></div>
     </div>
@@ -695,6 +705,11 @@ const Snd = (() => {
   /* sound effects */
   const fx = {
     blip() { tone({ f: 880, f2: 1040, dur: 0.05, vol: 0.07 }); },
+    /* fishing: a whoosh and plop for the cast, two sharp notes for a bite, a soft click while reeling */
+    cast() { noise({ freq: 1800, q: 0.7, dur: 0.22, vol: 0.09 }); tone({ f: 420, f2: 900, dur: 0.14, vol: 0.05, type: "sine" }); },
+    plop() { tone({ f: 520, f2: 180, dur: 0.12, vol: 0.09, type: "sine" }); noise({ freq: 3000, q: 1, dur: 0.08, vol: 0.06 }); },
+    bite() { tone({ f: 1320, dur: 0.06, vol: 0.09, type: "square" }); tone({ f: 1760, dur: 0.09, vol: 0.09, type: "square", delay: 0.07 }); },
+    reel() { tone({ f: 260 + Math.random() * 90, dur: 0.03, vol: 0.035, type: "square" }); },
     /* ambient: a two note bird call by day, a quick cricket trill by night */
     chirp() { tone({ f: 2500, f2: 3200, dur: 0.06, vol: 0.03, type: "sine" }); tone({ f: 3000, f2: 3700, dur: 0.07, vol: 0.026, type: "sine", delay: 0.1 }); tone({ f: 2300, f2: 2900, dur: 0.05, vol: 0.022, type: "sine", delay: 0.22 }); },
     cricket() { for (let i = 0; i < 4; i++) tone({ f: 4300, dur: 0.03, vol: 0.014, type: "square", delay: i * 0.055 }); },
@@ -2015,7 +2030,8 @@ function freshGame() {
     mood: { v: 0, until: 0 }, favors: { waiver: 0, runway: 0, immunity: 0 },
     req: null, nextReqT: 11, reqToday: 0, reqDone: 0, reqFailed: 0, lastMission: "",
     evt: null, nextEvT: 12, evToday: { market: 0, dusk: 0 }, lastEvent: "", calm: 0, fogBank: 0, ghostFly: null,
-    plus: false, daily: "", perks: {}, boss: null, cup: { step: 0, asked: false, poured: false }, opening: null
+    plus: false, daily: "", perks: {}, boss: null, cup: { step: 0, asked: false, poured: false }, opening: null,
+    qs: QS_DEFAULT(), fish: FISH_NEW(), bs: BS_NEW(), newBadges: []
   };
 }
 const phase = () => (G.dayTime < MARKET_LEN ? "market" : "dusk");
@@ -2179,7 +2195,7 @@ function haggleDC(k) { return haggleInfo(k).dcTrue; }
 function startHaggle() {
   if (G.state !== "play") return;
   if (!marketOpen()) return closedMsg();
-  if (G.die || G.pour.state !== "idle" || G.repair.active || G.haggleCd > 0) { Snd.fx.error(); return; }
+  if (G.die || G.pour.state !== "idle" || G.repair.active || G.haggleCd > 0 || fishBusy()) { Snd.fx.error(); return; }
   const k = G.selected;
   jot("i_" + k);
   const nat = RNG.int(1, 20);
@@ -2235,7 +2251,7 @@ function resolveHaggle() {
     say("ditche", "A natural twenty. Thirty percent off " + name + ", and the kettle is on the house, darling.");
     say("warden", "Intentional. All of it. The die was always going to do that.");
   } else if (nat === 1) {
-    D.result = "NATURAL 1";
+    D.result = "NATURAL 1"; G.bs.nat1s++;
     G.deals[k] = { pct: -0.1, units: 1, until: G.simT + 20 };
     gainLimit(2); Snd.fx.bad(); shake(1, 0.15);
     say("warden", "I would like to formally blame the pines for that roll.");
@@ -2266,7 +2282,7 @@ function resolveHaggle() {
 function openPour() {
   if (G.state !== "play") return;
   if (G.pour.state === "ready") { G.pour = { state: "idle", level: 0, lo: 0.6, hi: 0.76, t: 0, msg: "" }; G.wState = "idle"; Snd.fx.back(); return; }
-  if (G.die || G.repair.active || G.pour.state !== "idle") { Snd.fx.error(); return; }
+  if (G.die || G.repair.active || G.pour.state !== "idle" || fishBusy()) { Snd.fx.error(); return; }
   if (G.coffeeBonus > 0 && !cupPourOpen()) { say("warden", "The mug is already full. Any more and Sarual will bill me for the surplus."); Snd.fx.error(); return; }
   if (G.kettle.cups <= 0) {
     if (G.stock.coffee > 0) {
@@ -2289,7 +2305,7 @@ function openPour() {
 }
 function pourDown() {
   if (G.pour.state !== "ready") return;
-  G.pour.state = "filling"; G.pour.t = 0;
+  G.pour.state = "filling"; G.pour.t = 0; G.bs.pourTries++;
   Snd.fx.hissStart();
 }
 function pourUp() {
@@ -2310,7 +2326,7 @@ function pourUp() {
   } else if (P.level >= P.lo && P.level <= P.hi) {
     const bonus = P.special || cupReserve() ? 3 : 2;
     P.state = "result"; P.msg = "PERFECT +" + bonus + " HAGGLE"; P.t = 0;
-    G.coffeeBonus = Math.max(G.coffeeBonus, bonus);
+    G.coffeeBonus = Math.max(G.coffeeBonus, bonus); G.bs.pours++;
     FX.sparkBurst(mugX, mugY - 2, 10, 0.5);
     Snd.fx.good();
     uiDirty.buffs = true;
@@ -2347,14 +2363,14 @@ function repairCost() {
   if (si >= 3) return null;
   let [p, r] = STAGE_COST[si];
   if (si === 2 && G.crafted.permit) r = Math.ceil(r / 2);
-  p = Math.max(1, p - (G.stats.logi - 1));
+  p = Math.max(1, p - (G.stats.logi - 1) - (sarualStamp() ? 1 : 0));
   r = Math.max(1, r - Math.floor(G.stats.logi / 2)) + (G.plus ? PLUS.extraRivets : 0);
   return { p, r };
 }
 function startRepair() {
   if (G.state !== "play") return;
   if (phase() !== "dusk") { say("sarual", "The Waypost crew works at dusk only, Warden. Union rules, stamped in triplicate."); Snd.fx.error(); return; }
-  if (G.stages >= 3 || G.repair.active || G.die || G.pour.state !== "idle") { Snd.fx.error(); return; }
+  if (G.stages >= 3 || G.repair.active || G.die || G.pour.state !== "idle" || fishBusy()) { Snd.fx.error(); return; }
   const c = repairCost();
   if (G.stock.planks < c.p || G.stock.rivets < c.r) {
     say("ditche", "You need " + c.p + " Timber Planks and " + c.r + " Brass Rivets for the " + STAGE_NAMES[G.stages] + ". Come back with a fuller crate.");
@@ -2384,7 +2400,7 @@ function strike() {
   const hit = mx >= R.zoneX - 1 && mx <= R.zoneX + R.zoneW;
   G.hammerT = 0.18;
   if (hit) {
-    R.hits++; R.marks.push(true);
+    R.hits++; R.marks.push(true); G.bs.bestBolt = Math.max(G.bs.bestBolt, R.hits);
     G.hitStop = 0.05;
     shake(2, 0.14); rumble(90, 0.5);
     Snd.fx.hammer();
@@ -2466,7 +2482,7 @@ function bossEnrage() {
 }
 function bossDefeat() {
   const B = G.boss;
-  B.hp = 0; B.card = "down"; B.cardT = 0;
+  B.hp = 0; B.card = "down"; B.cardT = 0; G.bs.gateFlawless = B.strikes === B.hits;
   G.repair.finish = BOSS.downFinish;
   tallyShoo("gate");
   Snd.fx.bossDown(); shake(4, 0.6); rumble(600, 1);
@@ -2557,7 +2573,7 @@ function refuel() {
 function triggerFlare(force) {
   if (G.state !== "play" || G.flare.t > 0) return;
   if (!force && G.limit < 100) { Snd.fx.error(); return; }
-  G.limit = 0;
+  G.limit = 0; G.bs.flares++;
   G.flare = { t: FLARE_FREEZE, el: 0, ringT: 0 };
   for (const r of G.raiders) { r.state = "shooed"; r.vx = (r.x < 160 ? -1 : 1) * 160; r.vy = -90; }
   if (Eco.next) Eco.next.revealed = true;
@@ -2730,6 +2746,7 @@ function talkTo(who) {
       say("ditche", L[n % L.length]);
     }
   } else if (who === "sarual") {
+    if (!dusk && qTalk("sarual")) return;
     if (G.coffeeBonus === 0 && !dusk) {
       say("sarual", "Form 27-B requires a hot cup attached. Coffee breaks are deductible freight, Warden. Cold ones are merely sad.");
     } else if (!G.tips.sarual && !dusk) {
@@ -2747,6 +2764,7 @@ function talkTo(who) {
     }
   } else if (who === "barnaby") {
     if (dusk) { say("barnaby", "It be after hours, matey. The clock be off and the planks be fair game. Maritime Tree Law, section twelve."); return; }
+    if (qTalk("barnaby")) return;
     const L = [
       "Arr, Warden. Any plank left unattended past dusk be salvage under Maritime Tree Law. Keep an eye on them, matey.",
       "I be a consultant, not a thief. The difference be paperwork.",
@@ -2824,7 +2842,7 @@ function tryCombine(a, b) {
 function takeSnapshot() {
   G.snapshot = JSON.parse(JSON.stringify({
     gold: G.gold, stock: G.stock, fuel: G.fuel, limit: G.limit, xp: G.xp, stats: G.stats, stages: G.stages,
-    sat: G.sat, crafted: G.crafted, ditcheDisc: G.ditcheDisc, kettle: G.kettle, talkN: G.talkN, signTip: G.signTip, favors: G.favors, cup: G.cup
+    sat: G.sat, crafted: G.crafted, ditcheDisc: G.ditcheDisc, kettle: G.kettle, talkN: G.talkN, signTip: G.signTip, favors: G.favors, cup: G.cup, qs: G.qs, fish: { log: G.fish.log, pity: G.fish.pity }
   }));
   G.snapshot.eco = Eco.snapshot();
 }
@@ -2834,6 +2852,7 @@ function startDay(isRetry) {
   G.fuelWarn = G.fuel < 15 ? 2 : G.fuel < 30 ? 1 : 0;
   G.coffeeBonus = 0; G.tradeXpToday = 0; G.tradesToday = 0; G.tips = {}; G.deals = {};
   G.die = null; G.pour = { state: "idle", level: 0, lo: 0.6, hi: 0.76, t: 0, msg: "" }; G.repair = { active: false }; G.boss = null;
+  fishDayReset();
   G.barn = null; G.wx = POS.warden.x; G.wState = "idle"; G.floaters = []; G.banner = null; G.haggleCd = 0;
   G.req = null; G.nextReqT = RNG.range(9, 14); G.reqToday = 0; G.evt = null; G.nextEvT = RNG.range(11, 17);
   G.evToday = { market: 0, dusk: 0 }; G.calm = 0; G.fogBank = 0; G.ghostFly = null; rollMood();
@@ -2860,7 +2879,7 @@ function lanternWarning(critical) {
   else say("barnaby", "Lantern be runnin' low, matey. A plank in the flame buys another 25 percent.");
 }
 function rateRun() {
-  const score = G.gold + (3 - G.day) * 60 + G.nat20s * 20 + G.shoos * 3 + G.reqDone * 5 + Math.round(G.fuel / 5) + (G.plus ? PLUS.scoreBonus : 0) + (cupReserve() ? CUP_BONUS_SCORE : 0);
+  const score = G.gold + (3 - G.day) * 60 + G.nat20s * 20 + G.shoos * 3 + G.reqDone * 5 + Math.round(G.fuel / 5) + (G.plus ? PLUS.scoreBonus : 0) + (cupReserve() ? CUP_BONUS_SCORE : 0) + (sarualStamp() ? CAST_BONUS_SCORE : 0) + (barnCharter() ? CAST_BONUS_SCORE : 0) + (fellowship() ? FELLOWSHIP_SCORE : 0);
   const title = score >= 200 ? "TRAIL LEGEND, NEVER LOST" : score >= 120 ? "CERTIFIED NOT CAMPER" : score >= 60 ? "ACCIDENTAL TOURIST" : "BARELY STAMPED";
   return { score, title };
 }
@@ -2871,6 +2890,7 @@ function onDusk() {
   Snd.fx.level();
   say("barnaby", "Dusk, matey. Any plank left unattended be salvage under Maritime Tree Law.");
   say("sarual", "Stalls closed. Bolt the Waypost, keep the lantern fueled, and shoo anything with a tail.");
+  charterDusk();
   uiDirty.all = true;
 }
 function endDay() {
@@ -2892,6 +2912,8 @@ function retryDay() {
   G.gold = s.gold; G.stock = s.stock; G.limit = s.limit; G.xp = s.xp; G.stats = s.stats; G.stages = s.stages;
   G.sat = s.sat; G.crafted = s.crafted; G.ditcheDisc = s.ditcheDisc; G.kettle = s.kettle; G.talkN = s.talkN; G.signTip = s.signTip; G.favors = s.favors;
   G.cup = s.cup || { step: 0, asked: false, poured: false };
+  G.qs = restoreQs(s.qs); restoreFish(s.fish);
+  G.bs.retries++;
   G.perks = {}; checkPerks(true);
   G.fuel = Math.max(s.fuel, 75);
   Eco.restore(s.eco);
@@ -2957,8 +2979,9 @@ function aiStates() {
    MAIN SIMULATION STEP
    ===================================================================== */
 function update(rawDt) {
-  updateWipe(rawDt); updateParade(rawDt); updateStory(rawDt);
+  updateWipe(rawDt); updateParade(rawDt); updateStory(rawDt); badgeTick(rawDt);
   if (META.toast) { META.toast.age += rawDt; if (META.toast.age > 2.6) META.toast = null; }
+  if (!META.toast && META.toastQ.length) META.toast = META.toastQ.shift();
   G.clock += rawDt;
   if (G.shake.t > 0) { G.shake.t -= rawDt; if (G.shake.t <= 0) G.shake.amp = 0; }
   for (let i = G.floaters.length - 1; i >= 0; i--) { G.floaters[i].age += rawDt; if (G.floaters[i].age > G.floaters[i].life) G.floaters.splice(i, 1); }
@@ -2991,9 +3014,9 @@ function update(rawDt) {
   updateRaiders(dt);
   if (phase() === "market") updateMood();
   updateBoard(dt);
-  updateDie(dt); updatePour(dt); updateRepair(dt);
+  updateDie(dt); updatePour(dt); updateRepair(dt); updateFish(dt);
   /* Warden walks to wherever the current job needs him */
-  const tx = G.wState === "pour" ? 114 : G.wState === "bolt" ? 138 : POS.warden.x;
+  const tx = G.wState === "pour" ? 114 : G.wState === "bolt" ? 138 : G.wState === "fish" ? FISH_X : POS.warden.x;
   G.wx += clamp(tx - G.wx, -70 * dt, 70 * dt);
   /* Barnaby confiscation visit */
   if (G.barn) {
@@ -3281,12 +3304,12 @@ function updateBoard(dt) {
       if (G.req.state === "offer") { const m = G.req.m; G.req = null; G.nextReqT = RNG.range(10, 16); say(m.giver, "No answer? Then the offer lapses.", false); }
       else failMission();
     }
-  } else if (ph === "market" && G.state === "play" && G.reqToday < 2 && MARKET_LEN - G.dayTime > 22 && !G.die && G.pour.state === "idle" && !G.repair.active && !G.evt) {
+  } else if (ph === "market" && G.state === "play" && G.reqToday < 2 && MARKET_LEN - G.dayTime > 22 && !G.die && G.pour.state === "idle" && !G.repair.active && !G.evt && !fishBusy()) {
     G.nextReqT -= dt;
     if (G.nextReqT <= 0) offerMission();
   }
   /* random events wait for a quiet moment */
-  if (G.evt || G.flare.t > 0 || G.die || G.repair.active || G.pour.state !== "idle") return;
+  if (G.evt || G.flare.t > 0 || G.die || G.repair.active || G.pour.state !== "idle" || fishBusy()) return;
   const cap = ph === "market" ? 2 : 1;
   if (G.evToday[ph] >= cap) return;
   G.nextEvT -= dt;
@@ -3337,7 +3360,7 @@ function boardAct(i) {
    fame, epilogues, the secret code, and screen wipes. Everything here is
    plain data plus small helpers so the UI and the self test can share it.
    ===================================================================== */
-const META = { j: null, toast: null, preLock: null };
+const META = { j: null, toast: null, toastQ: [], preLock: null };
 (function loadJournal() {
   const j = Store.get("journal", null);
   META.j = j && j.seen ? j : { seen: {}, shoos: {} };
@@ -3379,6 +3402,21 @@ const JOURNAL_TABS = ["PEOPLE", "CRITTERS", "GOODS", "RECIPES", "EVENTS", "QUEST
   add("q_mug", "QUESTS", "The Right Mug", "The High-Altitude Roast, made from a Cold Tin Mug and Dark Roast Beans. Altitude does wonders for rivets.", { icon: "roast" });
   add("q_pour", "QUESTS", "The Real Pour", "A cup poured with Ditche watching, inside a thin gold band. Haggle at plus three for the day.", { icon: "mug" });
   add("q_last", "QUESTS", "The Reserve", "The tin from inside Ditche's coat, earned with a toast. Perfect pours earn plus three and the gold band grows.", { icon: "beans" });
+  add("q_sar", "QUESTS", "The Paper Trail", "Sarual needs four forms handled: a level desk, a coffee break, a countersign and a final audit. The last one earns the Priority Stamp.", { spr: "sarual" });
+  add("q_sar_desk", "QUESTS", "A Level Desk", "One Timber Plank folded under the short leg of the desk. Logged as structural freight.", { icon: "planks" });
+  add("q_sar_break", "QUESTS", "The Coffee Break", "One hot Dark Roast Coffee, delivered on time. The ledger calls it a hydration allowance.", { icon: "coffee" });
+  add("q_sar_sign", "QUESTS", "The Countersign", "The Official Shortcut Permit, shown for a stamp on a stamp, in triplicate.", { icon: "permit" });
+  add("q_sar_audit", "QUESTS", "The Final Audit", "One of every good, all at once. The Priority Stamp makes every Waypost repair cost one fewer plank.", { icon: "form" });
+  add("q_bar", "QUESTS", "The Creek Charter", "Barnaby will sign a charter for the creek if the fee, the fish and the custom are all in order.", { spr: "barnaby" });
+  add("q_bar_fee", "QUESTS", "The Filing Fee", "Two Timber Planks for the dock repairs, filed as a donation to the creek.", { icon: "planks" });
+  add("q_bar_angler", "QUESTS", "A Lawful Angler", "One fish of any kind, caught at the bridge. Boots included.", { icon: "trout" });
+  add("q_bar_golden", "QUESTS", "The Golden Clause", "The Golden Trout, landed to seal the charter under old precedent.", { icon: "trout" });
+  add("q_bar_charter", "QUESTS", "The Charter", "A hot coffee and a Smoked Trout as the bridge inspection fee. A fourth cast each day and a Tree Law Shield at every dusk.", { icon: "coffee" });
+  add("q_fellow", "QUESTS", "The Fellowship", "All three questlines finished in one run. The clearing has never been so organized.", {});
+  add("f_trout", "GOODS", "Creek Trout", "Caught at the bridge and already smoked, which the creek refuses to explain.", { icon: "trout" });
+  add("f_boot", "GOODS", "Old Boot", "Salvage law applies. Barnaby pays four gold and does not ask whose boot it was.", { icon: "trout" });
+  add("f_pike", "GOODS", "Moss Pike", "A long green pike in a coat of moss. Sarual stamps it as freight class four, worth twenty gold.", { icon: "trout" });
+  add("f_golden", "GOODS", "Golden Trout", "Shy, fast and worth thirty five gold. Barnaby swears an old law needs one to seal a charter.", { icon: "trout" });
   add("s_konami", "SECRETS", "The Code", "Up, up, down, down, left, right, left, right, B, A. Even the pines clapped.", {});
 })();
 const JOURNAL_BY = {};
@@ -3438,7 +3476,7 @@ const Save = {
   VERSION: 1,
   write() {
     if (!G || !G.snapshot) return false;
-    const c = { startGold: G.startGold, totalTrades: G.totalTrades, nat20s: G.nat20s, shoos: G.shoos, reqDone: G.reqDone, reqFailed: G.reqFailed };
+    const c = { startGold: G.startGold, totalTrades: G.totalTrades, nat20s: G.nat20s, shoos: G.shoos, reqDone: G.reqDone, reqFailed: G.reqFailed, bs: G.bs };
     Store.set("save", { v: this.VERSION, at: Date.now(), day: G.day, plus: !!G.plus, daily: G.daily || "", seed: RNG.seed, retry: false, snap: G.snapshot, c });
     return true;
   },
@@ -3453,6 +3491,9 @@ const Save = {
       if (!["pointer", "roast", "permit"].every(k => typeof s.crafted[k] === "boolean")) return false;
       if (!s.kettle || !num(s.kettle.cups) || !s.favors || !s.talkN) return false;
       if (s.cup && !(num(s.cup.step) && s.cup.step >= 0 && s.cup.step <= 4)) return false;
+      if (s.qs && !["sarual", "barnaby"].every(w => s.qs[w] && num(s.qs[w].step) && s.qs[w].step >= 0 && s.qs[w].step <= 4)) return false;
+      if (s.fish && !(s.fish.log && num(s.fish.pity) && ["trout", "boot", "pike", "golden"].every(k => num(s.fish.log[k])))) return false;
+      if (d.c && d.c.bs !== undefined && (typeof d.c.bs !== "object" || d.c.bs === null)) return false;
       if (!s.eco || !num(s.eco.t) || !ITEMS.every(it => { const e = s.eco.items[it.k]; return e && num(e.p) && num(e.s) && num(e.d) && num(e.base) && num(e.eps); })) return false;
       return ["startGold", "totalTrades", "nat20s", "shoos", "reqDone", "reqFailed"].every(k => num(d.c[k]));
     } catch (e) { return false; }
@@ -3484,6 +3525,8 @@ const Save = {
       G.gold = s.gold; G.stock = s.stock; G.limit = s.limit; G.xp = s.xp; G.stats = s.stats; G.stages = s.stages;
       G.sat = s.sat; G.crafted = s.crafted; G.ditcheDisc = s.ditcheDisc || 0; G.kettle = s.kettle; G.talkN = s.talkN; G.signTip = s.signTip || 0; G.favors = s.favors;
       G.cup = s.cup ? { step: s.cup.step, asked: !!s.cup.asked, poured: !!s.cup.poured } : { step: 0, asked: false, poured: false };
+      G.qs = restoreQs(s.qs); restoreFish(s.fish);
+      G.bs = Object.assign(BS_NEW(), d.c.bs || {});
       G.fuel = d.retry ? Math.max(s.fuel, 75) : s.fuel;
       G.snapshot = s;
       G.perks = {}; checkPerks(true);
@@ -3573,7 +3616,12 @@ function epilogue() {
   else if (G.shoos >= 10) b = "Shooed " + G.shoos + " critters. Tree Law be furious, and impressed, matey.";
   if (G.plus) s += " Detour Plus, no less. I upgraded your stamp.";
   if (cupReserve()) d = "The Reserve tin is empty and my faith in people is full. Come back for a cup any time, darling.";
-  return [["ditche", d], ["sarual", s], ["barnaby", b]];
+  if (sarualStamp()) s = "The Priority Stamp is retired with honors, Warden. Every form in your file is stamped, and the file has a small flag now.";
+  if (barnCharter()) b = "The charter hangs from the bridge post, matey, and the creek be yours to fish. I be proud, and a little damp.";
+  const out = [["ditche", d], ["sarual", s], ["barnaby", b]];
+  if (fellowship()) out.push(["warden", "Ditche, Sarual and Barnaby. Three jobs each, one very odd family. For the record, not camping."]);
+  if (chiefWarden()) out.push(["warden", "Every badge, every job, every fish. Chief Warden of Roaring Pines, and still not camping."]);
+  return out;
 }
 
 /* ---------- the secret code: a cast parade ---------- */
@@ -3589,7 +3637,7 @@ function konamiFeed(code) {
 }
 function startParade() {
   PARADE = { t: 0, burst: 0 };
-  jot("s_konami");
+  jot("s_konami"); badgeGrant("code");
   Snd.fx.level(); Snd.fx.good();
   if (G) showBanner("THE CODE", "L");
 }
@@ -3775,6 +3823,669 @@ function cupPoured() {
   if (!cupPourOpen()) return;
   G.cup.poured = true;
   cupComplete();
+}
+/* =====================================================================
+   CAST QUESTLINES: Sarual's PAPER TRAIL and Barnaby's CREEK CHARTER.
+   They sit beside Ditche's PERFECT CUP (p5d) and share one idea: four
+   jobs, each handed in by talking to the giver, with the last job paying
+   a lasting reward. Progress lives in G.qs and rides the morning
+   snapshot, so Retry Day and Continue keep it. Talk flows run as short
+   cutscenes, so the clock stands still while the cast is speaking.
+   TRUST is simply how many of a cast member's four jobs are done.
+   ===================================================================== */
+const QS_DEFAULT = () => ({ sarual: { step: 0, asked: false }, barnaby: { step: 0, asked: false } });
+const CAST_BONUS_SCORE = 25, FELLOWSHIP_SCORE = 40;
+const CAST_QUESTS = {
+  sarual: {
+    title: "THE PAPER TRAIL", short: "SARUAL",
+    steps: [
+      {
+        id: "desk", name: "A LEVEL DESK",
+        ask: [
+          ["sarual", "Warden. The desk wobbles, and a wobbling desk puts a stamp in the wrong place. Form 27-E requests a shim."],
+          ["sarual", "One Timber Plank, folded under the short leg. I will log it as structural freight."]
+        ],
+        remind: "One Timber Plank under the short leg, Warden. Structural freight. I will wait.",
+        hint: "Bring Sarual 1 Timber Plank, then Talk To her again.",
+        ready: () => G.stock.planks >= 1,
+        take() { G.stock.planks--; },
+        gold: 15, xp: 15,
+        done: [
+          ["sarual", "The desk holds. The stamp lands true. I may smile later, in private, under Form 27-F."],
+          ["sarual", "Fifteen gold, issued as a levelness bonus. Do not frame it."]
+        ]
+      },
+      {
+        id: "break", name: "THE COFFEE BREAK",
+        ask: [
+          ["sarual", "Every clerk is owed a break, Warden. The ledger calls it a hydration allowance."],
+          ["sarual", "One Dark Roast Coffee, delivered hot. Cold ones are merely sad."]
+        ],
+        remind: "One Dark Roast Coffee, Warden. Hot. The allowance does not cover regret.",
+        hint: "Bring Sarual 1 Dark Roast Coffee, then Talk To her again.",
+        ready: () => G.stock.coffee >= 1,
+        take() { G.stock.coffee--; },
+        gold: 20, xp: 20,
+        done: [
+          ["sarual", "Hot, bitter, and correctly timed. The break is logged and the visor rises a full inch."],
+          ["sarual", "Twenty gold, and a rare nod. Savor it."]
+        ]
+      },
+      {
+        id: "sign", name: "THE COUNTERSIGN",
+        ask: [
+          ["sarual", "Your Official Shortcut Permit needs a countersign, Warden. A stamp on a stamp, in triplicate."],
+          ["sarual", "Combine the Blank Toll Form with the Soggy Map Scrap, then show me the permit. I will do the rest."]
+        ],
+        remind: "The permit, Warden. Blank Toll Form plus Soggy Map Scrap. Then come see me.",
+        hint: "Combine the Blank Toll Form with the Soggy Map Scrap, then Talk To Sarual.",
+        ready: () => !!G.crafted.permit,
+        gold: 25, xp: 25,
+        done: [
+          ["sarual", "Countersigned. The permit is now so official that it frightens me."],
+          ["sarual", "Twenty five gold, and a moss waiver in your file. It is a thin file. It is yours."]
+        ]
+      },
+      {
+        id: "audit", name: "THE FINAL AUDIT",
+        ask: [
+          ["sarual", "A final audit, Warden. I must see one of every good in the crate, all at once."],
+          ["sarual", "One plank, one rivet, one trout, one coffee. I take nothing. I only look, very hard."]
+        ],
+        remind: "One plank, one rivet, one trout, one coffee, Warden. All at once. The ledger insists.",
+        hint: "Hold 1 plank, 1 rivet, 1 trout and 1 coffee, then Talk To Sarual.",
+        gate: () => G.day >= 2,
+        gateHint: "Sarual says the audit window opens on Day 2. Ask her again then.",
+        ready: () => ITEMS.every(it => G.stock[it.k] >= 1),
+        gold: 30, xp: 30,
+        done: [
+          ["sarual", "Every box ticked. The crate has the sacred shape of a complete inventory."],
+          ["sarual", "The Priority Stamp is yours. Every Waypost repair now needs one fewer Timber Plank, and no one may ask how."],
+          ["warden", "One fewer plank per repair. I owe this clerk a toast, and possibly a desk."]
+        ]
+      }
+    ]
+  },
+  barnaby: {
+    title: "THE CREEK CHARTER", short: "BARNABY",
+    steps: [
+      {
+        id: "fee", name: "THE FILING FEE",
+        ask: [
+          ["barnaby", "Arr, Warden. A charter be needin' a filing fee, and the fee be timber."],
+          ["barnaby", "Two Timber Planks for the dock repairs. I be callin' it a donation to the creek."]
+        ],
+        remind: "Two planks, matey. The creek be waitin', and the creek be patient, mostly.",
+        hint: "Bring Barnaby 2 Timber Planks, then Talk To him again.",
+        ready: () => G.stock.planks >= 2,
+        take() { G.stock.planks -= 2; },
+        gold: 20, xp: 15,
+        done: [
+          ["barnaby", "Fine timber. The dock stands upright and the creek be sentimental."],
+          ["barnaby", "Twenty gold from the creek's own purse, matey. Do not ask which pocket."]
+        ]
+      },
+      {
+        id: "angler", name: "A LAWFUL ANGLER",
+        ask: [
+          ["barnaby", "No charter without a catch, matey. Cast a line from the bridge and bring me proof the creek has bitten."],
+          ["barnaby", "Press Cast Line. One fish of any kind will do. Boots included, I be generous."]
+        ],
+        remind: "A catch, matey. Cast a line at the bridge. The creek be shy but honest.",
+        hint: "Press Cast Line and land any catch at the creek bridge, then Talk To Barnaby.",
+        ready: () => fishTotal() >= 1,
+        gold: 20, xp: 20,
+        done: [
+          ["barnaby", "A fish, caught fair on a creek I own, mostly. Well done, matey."],
+          ["barnaby", "The charter grows. Twenty gold, and a firm salute from the waistcoat."]
+        ]
+      },
+      {
+        id: "golden", name: "THE GOLDEN CLAUSE",
+        ask: [
+          ["barnaby", "Old law says a true charter be sealed with a golden trout. One be hidin' in this very creek."],
+          ["barnaby", "Land it, matey. It be shy, it be fast, and it be worth its weight in precedent."]
+        ],
+        remind: "The golden trout, matey. It be shy. Keep casting, and keep a steady hand on the reel.",
+        hint: "Keep casting at the bridge until the Golden Trout bites, then Talk To Barnaby.",
+        ready: () => (G.fish.log.golden || 0) >= 1,
+        gold: 25, xp: 25,
+        done: [
+          ["barnaby", "By the tides, ye did it. The golden clause be sealed."],
+          ["barnaby", "Twenty five gold, and a legal brag I shall be holdin' for decades."]
+        ]
+      },
+      {
+        id: "charter", name: "THE CHARTER",
+        ask: [
+          ["barnaby", "The charter wants one last custom, Warden. The bridge inspection fee, set by ancient precedent."],
+          ["barnaby", "One hot coffee and one Smoked Trout. The beaver in the waistcoat be a practical creature."]
+        ],
+        remind: "One hot coffee and one Smoked Trout, matey. Precedent be precedent.",
+        hint: "Bring Barnaby 1 Dark Roast Coffee and 1 Smoked Trout, then Talk To him.",
+        gate: () => G.day >= 2,
+        gateHint: "Barnaby says the tide table opens the charter on Day 2. Ask him again then.",
+        ready: () => G.stock.coffee >= 1 && G.stock.trout >= 1,
+        take() { G.stock.coffee--; G.stock.trout--; },
+        gold: 30, xp: 30,
+        done: [
+          ["barnaby", "Charter signed, sealed, and slightly damp. The creek be yours to fish, matey."],
+          ["barnaby", "A fourth cast every day, and a Tree Law Shield waitin' at each dusk. Barnaby's word, and Barnaby's tail."],
+          ["warden", "An extra cast and a guarded crate. I have never been so respected by a rodent."]
+        ]
+      }
+    ]
+  }
+};
+const QUEST_WHO = ["ditche", "sarual", "barnaby"];
+const QS_NAME = { ditche: "THE PERFECT CUP", sarual: "THE PAPER TRAIL", barnaby: "THE CREEK CHARTER" };
+const QS_TITLE = { ditche: "DITCHE", sarual: "SARUAL", barnaby: "BARNABY" };
+
+const qState = who => G.qs[who];
+const qStep = who => { const s = qState(who).step, d = CAST_QUESTS[who]; return s < d.steps.length ? d.steps[s] : null; };
+const qDone = who => !!G && !!G.qs && qState(who).step >= CAST_QUESTS[who].steps.length;
+const qGateOk = s => !s.gate || s.gate();
+/* lasting rewards */
+const sarualStamp = () => !!G && !!G.qs && qDone("sarual");
+const barnCharter = () => !!G && !!G.qs && qDone("barnaby");
+/* TRUST: jobs done for each cast member, 0 to 4 */
+function trustOf(who) {
+  if (!G) return 0;
+  if (who === "ditche") return Math.min(4, G.cup.step);
+  return Math.min(4, qState(who).step);
+}
+const questDone = who => (who === "ditche" ? cupDone() : qDone(who));
+const fellowship = () => !!G && !!G.qs && QUEST_WHO.every(questDone);
+const questsDoneCount = () => (G && G.qs ? QUEST_WHO.filter(questDone).length : 0);
+
+/* "!" when the cast member has a job, "?" when it is ready to hand in, "" otherwise */
+function qMark(who) {
+  if (who === "ditche") return cupMark();
+  const s = qStep(who);
+  if (!s || phase() !== "market") return "";
+  if (!qState(who).asked) return qGateOk(s) ? "!" : "";
+  return s.ready() ? "?" : "";
+}
+function qHint(who) {
+  if (who === "ditche") return cupLine();
+  const d = CAST_QUESTS[who], s = qStep(who);
+  if (!s) return "<b>" + d.title + "</b> is done.";
+  const n = "<b>" + d.title + " " + (qState(who).step + 1) + "/" + d.steps.length + ": " + s.name + ".</b> ";
+  if (!qState(who).asked) return n + (qGateOk(s) ? d.short.charAt(0) + d.short.slice(1).toLowerCase() + " has a job. Talk To " + (who === "sarual" ? "her" : "him") + "." : s.gateHint);
+  return n + s.hint;
+}
+/* side panel: three trust rows, then the one line that matters right now */
+function questPanel() {
+  const rows = QUEST_WHO.map(w => {
+    let p = "";
+    for (let i = 0; i < 4; i++) p += "<span" + (i < trustOf(w) ? " class=\"f\"" : "") + "></span>";
+    return "<div class=\"trow\"><b>" + QS_TITLE[w] + "</b><div class=\"pips\">" + p + "</div><small>" + (questDone(w) ? "DONE" : trustOf(w) + "/4") + "</small></div>";
+  }).join("");
+  /* the line shown: a job ready to hand in first, then a new job, then the first open job */
+  let pick = null;
+  for (const m of ["?", "!"]) { pick = QUEST_WHO.find(w => qMark(w) === m); if (pick) break; }
+  if (!pick) pick = QUEST_WHO.find(w => !questDone(w) && (w === "ditche" ? G.cup.asked : qState(w).asked));
+  if (!pick) pick = QUEST_WHO.find(w => !questDone(w));
+  const line = pick ? qHint(pick) : "<b>THE FELLOWSHIP.</b> Every job is done. The pines owe you a very long toast.";
+  return "<div class=\"trust\">" + rows + "</div><div class=\"qline\">" + line + "</div>";
+}
+function qComplete(who) {
+  const d = CAST_QUESTS[who], s = qStep(who);
+  if (!s) return;
+  if (s.take) s.take();
+  G.gold += s.gold;
+  const p = POS[who], x = p.x + 8, y = p.y - 6;
+  floater("+" + s.gold + "G", x, y - 8, "L");
+  gainXp(s.xp, x, y - 18);
+  Snd.fx.coin(); Snd.fx.good(); Snd.motif(who);
+  FX.coin(p.x + 8, p.y + 20); FX.sparkBurst(x, y + 10, 14, 0.8);
+  jot("q_" + who.slice(0, 3) + "_" + s.id);
+  qState(who).step++; qState(who).asked = false;
+  const fin = qDone(who);
+  showBanner(fin ? d.title : "QUEST DONE: " + s.name, "L");
+  if (fin) { Snd.fx.level(); FX.ring(x, y + 14, 70, 2, 0.9, 1); jot("q_" + who.slice(0, 3)); }
+  const lines = s.done.slice();
+  const all = fin && fellowship();
+  if (all) {
+    lines.push(["ditche", "Darling, all three of us, in one clearing, with something to say. I am going to need a larger mug."]);
+    lines.push(["sarual", "Filing this under FELLOWSHIP. There is no such form. I made one."]);
+    lines.push(["barnaby", "The creek, the desk, and the runway. A fine crew, matey. Not camping, and proud of it."]);
+  }
+  Dlg.cutscene(lines, all ? () => { if (G) { showBanner("THE FELLOWSHIP", "L"); Snd.fx.fanfare(); FX.ring(160, 120, 100, 3, 1.2, 1); jot("q_fellow"); } } : null);
+  uiDirty.market = true; uiDirty.sheet = true;
+  badgeScan();
+}
+/* called from talkTo. Returns true when the quest used the conversation. */
+function qTalk(who) {
+  const d = CAST_QUESTS[who], s = qStep(who);
+  if (!s || !qGateOk(s)) return false;
+  const st = qState(who);
+  if (!st.asked) {
+    st.asked = true;
+    jot("q_" + who.slice(0, 3));
+    showBanner("QUEST: " + s.name, "L");
+    Snd.fx.level(); Snd.motif(who);
+    if (s.ready() && !s.take) {
+      /* the job is already done: skip the errand and pay out */
+      const lines = s.ask.slice();
+      lines.push([who, who === "sarual" ? "Wait. It is already done, Warden. Marvelous. Stand there while I stamp it." : "Wait. Ye already have it, matey. Fair winds and fair play."]);
+      Dlg.cutscene(lines, () => { if (G && G.state === "play") qComplete(who); });
+      return true;
+    }
+    Dlg.cutscene(s.ask.slice(), null);
+    uiDirty.sheet = true;
+    return true;
+  }
+  if (s.ready()) { qComplete(who); return true; }
+  say(who, s.remind);
+  say("sys", s.hint, true);
+  Snd.fx.select();
+  return true;
+}
+/* rebuild quest state from a snapshot or save, tolerating old saves that have none */
+function restoreQs(q) {
+  const d = QS_DEFAULT();
+  if (q) for (const w of ["sarual", "barnaby"]) if (q[w]) d[w] = { step: clamp(q[w].step | 0, 0, 4), asked: !!q[w].asked };
+  return d;
+}
+/* the dusk perk from the Creek Charter */
+function charterDusk() {
+  if (!barnCharter()) return;
+  if (G.favors.immunity < 1) {
+    G.favors.immunity = 1;
+    say("barnaby", "Charter protection be active, matey. One Tree Law Shield, posted at the crate for the night.");
+    uiDirty.buffs = true; uiDirty.sheet = true;
+  }
+}
+/* =====================================================================
+   CREEK FISHING: a side activity at the broken bridge. Press Cast Line
+   (or G, or click the creek), wait for the bite, hook it, then hold to
+   slide a gold window over the fish and fill the catch meter. Casts are
+   limited each day, the clock keeps running, and the catch table has its
+   own seeded stream so fishing never disturbs the market or the events.
+   Barnaby's CREEK CHARTER (p5e) leans on the catch log kept here.
+   ===================================================================== */
+const FISH_PER_DAY = 3, FISH_X = 240, FISH_REEL_MAX = 14, FISH_BITE_WINDOW = 0.85;
+const FISH_TYPES = {
+  trout:  { name: "CREEK TROUT",  w: 60, zone: 0.24, fv: 0.34, fi: 1.30, gain: 0.40, loss: 0.20 },
+  boot:   { name: "OLD BOOT",     w: 14, zone: 0.32, fv: 0.20, fi: 1.80, gain: 0.55, loss: 0.10 },
+  pike:   { name: "MOSS PIKE",    w: 14, zone: 0.20, fv: 0.50, fi: 0.95, gain: 0.38, loss: 0.24 },
+  golden: { name: "GOLDEN TROUT", w: 0,  zone: 0.18, fv: 0.62, fi: 0.80, gain: 0.34, loss: 0.26 }
+};
+const FISH_ORDER = ["trout", "boot", "pike", "golden"];
+const FISH_NEW = () => ({
+  state: "idle", casts: 0, t: 0, type: null, wait: 0, biteT: 0, f: 0.5, tgt: 0.5, ft: 1, z: 0.5, vz: 0, p: 0.3, resultT: 0,
+  msg: "", ok: false, linger: 0, reelT: 0, pity: 0, log: { trout: 0, boot: 0, pike: 0, golden: 0, lost: 0 }
+});
+const FRNG = { r: mulberry32(1), init(s) { this.r = mulberry32(s >>> 0); }, range(a, b) { return a + (b - a) * this.r(); } };
+function fishSeed() { return ((RNG.seed ^ Math.imul(G.day, 2246822519) ^ 0xF15AC3) >>> 0); }
+
+const fishBusy = () => !!G && !!G.fish && G.fish.state !== "idle";
+const fishTotal = () => (G && G.fish ? G.fish.log.trout + G.fish.log.boot + G.fish.log.pike + G.fish.log.golden : 0);
+const fishCap = () => FISH_PER_DAY + (barnCharter() ? 1 : 0);
+const fishLeft = () => Math.max(0, fishCap() - G.fish.casts);
+/* restore the catch log and pity counter from a snapshot or save */
+function restoreFish(f) {
+  const F = G.fish;
+  F.log = { trout: 0, boot: 0, pike: 0, golden: 0, lost: 0 };
+  if (f && f.log) for (const k in F.log) F.log[k] = Math.max(0, f.log[k] | 0);
+  F.pity = f ? Math.max(0, f.pity | 0) : 0;
+}
+const bobberPos = () => ({ x: 262, y: G.stages >= 2 ? 164 : 151 });
+/* the Barnaby quest step that wants the Golden Trout is open */
+const goldenWanted = () => !!G && !!G.qs && G.qs.barnaby.step === 2 && G.qs.barnaby.asked;
+function goldenChance() {
+  return Math.min(0.85, 0.05 + 0.04 * G.fish.pity + (goldenWanted() ? 0.3 : 0));
+}
+function pickFish() {
+  if (FRNG.r() < goldenChance()) return "golden";
+  let x = FRNG.range(0, 88);
+  for (const k of ["trout", "boot", "pike"]) { x -= FISH_TYPES[k].w; if (x < 0) return k; }
+  return "trout";
+}
+/* a new day, a retry, or a load: the line comes in and the casts reset (the log and pity carry on) */
+function fishDayReset() {
+  const F = G.fish;
+  F.state = "idle"; F.casts = 0; F.t = 0; F.type = null; F.resultT = 0; F.msg = ""; F.linger = 0;
+  if (UI) UI.fishHold = false;
+  FRNG.init(fishSeed());
+}
+function fishCan(quiet) {
+  const why = G.state !== "play" ? "no" : phase() !== "market" ? "The creek goes dark at dusk, Warden. Bolts first, bites tomorrow." :
+    (G.die || G.pour.state !== "idle" || G.repair.active) ? "no" : G.fish.casts >= fishCap() ? "The creek is out of patience for today. Barnaby says it needs a nap." : "";
+  if (why && !quiet) { if (why !== "no") say(why.indexOf("Barnaby") >= 0 ? "barnaby" : "sarual", why); Snd.fx.error(); }
+  return !why;
+}
+/* the Cast Line button, the G key, a pad click, or a click on the creek */
+function fishAction() {
+  const F = G.fish;
+  if (G.state !== "play") return;
+  if (F.state === "walk" || F.state === "cast" && F.t < 0.1) { fishAbort(); return; }
+  if (F.state === "bite" || F.state === "reel" || F.state === "wait") { fishPress(); return; }
+  if (F.state !== "idle") return;
+  if (!fishCan()) return;
+  F.state = "walk"; F.linger = 0;
+  G.wState = "fish";
+  Snd.fx.select();
+  if (F.casts === 0 && fishTotal() === 0) say("warden", "Cast a line from the bridge. Wait for the bobber to dip, then hook it with Space or a click, and hold to chase the fish.");
+}
+function fishAbort() {
+  const F = G.fish;
+  if (F.state === "idle") return;
+  F.state = "idle"; F.t = 0; F.linger = 0;
+  UI.fishHold = false;
+  if (G.wState === "fish") G.wState = "idle";
+  Snd.fx.back();
+}
+/* Space, mouse down or pad A during a fishing state */
+function fishPress() {
+  const F = G.fish;
+  if (F.state === "wait") {
+    /* too early: the fish saw the hook. The cast is spent. */
+    F.state = "result"; F.resultT = 1.5; F.ok = false; F.msg = "TOO EARLY"; F.type = null;
+    G.fish.log.lost++;
+    Snd.fx.bad(); say("barnaby", "Yanked it early, matey. Fish have feelings, and also excellent memories.");
+    return;
+  }
+  if (F.state === "bite") {
+    F.state = "reel"; F.p = 0.3; F.reelT = 0; F.z = 0.5; F.vz = 0; F.f = 0.5; F.tgt = 0.5; F.ft = 0.4;
+    UI.fishHold = true;
+    const b = bobberPos();
+    FX.splash(b.x, b.y, b.y + 4, 8); Snd.fx.splash(); shake(1, 0.08);
+    return;
+  }
+  if (F.state === "reel") UI.fishHold = true;
+}
+function fishRelease() { if (UI) UI.fishHold = false; }
+function fishCatch() {
+  const F = G.fish, k = F.type, def = FISH_TYPES[k];
+  const b = bobberPos();
+  F.log[k]++;
+  if (k === "golden") F.pity = 0; else F.pity++;
+  F.state = "result"; F.resultT = 2.0; F.ok = true; F.line = "";
+  UI.fishHold = false;
+  jot("f_" + k);
+  let line = "";
+  if (k === "trout") { G.stock.trout++; line = "+1 SMOKED TROUT"; gainXp(6, b.x, b.y - 20); gainLimit(4); say("warden", "Pre-smoked, somehow. The creek has excellent logistics."); }
+  else if (k === "boot") { G.gold += 4; line = "+4G SALVAGE"; gainXp(4, b.x, b.y - 20); gainLimit(2); say("barnaby", "That boot be salvage, matey. Four gold, and a fair price for a famous boot."); }
+  else if (k === "pike") { G.gold += 20; line = "+20G FREIGHT"; gainXp(8, b.x, b.y - 20); gainLimit(6); say("sarual", "A Moss Pike. Freight class four, twenty gold, stamped on the spot."); }
+  else { G.gold += 35; line = "+35G GOLDEN"; gainXp(15, b.x, b.y - 20); gainLimit(20); say("ditche", "Darling. That is gold. Actual gold, with fins. The creek just tipped you."); }
+  F.msg = def.name; F.line = line;
+  floater(line.split(" ")[0], b.x, b.y - 10, k === "golden" ? "L" : "K");
+  Snd.fx.coin(); Snd.fx.good();
+  if (k === "golden") { Snd.fx.level(); shake(2, 0.2); FX.sparkBurst(b.x, b.y - 4, 26, 1.2); FX.ring(b.x, b.y, 50, 2, 0.8, 1); }
+  else FX.sparkBurst(b.x, b.y - 4, 10, 0.7);
+  uiDirty.market = true; uiDirty.sheet = true;
+  badgeScan();
+}
+function fishLose(why) {
+  const F = G.fish;
+  F.log.lost++;
+  F.state = "result"; F.resultT = 1.6; F.ok = false; F.msg = why;
+  UI.fishHold = false;
+  Snd.fx.bad();
+  say("warden", F.type === "golden" ? "It slipped the line. Golden, fast, and extremely rude." : "It got away. I will tell people it was enormous.");
+}
+function updateFish(dt) {
+  const F = G.fish;
+  if (F.state === "idle") { if (F.linger > 0) { F.linger -= dt; if (F.linger <= 0 && G.wState === "fish") G.wState = "idle"; } return; }
+  /* the stalls close at dusk, so the line comes in */
+  if (phase() !== "market") { fishAbort(); return; }
+  F.t += dt;
+  if (F.state === "walk") {
+    if (Math.abs(G.wx - FISH_X) < 1.5) { F.state = "cast"; F.t = 0; Snd.fx.cast(); }
+  } else if (F.state === "cast") {
+    if (F.t >= 0.45) {
+      F.state = "wait"; F.t = 0; F.casts++;
+      F.type = pickFish();
+      F.wait = FRNG.range(1.3, 3.4) - 0.1 * (G.stats.logi - 1);
+      const b = bobberPos();
+      FX.splash(b.x, b.y, b.y + 4, 6); Snd.fx.plop();
+    }
+  } else if (F.state === "wait") {
+    F.wait -= dt;
+    if (F.wait <= 0) {
+      F.state = "bite"; F.biteT = FISH_BITE_WINDOW; F.t = 0;
+      const b = bobberPos();
+      Snd.fx.bite(); FX.ring(b.x, b.y, 16, 1, 0.4, 0.9); FX.sparkBurst(b.x, b.y - 2, 5, 0.4); rumble(120, 0.5);
+    }
+  } else if (F.state === "bite") {
+    F.biteT -= dt;
+    if (F.biteT <= 0) { F.state = "result"; F.resultT = 1.4; F.ok = false; F.msg = "IT GOT AWAY"; F.log.lost++; Snd.fx.bad(); say("barnaby", "Too slow on the hook, matey. The bobber be a fine clock and a poor friend."); }
+  } else if (F.state === "reel") {
+    const d = FISH_TYPES[F.type];
+    const zw = clamp(d.zone + 0.012 * (G.stats.grit - 1), 0.1, 0.42);
+    F.reelT += dt;
+    /* the gold window: held pushes it right, released lets it drift left, with drag */
+    F.vz += ((UI.fishHold ? 1 : -1) * 2.4 - F.vz * 2.2) * dt;
+    F.z += F.vz * dt;
+    const lo = zw / 2, hi = 1 - zw / 2;
+    if (F.z < lo) { F.z = lo; F.vz = Math.max(0, F.vz); }
+    if (F.z > hi) { F.z = hi; F.vz = Math.min(0, F.vz); }
+    /* the fish darts to a new spot every second or so */
+    F.ft -= dt;
+    if (F.ft <= 0) { F.tgt = FRNG.range(0.08, 0.92); F.ft = FRNG.range(d.fi * 0.6, d.fi * 1.3); }
+    F.f += clamp(F.tgt - F.f, -d.fv * dt, d.fv * dt);
+    const inside = Math.abs(F.f - F.z) <= zw / 2;
+    F.p = clamp(F.p + (inside ? d.gain : -d.loss) * dt, 0, 1);
+    F.inside = inside;
+    if (F.reelT % 0.25 < dt && inside) Snd.fx.reel();
+    if (F.p >= 1) fishCatch();
+    else if (F.p <= 0) fishLose("IT GOT AWAY");
+    else if (F.reelT >= FISH_REEL_MAX) fishLose("THE LINE WENT SLACK");
+  } else if (F.state === "result") {
+    F.resultT -= dt;
+    if (F.resultT <= 0) {
+      F.state = "idle"; F.linger = 3.2; F.type = null;
+      if (F.casts >= fishCap() && G.wState === "fish") G.wState = "idle";
+    }
+  }
+}
+
+/* ---------- drawing: rod, line, bobber, and the catch window ---------- */
+function plotLine(g, x0, y0, x1, y1, col) {
+  x0 = rnd(x0); y0 = rnd(y0); x1 = rnd(x1); y1 = rnd(y1);
+  const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
+  let err = dx + dy, n = 0;
+  for (;;) {
+    dot(g, x0, y0, col);
+    if ((x0 === x1 && y0 === y1) || n++ > 400) break;
+    const e2 = 2 * err;
+    if (e2 >= dy) { err += dy; x0 += sx; }
+    if (e2 <= dx) { err += dx; y0 += sy; }
+  }
+}
+const FISH_ICON = ["..KK.....", ".KKKKK.K.", "KKOKKKKK.", ".KKKKK.K.", "..KK....."];
+function drawFishing(g, t) {
+  const F = G.fish;
+  if (F.state === "idle" || F.state === "walk") return;
+  const wx = rnd(G.wx), hx = wx + 13, hy = POS.warden.y + 12, tx = wx + 24, ty = POS.warden.y + 2;
+  const b = bobberPos();
+  /* rod */
+  plotLine(g, hx, hy, tx, ty, "D"); plotLine(g, hx + 1, hy - 1, tx, ty, "B");
+  dot(g, tx, ty - 1, "K");
+  /* bobber, line, ripples */
+  let bx = b.x, by = b.y + Math.round(Math.sin(t * 3.4) * 0.6);
+  if (F.state === "cast") {
+    const u = clamp(F.t / 0.45, 0, 1);
+    bx = tx + (b.x - tx) * u; by = ty + (b.y - ty) * u - Math.sin(u * Math.PI) * 18;
+  } else if (F.state === "bite") by = b.y + 2 + (Math.floor(t * 18) % 2);
+  else if (F.state === "reel") { bx = b.x + Math.round(Math.sin(t * 13) * 1.2) + Math.round((F.f - 0.5) * 8); by = b.y + 1; }
+  const tense = F.state === "reel" && F.inside;
+  plotLine(g, tx, ty, bx, by, tense ? "L" : "K");
+  rect(g, bx - 1, by - 2, 3, 2, "R"); rect(g, bx - 1, by, 3, 1, "K"); dot(g, bx, by - 3, "K");
+  if (F.state === "wait" || F.state === "bite" || F.state === "reel") {
+    const r = (Math.floor(t * 2.4) % 3) + 1;
+    for (let i = -r; i <= r; i += 2) { dot(g, bx + i * 2, b.y + 3, "G"); }
+    dot(g, bx - r * 2 - 2, b.y + 4, "K"); dot(g, bx + r * 2 + 2, b.y + 4, "K");
+  }
+  if (F.state === "bite") {
+    drawGlyph(g, QUEST_BANG, bx - 2, by - 16 + Math.round(Math.sin(t * 20) * 1), Math.floor(t * 10) % 2 ? "L" : "R");
+  }
+  /* the window */
+  const wxn = BAR.x - 6, wyn = BAR.y - 15, ww = BAR.w + 12, wh = 38;
+  drawWin(g, wxn, wyn, ww, wh);
+  const cx = wxn + ww / 2;
+  if (F.state === "cast" || F.state === "wait") {
+    TC(g, "CASTING", cx, wyn + 6, "K");
+    TC(g, "WAIT FOR THE BITE", cx, wyn + 16, "G");
+    TC(g, "CAST " + Math.max(1, F.casts) + " OF " + fishCap(), cx, wyn + 26, "A");
+  } else if (F.state === "bite") {
+    const flash = Math.floor(t * 8) % 2 === 0;
+    TC(g, "HOOK IT NOW", cx, wyn + 9, flash ? "R" : "L");
+    TC(g, "SPACE OR CLICK", cx, wyn + 21, "K");
+  } else if (F.state === "reel") {
+    const d = FISH_TYPES[F.type];
+    const zw = clamp(d.zone + 0.012 * (G.stats.grit - 1), 0.1, 0.42);
+    T(g, "REEL IT IN", wxn + 6, wyn + 5, "K");
+    T(g, "HOLD", wxn + ww - 22, wyn + 5, "A");
+    const by0 = BAR.y - 1, bw = BAR.innerW;
+    rect(g, BAR.inner - 1, by0, bw + 2, 9, "K");
+    rect(g, BAR.inner, by0 + 1, bw, 7, "O");
+    rect(g, BAR.inner, by0 + 2, bw, 5, "S");
+    const zx = BAR.inner + Math.round((F.z - zw / 2) * bw), zwp = Math.max(6, Math.round(zw * bw));
+    rect(g, zx, by0 + 1, zwp, 7, F.inside ? "L" : "A");
+    rect(g, zx, by0 + 1, 1, 7, "O"); rect(g, zx + zwp - 1, by0 + 1, 1, 7, "O");
+    const fx = BAR.inner + Math.round(F.f * (bw - 9));
+    for (let r = 0; r < FISH_ICON.length; r++) for (let c = 0; c < FISH_ICON[r].length; c++) {
+      const ch = FISH_ICON[r][c];
+      if (ch !== ".") dot(g, fx + c, by0 + 2 + r, ch === "O" ? "O" : (F.type === "golden" ? "L" : "K"));
+    }
+    rect(g, BAR.inner - 1, by0 + 12, bw + 2, 5, "K");
+    rect(g, BAR.inner, by0 + 13, bw, 3, "O");
+    rect(g, BAR.inner, by0 + 13, Math.round(F.p * bw), 3, F.p > 0.7 ? "L" : "A");
+    T(g, "CATCH", BAR.inner, by0 + 19, "G");
+  } else if (F.state === "result") {
+    TC(g, F.ok ? "LANDED" : "LOST", cx, wyn + 6, F.ok ? "L" : "R");
+    TC(g, F.msg, cx, wyn + 16, F.ok ? "K" : "G");
+    if (F.ok && F.line) TC(g, F.line, cx, wyn + 26, F.type === "golden" ? "L" : "A");
+  }
+}
+/* =====================================================================
+   MERIT BADGES: thirty small honors, kept in local storage across runs.
+   Most are plain tests over the run counters and are checked twice a
+   second; a few are events that grant themselves. Earning one shows a
+   toast, and the case opens from the title screen. Filling the whole
+   journal earns the Gold Edition, and earning every badge earns the
+   title of Chief Warden. None of it changes the numbers of a run.
+   ===================================================================== */
+const BS_NEW = () => ({ nat1s: 0, pours: 0, pourTries: 0, flares: 0, retries: 0, bestBolt: 0, gateFlawless: false });
+const bWon = () => G.state === "victory";
+const BADGE_DEFS = [
+  { id: "first_sale", name: "FIRST SALE", desc: "Make your first trade.", ico: "rivets", test: () => G.totalTrades >= 1 },
+  { id: "nat20", name: "NATURAL TWENTY", desc: "Roll a natural 20 on a haggle.", ico: "pointer", test: () => G.nat20s >= 1 },
+  { id: "tree_law", name: "TREE LAW APPLIES", desc: "Roll a natural 1 and meet Barnaby's tree law.", ico: "planks", test: () => G.bs.nat1s >= 1 },
+  { id: "perfect_pour", name: "PERFECT POUR", desc: "Release inside the gold band at the kettle.", ico: "coffee", test: () => G.bs.pours >= 1 },
+  { id: "steady", name: "STEADY HANDS", desc: "Land three sweet hits in one repair.", ico: "rivets", test: () => G.bs.bestBolt >= 3 },
+  { id: "flare", name: "FLARE FAN", desc: "Fire the WAYFINDER FLARE.", ico: "pointer", test: () => G.bs.flares >= 1 },
+  { id: "shoo10", name: "SHOO FLY", desc: "Shoo ten critters in one run.", ico: "acorn", test: () => G.shoos >= 10 },
+  { id: "crafty", name: "CRAFTY", desc: "Craft all three recipes in one run.", ico: "roast", test: () => G.crafted.pointer && G.crafted.roast && G.crafted.permit },
+  { id: "level5", name: "LEVEL HEAD", desc: "Raise a stat to level 5.", ico: "beans", test: () => Math.max(G.stats.charm, G.stats.logi, G.stats.grit) >= 5 },
+  { id: "rounded", name: "WELL ROUNDED", desc: "Raise Charm, Logistics and Grit to level 3.", ico: "compass", test: () => Math.min(G.stats.charm, G.stats.logi, G.stats.grit) >= 3 },
+  { id: "reqs3", name: "FAVORITE CUSTOMER", desc: "Finish three requests in one run.", ico: "form", test: () => G.reqDone >= 3 },
+  { id: "cup", name: "THE PERFECT CUP", desc: "Finish Ditche's questline.", ico: "roast", test: () => cupDone() },
+  { id: "trail", name: "BY THE BOOK", desc: "Finish Sarual's questline.", ico: "permit", test: () => qDone("sarual") },
+  { id: "charter", name: "CHARTER MEMBER", desc: "Finish Barnaby's questline.", ico: "planks", test: () => qDone("barnaby") },
+  { id: "fellow", name: "THE FELLOWSHIP", desc: "Finish all three questlines in one run.", ico: "pointer", test: () => fellowship() },
+  { id: "catch", name: "FIRST CATCH", desc: "Land a fish at the creek.", ico: "trout", test: () => fishTotal() >= 1 },
+  { id: "golden", name: "GOLDEN HOOK", desc: "Land the Golden Trout.", ico: "trout", secret: true, test: () => G.fish.log.golden >= 1 },
+  { id: "boots", name: "BOOT COLLECTOR", desc: "Land two Old Boots in one run.", ico: "trout", secret: true, test: () => G.fish.log.boot >= 2 },
+  { id: "creel", name: "FULL CREEL", desc: "Land eight fish in one run.", ico: "trout", test: () => fishTotal() >= 8 },
+  { id: "map", name: "CARTOGRAPHER", desc: "Open the map of Roaring Pines.", ico: "scrap", event: true },
+  { id: "code", name: "THE CODE", desc: "A secret from the golden age of console games.", ico: "acorn", secret: true, event: true },
+  { id: "escape", name: "NOT CAMPING", desc: "Escape the pines.", ico: "permit", test: () => bWon() },
+  { id: "flawless", name: "FLAWLESS GATE", desc: "Defeat the Ridge Gate without a single miss.", ico: "planks", test: () => bWon() && G.bs.gateFlawless },
+  { id: "express", name: "EXPRESS DETOUR", desc: "Escape on Day 2.", ico: "scrap", test: () => bWon() && G.day <= 2 },
+  { id: "decaf", name: "DECAF DETOUR", desc: "Escape without pouring a single cup.", ico: "mug", secret: true, test: () => bWon() && G.bs.pourTries === 0 },
+  { id: "wind", name: "SECOND WIND", desc: "Escape after using a Retry Day.", ico: "coffee", test: () => bWon() && G.bs.retries >= 1 },
+  { id: "plus", name: "DETOUR PLUS", desc: "Escape on Detour Plus.", ico: "rivets", test: () => bWon() && G.plus },
+  { id: "daily", name: "DAILY DRIVER", desc: "Escape a Daily Detour.", ico: "form", test: () => bWon() && !!G.daily },
+  { id: "fortune", name: "SMALL FORTUNE", desc: "Escape holding 150 gold or more.", ico: "rivets", test: () => bWon() && G.gold >= 150 },
+  { id: "notes", name: "COMPLETE FIELD NOTES", desc: "Fill every entry in the journal. Earns the Gold Edition.", ico: "beans", test: () => journalCount() >= JOURNAL.length }
+];
+const BADGE_BY = {};
+BADGE_DEFS.forEach(d => { BADGE_BY[d.id] = d; });
+const badgesGot = () => Store.get("badges", {});
+const badgeCount = () => { const h = badgesGot(); return BADGE_DEFS.filter(d => h[d.id]).length; };
+const goldEdition = () => !!badgesGot().notes;
+const chiefWarden = () => badgeCount() >= BADGE_DEFS.length;
+
+function badgeEarn(id) {
+  const d = BADGE_BY[id];
+  if (!d) return false;
+  const have = badgesGot();
+  if (have[id]) return false;
+  have[id] = Date.now();
+  Store.set("badges", have);
+  if (G) { if (!G.newBadges) G.newBadges = []; G.newBadges.push(d.name); }
+  const note = { text: "BADGE: " + d.name, age: 0 };
+  if (META.toast) META.toastQ.push(note); else META.toast = note;
+  Snd.fx.stamp(); Snd.fx.good();
+  return true;
+}
+/* event badges grant themselves */
+function badgeGrant(id) { return badgeEarn(id); }
+function badgeScan() {
+  if (!G || !G.bs || !G.fish || !G.qs) return;
+  const have = badgesGot();
+  for (const d of BADGE_DEFS) {
+    if (have[d.id] || !d.test) continue;
+    let ok = false;
+    try { ok = !!d.test(); } catch (e) { ok = false; }
+    if (ok) badgeEarn(d.id);
+  }
+}
+let badgeAcc = 0;
+function badgeTick(dt) {
+  badgeAcc += dt;
+  if (badgeAcc < 0.5) return;
+  badgeAcc = 0;
+  badgeScan();
+}
+
+/* ---------- the badge case ---------- */
+function medalCanvas(d, earned) {
+  const c = document.createElement("canvas");
+  c.width = 16; c.height = 16; c.className = "jic";
+  const g = c.getContext("2d");
+  g.imageSmoothingEnabled = false;
+  /* ribbon tails */
+  g.fillStyle = PAL.R; g.fillRect(4, 0, 3, 5); g.fillRect(9, 0, 3, 5);
+  g.fillStyle = PAL.O; g.fillRect(4, 0, 1, 5); g.fillRect(11, 0, 1, 5);
+  /* disc */
+  for (let y = 2; y < 16; y++) for (let x = 1; x < 15; x++) {
+    const dd = Math.hypot(x - 7.5, y - 8.5);
+    if (dd > 6.6) continue;
+    g.fillStyle = dd > 5.6 ? PAL.O : dd > 4.6 ? PAL.A : (x + y < 14 ? PAL.L : PAL.B);
+    g.fillRect(x, y, 1, 1);
+  }
+  g.drawImage(ICON[d.ico], 4, 5);
+  if (!earned) { g.globalCompositeOperation = "source-in"; g.fillStyle = PAL.S; g.fillRect(0, 0, 16, 16); }
+  return c;
+}
+function showBadges(back) {
+  const have = badgesGot(), n = badgeCount();
+  showOverlay(
+    "<h2>MERIT BADGES <span class=\"hint\" id=\"bgcount\"></span></h2>" +
+    "<p class=\"hint\" id=\"bgnote\"></p><div class=\"jgrid\" id=\"bgrid\"></div>" +
+    "<div class=\"btns\"><button class=\"cmd\" id=\"bgBack\" type=\"button\">Close</button></div>");
+  cacheTxt($("bgcount"), n + " of " + BADGE_DEFS.length);
+  cacheTxt($("bgnote"), chiefWarden() ? "Every badge earned. You are the Chief Warden of Roaring Pines." : goldEdition() ? "Gold Edition journal unlocked. Badges are kept between runs." : "Badges are kept between runs. Fill the whole journal for the Gold Edition.");
+  const grid = $("bgrid");
+  BADGE_DEFS.forEach(d => {
+    const got = !!have[d.id];
+    const card = document.createElement("div");
+    card.className = "jcard" + (got ? " known" : "");
+    card.appendChild(medalCanvas(d, got));
+    const body = document.createElement("div");
+    const nm = document.createElement("b"); nm.textContent = got || !d.secret ? d.name : "???";
+    const tx = document.createElement("div"); tx.textContent = got || !d.secret ? d.desc : "A secret badge. Keep exploring the pines.";
+    body.appendChild(nm); body.appendChild(tx);
+    if (got) { const sm = document.createElement("small"); sm.textContent = "Earned"; body.appendChild(sm); }
+    card.appendChild(body);
+    grid.appendChild(card);
+  });
+  bindBtn("bgBack", back || closeModal);
 }
 
 /* =====================================================================
@@ -4305,6 +5016,16 @@ function drawGlyph(g, rows, x, y, col) {
 }
 const QUEST_BANG = ["..#..", "..#..", "..#..", "..#..", ".....", "..#.."];
 const QUEST_ASK = [".###.", "#...#", "....#", "..##.", ".....", "..#.."];
+/* quest marks over Sarual and Barnaby: ! for a new job, ? when it is ready to hand in */
+function drawCastMarks(g, t) {
+  if (G.state !== "play") return;
+  for (const w of ["sarual", "barnaby"]) {
+    const m = qMark(w);
+    if (!m) continue;
+    const x = w === "sarual" ? POS.sarual.x - 8 : POS[w].x + 5, y = (w === "sarual" ? POS.sarual.y + 1 : POS[w].y - 9) + Math.round(Math.sin(t * 4.5 + (w === "sarual" ? 0 : 1.7)) * 1.4);
+    drawGlyph(g, m === "!" ? QUEST_BANG : QUEST_ASK, x, y, "L");
+  }
+}
 function drawDitcheTell(g, t) {
   if (phase() !== "market") return;
   const v = effMood(), bx = POS.ditche.x, by = POS.ditche.y - 17;
@@ -4526,7 +5247,7 @@ function renderWorld() {
   if (G.boss) drawBossGate(g);
   drawScene(g);
   if (G.state === "title") { if (!CREDITS) drawTitleCast(g, t); }
-  else if (G.state === "play" || G.state === "modal") drawDitcheTell(g, t);
+  else if (G.state === "play" || G.state === "modal") { drawDitcheTell(g, t); drawCastMarks(g, t); }
   drawParade(g);
   drawGhostFly(g);
   /* fireflies */
@@ -4546,6 +5267,7 @@ function renderWorld() {
     drawPointer(g);
     drawTimingBar(g);
     drawPourGauge(g);
+    drawFishing(g, t);
     drawDie(g);
     drawFloaters(g);
     drawFlareHud(g);
@@ -4623,7 +5345,7 @@ function hitTest(wx, wy) {
   if (inR(POS.waypost.x - 4, POS.waypost.y - 4, 20, 18)) return { kind: "post", key: "waypost", label: G.repair.active ? "BOLT THE WAYPOST" : "INSPECT THE WAYPOST" };
   if (G.repair.active && inR(BAR.x - 8, BAR.y - 16, BAR.w + 16, 40)) return { kind: "post", key: "waypost", label: "BOLT THE WAYPOST" };
   if (inR(POS.crate.x, POS.crate.y - 14, POS.crate.w, POS.crate.h + 14)) return { kind: "obj", key: "crate", label: "INSPECT THE LOOSE CRATE" };
-  if (inR(240, 130, 42, 28)) return { kind: "obj", key: "creek", label: "INSPECT THE CREEK BRIDGE" };
+  if (inR(240, 100, 42, 76)) return { kind: "obj", key: "creek", label: G.verb === "inspect" ? "INSPECT THE CREEK BRIDGE" : fishBusy() ? "WORK THE LINE" : "CAST A LINE AT THE CREEK" };
   if (G.boss && G.repair.active && inR(280, 90, 32, 62)) return { kind: "post", key: "waypost", label: "STRIKE THE RIDGE GATE" };
   if (inR(280, 90, 32, 62)) return { kind: "obj", key: "gate", label: "INSPECT THE RIDGE GATE" };
   return null;
@@ -4631,7 +5353,7 @@ function hitTest(wx, wy) {
 /* =====================================================================
    UI: overlays, market rows, stats, input, debug console, main loop
    ===================================================================== */
-const UI = { resume: null, fps: 60, acc: 0, sparkAcc: 0, selectedCombine: [null, null], hoverUV: null, pourMouse: false, map: null };
+const UI = { resume: null, fps: 60, acc: 0, sparkAcc: 0, selectedCombine: [null, null], hoverUV: null, pourMouse: false, map: null, fishHold: false };
 const cacheTxt = (el, s) => { if (el._t !== s) { el._t = s; el.textContent = s; } };
 const cacheHtml = (el, s) => { if (el._h !== s) { el._h = s; el.innerHTML = s; } };
 
@@ -4657,7 +5379,7 @@ function renderDlg() {
 
 /* ---------- overlays ---------- */
 function showOverlay(html, cls) {
-  UI.map = null;
+  UI.map = null; UI.fishHold = false;
   $("overlay").className = "show" + (cls ? " " + cls : "");
   $("modal").innerHTML = html;
   const first = $("modal").querySelector("button:not([disabled])");
@@ -4675,7 +5397,7 @@ function closeModal() { hideOverlay(); resumeFromModal(); }
 function pauseGame(auto) {
   if (!G || G.state !== "play") return;
   if (G.pour.state === "filling") pourUp();
-  UI.pourMouse = false;
+  UI.pourMouse = false; UI.fishHold = false;
   Snd.pause();
   pauseForModal();
   UI.paused = true;
@@ -4705,6 +5427,7 @@ function showTitle() {
   if (best) notes.push("Best escape: " + best.title + " (" + best.score + ").");
   if (bp) notes.push("Detour Plus best: " + bp.score + ".");
   if (db) notes.push("Today's daily best: " + db.score + ".");
+  notes.push("Badges: " + badgeCount() + " of " + BADGE_DEFS.length + (chiefWarden() ? ". Chief Warden of Roaring Pines." : "."));
   showOverlay(
     "<h2 class=\"sr\">WRONG TURN AT ROARING PINES</h2>" +
     "<p class=\"cast\"><b>Warden</b> is lost and explicitly not camping. <b>Ditche</b> brokers parts and wants good coffee. <b>Sarual</b> stamps moss waivers. <b>Barnaby</b>, a beaver in a waistcoat, upholds maritime tree law.</p>" +
@@ -4713,6 +5436,7 @@ function showTitle() {
     "<button class=\"cmd\" id=\"bDaily\" type=\"button\">Daily Detour</button>" +
     (plusUnlocked() ? "<button class=\"cmd\" id=\"bPlus\" type=\"button\">Detour Plus</button>" : "") +
     "<button class=\"cmd\" id=\"bHall\" type=\"button\">Hall of Fame</button>" +
+    "<button class=\"cmd\" id=\"bBadge\" type=\"button\">Merit Badges</button>" +
     "<button class=\"cmd\" id=\"bIntro\" type=\"button\">Watch Intro</button>" +
     "<button class=\"cmd\" id=\"bCred\" type=\"button\">Credits</button>" +
     "<button class=\"cmd\" id=\"bHelp\" type=\"button\">How To Play</button></div>", "title");
@@ -4722,6 +5446,7 @@ function showTitle() {
   bindBtn("bDaily", fresh("DAILY DETOUR", dailyDate(), { daily: true }));
   bindBtn("bPlus", fresh("DETOUR PLUS", "STINGIER, FASTER, LOUDER", { plus: true }));
   bindBtn("bHall", () => showHall(-1, showTitle));
+  bindBtn("bBadge", () => showBadges(showTitle));
   bindBtn("bIntro", () => startOpening(true));
   bindBtn("bCred", () => startCredits("title"));
   bindBtn("bHelp", () => showHelp(true));
@@ -4736,18 +5461,21 @@ function showHelp(fromTitle, fromPause) {
     "<li><b>Requests:</b> Ditche, Sarual, and Barnaby ask for items during the market. Press Y or Accept, bring the goods before the timer ends, and Hand In for gold, XP, and a favor: Moss Waiver (wider bolt zone), Runway Pass (+3 haggle), or Tree Law Shield (blocks one theft). N declines.</li>" +
     "<li><b>Perks, gear, journal:</b> Charm, Logistics, or Grit at 3 and at 5 earns a named perk. The gear slots show your three crafted items. Press J for the journal, which remembers every person, critter, good, recipe, and event you meet across runs.</li>" +
     "<li><b>Modes:</b> win once to unlock Detour Plus. The Daily Detour shares one starting seed per UTC date. Wins can sign the Hall of Fame with three arcade initials.</li>" +
-    "<li><b>Controller:</b> A is the main action (pour, strike, shoo, repair, haggle), X and B answer requests, the D-pad picks a good, the bumpers sell and buy, Y haggles, Back opens the journal, a right stick click opens the map, and Start pauses.</li>" +
+    "<li><b>Controller:</b> A is the main action (pour, strike, shoo, repair, haggle), X and B answer requests, the D-pad picks a good, the bumpers sell and buy, Y haggles, Back opens the journal, a left stick click casts a line, a right stick click opens the map, and Start pauses.</li>" +
     "<li><b>Random events:</b> crates, squirrels, ghosts, peddlers, audits, and at dusk a stampede, a moonlit calm, or a fog bank. Choice events default after 20 seconds.</li>" +
     "<li><b>Talk To, Inspect:</b> pick the verb, then click a character or object, or use the target chips. With coffee poured, Ditche and Sarual share price tips.</li>" +
     "<li><b>Combine:</b> pair satchel items. Try the compass, the mug, and the toll form.</li>" +
     "<li><b>The Perfect Cup:</b> after your first good pour, Talk To Ditche. A gold ! over his stall means he has a job, and a ? means it is ready to hand in. Four jobs end with the Reserve, which widens the gold band and makes perfect pours worth plus three.</li>" +
+    "<li><b>Questlines:</b> Sarual's Paper Trail and Barnaby's Creek Charter work like Ditche's cup. Talk To them when a gold ! or ? floats over their heads. Each has four jobs, the last one earns a lasting reward, and finishing all three is the Fellowship. The side panel shows your trust with each.</li>" +
+    "<li><b>Fishing:</b> in the market, press Cast Line (or G, or click the creek). Wait for the bobber to dip, hook it with Space or a click, then hold Space or the mouse to push the gold window right and release to drift left. Keep it on the fish. Trout, boots, pikes and a shy Golden Trout pay in goods and gold. Three casts a day.</li>" +
+    "<li><b>Merit badges:</b> thirty small honors kept between runs. Open the case from the title screen, the journal or the victory card.</li>" +
     "<li><b>Map and intro:</b> press W for the map of Roaring Pines, with prices by region, stage progress, and quest pins. The opening plays on your first run, and the title screen can replay it, or roll the credits.</li>" +
     "<li><b>Dusk rush (25s):</b> the market closes. Press Repair Waypost, then hit Space or click the post when the marker crosses the gold zone. Each sweet hit saves a Brass Rivet. Click thieves to shoo them.</li>" +
     "<li><b>The Ridge Gate:</b> Stage 3 is a boss fight. Sweet hits take 20 off its 100 HP and misses still chip 7. Halfway down it speeds up and calls more thieves, and the dusk bell enrages it, so start early and keep the lantern fed. Click the gate or the post to strike.</li>" +
     "<li><b>Saving:</b> the game autosaves every dawn. Close the tab and press Continue on the title screen to resume from that morning.</li>" +
     "<li><b>Lantern:</b> drains faster at dusk. Burn a Timber Plank to add 25 percent fuel. If it hits 0 percent, you lose.</li>" +
     "<li><b>Limit Break:</b> trades, haggles, and bolts fill the gauge. Press F for WAYFINDER FLARE: the clock freezes for 8 seconds, pests scatter, and the next price spike is revealed.</li>" +
-    "<li><b>Keys:</b> Space, F, 1 to 4 select an item, B buy, S sell, Y and N answer requests and events, J journal, W map, P pause, M music, C CRT shader, backquote console.</li></ul>" +
+    "<li><b>Keys:</b> Space, F, 1 to 4 select an item, B buy, S sell, Y and N answer requests and events, J journal, W map, G cast a line, P pause, M music, C CRT shader, backquote console.</li></ul>" +
     "<div class=\"btns\"><button class=\"cmd\" id=\"bBack\" type=\"button\">" + (fromTitle ? "Back" : "Close") + "</button></div>");
   bindBtn("bBack", () => { if (fromTitle) showTitle(); else if (fromPause) showPauseOverlay(false); else closeModal(); });
 }
@@ -4797,13 +5525,16 @@ function showVictory() {
     "<p>" + DEDICATION + "</p><p class=\"hint\">" + DEDICATION_FROM + "</p>" +
     "<p class=\"hint\">Day " + G.day + " of 3. Gold " + G.gold + ". Trades made: " + G.totalTrades + ". Seed " + RNG.seed + "." + mode + "</p>" +
     "<p><b>Rating: " + rate.title + "</b> (score " + rate.score + "). " + bestNote + "</p>" +
+    (G.newBadges && G.newBadges.length ? "<p class=\"hint\">BADGES EARNED THIS RUN: " + G.newBadges.join(", ") + ".</p>" : "") +
     "<div class=\"btns\"><button class=\"cmd\" id=\"bEpi\" type=\"button\">Epilogue</button>" +
     "<button class=\"cmd\" id=\"bCredits\" type=\"button\">Credits</button>" +
+    "<button class=\"cmd\" id=\"bBadges\" type=\"button\">Badges</button>" +
     "<button class=\"cmd\" id=\"bAgain\" type=\"button\">New Run</button>" +
     "<button class=\"cmd\" id=\"bPlusAgain\" type=\"button\">Detour Plus</button>" +
     "<button class=\"cmd\" id=\"bShare\" type=\"button\">Copy Result</button></div>", "victory");
   bindBtn("bEpi", showEpilogue);
   bindBtn("bCredits", () => startCredits("victory"));
+  bindBtn("bBadges", () => showBadges(showVictory));
   bindBtn("bAgain", () => { Snd.duck(1); transition("NEW DETOUR", "", () => newRun()); });
   bindBtn("bPlusAgain", () => { Snd.duck(1); transition("DETOUR PLUS", "STINGIER, FASTER, LOUDER", () => newRun({ plus: true })); });
   bindBtn("bShare", () => copyResult(rate));
@@ -4884,8 +5615,8 @@ function journalIcon(e, known) {
 function showJournal(tab, back) {
   UI.jtab = tab || UI.jtab || "PEOPLE";
   showOverlay(
-    "<h2>JOURNAL <span class=\"hint\" id=\"jcount\"></span></h2><div class=\"jtabs\" id=\"jtabs\"></div><div class=\"jgrid\" id=\"jgrid\"></div>" +
-    "<div class=\"btns\"><button class=\"cmd\" id=\"jBack\" type=\"button\">Close</button><button class=\"cmd\" id=\"jMap\" type=\"button\">Map</button></div>");
+    "<h2>JOURNAL" + (goldEdition() ? " <span class=\"gold\">GOLD EDITION</span>" : "") + " <span class=\"hint\" id=\"jcount\"></span></h2><div class=\"jtabs\" id=\"jtabs\"></div><div class=\"jgrid\" id=\"jgrid\"></div>" +
+    "<div class=\"btns\"><button class=\"cmd\" id=\"jBack\" type=\"button\">Close</button><button class=\"cmd\" id=\"jMap\" type=\"button\">Map</button><button class=\"cmd\" id=\"jBadges\" type=\"button\">Badges</button></div>");
   JOURNAL_TABS.forEach(t => {
     const b = document.createElement("button");
     b.type = "button"; b.className = "mini"; b.dataset.t = t;
@@ -4893,6 +5624,7 @@ function showJournal(tab, back) {
     $("jtabs").appendChild(b);
   });
   bindBtn("jBack", back || closeModal);
+  bindBtn("jBadges", () => showBadges(() => showJournal(tab, back)));
   bindBtn("jMap", () => { if (G.state === "title") { Snd.fx.error(); return; } showMap(() => showJournal(tab, back)); });
   renderJournal();
 }
@@ -5139,11 +5871,13 @@ function refreshSheet() {
   if (G.coffeeBonus > 0) buffs.push("COFFEE +" + G.coffeeBonus + " HAGGLE");
   if (G.ditcheDisc > 0) buffs.push("CREW RATE -20%");
   if (cupReserve()) buffs.push("DITCHE'S RESERVE");
+  if (sarualStamp()) buffs.push("PRIORITY STAMP -1P");
+  if (barnCharter()) buffs.push("CREEK CHARTER +1 CAST");
   if (G.crafted.pointer) buffs.push("TRUE-ISH NORTH");
   if (G.crafted.permit) buffs.push("SHORTCUT PERMIT");
   for (const k in FAVORS) if (G.favors[k] > 0) buffs.push(FAVORS[k].name + (G.favors[k] > 1 ? " x" + G.favors[k] : ""));
   for (const k in G.deals) { const d = dealFor(k); if (d && d.pct > 0) buffs.push(ITEM_BY[k].name.toUpperCase() + " " + Math.round(d.pct * 100) + "% OFF"); }
-  cacheHtml($("quest"), cupLine());
+  cacheHtml($("quest"), questPanel());
   cacheHtml($("buffs"), buffs.length ? buffs.map(b => "<span class=\"buff\">" + b + "</span>").join("") : "<span class=\"hint\">None yet. Pour a cup at the kettle.</span>");
 }
 
@@ -5176,9 +5910,12 @@ const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 /* the quest hint rides along at the end of the normal hint, so it never hides what matters */
 function goalText() {
   const s = goalBase();
-  const qm = G && G.state === "play" ? cupMark() : "";
-  if (!qm || !s || G.repair.active || G.pour.state !== "idle" || boardModel()) return s;
-  return s + " <b>QUEST:</b> " + (qm === "?" ? "hand in " + cupStep().name + " to Ditche." : "Ditche has a job.");
+  if (!G || G.state !== "play" || !s || G.repair.active || G.pour.state !== "idle" || fishBusy() || boardModel()) return s;
+  const ready = QUEST_WHO.find(w => qMark(w) === "?"), job = QUEST_WHO.find(w => qMark(w) === "!");
+  const nm = w => w.charAt(0).toUpperCase() + w.slice(1);
+  if (ready) return s + " <b>QUEST:</b> hand in " + (ready === "ditche" ? cupStep() : qStep(ready)).name + " to " + nm(ready) + ".";
+  if (job) return s + " <b>QUEST:</b> " + nm(job) + " has a job.";
+  return s;
 }
 function goalBase() {
   if (!G || G.state === "title" || G.state === "intro") return "";
@@ -5186,6 +5923,10 @@ function goalBase() {
   if (G.repair.active) return "<b>BOLTING:</b> Space or click when the marker is in the gold zone.";
   if (G.pour.state === "ready") return "<b>POUR:</b> hold Space or the mouse, release inside the gold band.";
   if (G.pour.state === "filling") return "<b>RELEASE</b> inside the gold band for the +2 haggle bonus.";
+  if (G.fish.state === "walk" || G.fish.state === "cast") return "<b>FISHING:</b> heading to the bridge to cast a line.";
+  if (G.fish.state === "wait") return "<b>FISHING:</b> watch the bobber. Hook the bite with Space or a click, not before.";
+  if (G.fish.state === "bite") return "<b>BITE!</b> Press Space or click now.";
+  if (G.fish.state === "reel") return "<b>REEL:</b> hold Space or the mouse to push the gold window right, release to drift left. Keep it on the fish.";
   const bm = boardModel();
   if (bm) {
     if (bm.kind === "event") return "<b>" + bm.title + ":</b> answer with Y or N, " + bm.timer + "s.";
@@ -5213,6 +5954,9 @@ function refreshActions() {
   if (G.repair.active) { cacheTxt(rb, "Strike (Space)"); rb.disabled = false; }
   else if (!c) { cacheTxt(rb, "Waypost complete"); rb.disabled = true; }
   else { cacheTxt(rb, "Repair Stage " + (G.stages + 1) + ": " + c.p + "P " + c.r + "R"); rb.disabled = !dusk; }
+  const F = G.fish, fb = $("btnFish");
+  fb.disabled = !playing || (F.state === "idle" && (dusk || fishLeft() <= 0 || G.die || G.repair.active || G.pour.state !== "idle")) || F.state === "reel" || F.state === "result";
+  cacheTxt(fb, F.state === "walk" || F.state === "cast" ? "Reel In" : F.state === "wait" ? "Pull Early" : F.state === "bite" ? "HOOK IT" : F.state === "reel" ? "Reeling" : "Cast Line (" + (dusk ? 0 : fishLeft()) + ")");
   $("btnRefuel").disabled = !playing || G.stock.planks <= 0 || G.fuel >= 99.5;
   cacheTxt($("btnRefuel"), "Refuel Lantern (+25%)");
   $("btnPour").disabled = !playing || G.coffeeBonus > 0 && G.pour.state === "idle" && !cupPourOpen();
@@ -5330,11 +6074,13 @@ function stageDown(ev) {
   if (!G || G.state !== "play") return;
   const [wx, wy] = pointerWorld(ev);
   if (G.pour.state === "ready") { pourDown(); UI.pourMouse = true; return; }
+  if (G.fish.state === "wait" || G.fish.state === "bite" || G.fish.state === "reel") { fishPress(); return; }
   const h = hitTest(wx, wy);
   if (!h) return;
   if (h.kind === "raider") { shoo(h.r); return; }
   if (h.kind === "post") { if (G.repair.active) strike(); else inspect("waypost"); return; }
   if (h.key === "kettle") { openPour(); return; }
+  if (h.key === "creek" && G.verb !== "inspect") { fishAction(); return; }
   if (G.verb === "haggle") { startHaggle(); return; }
   applyVerbTo(h.key);
 }
@@ -5349,7 +6095,7 @@ window.addEventListener("pointerdown", () => Snd.init(), true);
 $("stagewrap").addEventListener("pointerdown", stageDown);
 $("stagewrap").addEventListener("pointermove", stageMove);
 $("stagewrap").addEventListener("pointerleave", () => { if (G) G.hover = null; });
-window.addEventListener("pointerup", () => { if (UI.pourMouse) { UI.pourMouse = false; pourUp(); } });
+window.addEventListener("pointerup", () => { if (UI.pourMouse) { UI.pourMouse = false; pourUp(); } fishRelease(); });
 $("dlg").addEventListener("pointerdown", () => { if (Dlg.cut) Dlg.advance(); });
 
 let dbgOn = false;
@@ -5379,14 +6125,16 @@ window.addEventListener("keydown", ev => {
     if (ev.repeat) return;
     if (Dlg.cut) { Dlg.advance(); return; }
     if (G.state !== "play") return;
+    if (fishBusy()) { fishPress(); return; }
     if (G.pour.state === "ready") { pourDown(); return; }
     if (G.repair.active) strike();
     return;
   }
   if (ev.code === "Enter" && Dlg.cut) { ev.preventDefault(); Dlg.advance(); return; }
-  if (ev.code === "Escape") { if (G.pour.state === "ready") openPour(); return; }
+  if (ev.code === "Escape") { if (G.pour.state === "ready") openPour(); else if (G.state === "play" && (G.fish.state === "walk" || G.fish.state === "cast")) fishAbort(); return; }
   if (G.state !== "play") return;
   if (ev.code === "KeyF") triggerFlare(false);
+  else if (ev.code === "KeyG") fishAction();
   else if (ev.code === "KeyM") { $("btnMusic").click(); }
   else if (ev.code === "KeyC") toggleCrt();
   else if (ev.code === "KeyB") { buyItem(G.selected); refreshMarket(true); }
@@ -5398,12 +6146,13 @@ window.addEventListener("keydown", ev => {
 window.addEventListener("keyup", ev => {
   if (ev.target && ev.target.tagName === "INPUT") return;
   if ($("overlay").classList.contains("show")) return;
-  if (ev.code === "Space") { ev.preventDefault(); if (G.pour.state === "filling") pourUp(); }
+  if (ev.code === "Space") { ev.preventDefault(); if (G.pour.state === "filling") pourUp(); fishRelease(); }
 });
 document.querySelectorAll(".verb").forEach(b => b.addEventListener("click", () => { Snd.init(); Snd.fx.select(); setVerb(b.dataset.v); }));
 $("board").addEventListener("click", ev => { const b = ev.target.closest("button[data-i]"); if (b && G.state === "play") { Snd.init(); boardAct(+b.dataset.i); refreshBoard(); } });
 $("btnPour").addEventListener("click", () => { Snd.init(); openPour(); });
 $("btnRefuel").addEventListener("click", () => { Snd.init(); refuel(); });
+$("btnFish").addEventListener("click", () => { Snd.init(); fishAction(); });
 $("btnRepair").addEventListener("click", () => { Snd.init(); if (G.repair.active) strike(); else startRepair(); });
 $("btnFlare").addEventListener("click", () => { Snd.init(); triggerFlare(false); });
 function saveSettings() { Store.set("settings", { sfx: Snd.st.sfx, music: Snd.st.music, crt: Display.mode, seedLock: RNG.locked, seed: RNG.seed }); }
@@ -5559,10 +6308,10 @@ function frame(now) {
 /* =====================================================================
    GAMEPAD: the Gamepad API, polled once per frame and edge detected.
    Standard mapping: A main action, B decline, X accept, Y haggle,
-   LB sell, RB buy, LT or RT flare, Start pause, Back journal, right stick click map, D-pad or
+   LB sell, RB buy, LT or RT flare, Start pause, Back journal, left stick click casts a line, right stick click map, D-pad or
    left stick to pick goods (in play) or move focus (in menus).
    ===================================================================== */
-const PAD_NAMES = { 0: "a", 1: "b", 2: "x", 3: "y", 4: "lb", 5: "rb", 6: "lt", 7: "rt", 8: "back", 9: "start", 11: "rs" };
+const PAD_NAMES = { 0: "a", 1: "b", 2: "x", 3: "y", 4: "lb", 5: "rb", 6: "lt", 7: "rt", 8: "back", 9: "start", 10: "ls", 11: "rs" };
 const PAD_TALK = ["ditche", "sarual", "barnaby", "warden"];
 const Pad = { had: false, prev: {}, hold: {}, talkAt: 0, pad: null };
 
@@ -5585,6 +6334,7 @@ function nearestRaider() {
 /* One button, many jobs: whatever the moment calls for. */
 function padAction() {
   if (G.state !== "play") return;
+  if (fishBusy()) { fishPress(); return; }
   if (G.repair.active) { strike(); return; }
   if (G.pour.state === "ready") { pourDown(); return; }
   if (G.pour.state !== "idle") return;
@@ -5633,6 +6383,7 @@ function padPress(n) {
   if (n === "back") { openJournal(); return; }
   if (n === "rs") { openMap(); return; }
   if (G.state !== "play") return;
+  if (n === "ls") { fishAction(); return; }
   if (n === "a") padAction();
   else if (n === "x") { if (boardAct(0)) refreshBoard(); }
   else if (n === "b") { if (boardAct(1)) refreshBoard(); }
@@ -5651,6 +6402,7 @@ function padPress(n) {
 }
 function padRelease(n) {
   if (n === "a" && G.pour && G.pour.state === "filling" && !$("overlay").classList.contains("show")) pourUp();
+  if (n === "a") fishRelease();
 }
 Pad.poll = function (dt) {
   const list = navigator.getGamepads ? navigator.getGamepads() : [];
@@ -5869,9 +6621,12 @@ function drawMap(g, t, selId) {
   TC(g, "YOU", MAP_BY.market.x - 14, MAP_BY.market.y - 34, "O", false);
   const qm = cupMark();
   if (qm) mapPin(g, MAP_BY.market.x + 14, MAP_BY.market.y - 24, t + 1, qm, "A");
+  const qAt = { sarual: "toll", barnaby: "bank" }, qHas = {};
+  for (const w in qAt) { const m = qMark(w); if (m) { qHas[qAt[w]] = true; mapPin(g, MAP_BY[qAt[w]].x + 14, MAP_BY[qAt[w]].y - 24, t + (w === "sarual" ? 1.5 : 2.2), m, "A"); } }
+  if (qm) qHas.market = true;
   if (G.req) {
     const at = { sarual: "toll", ditche: "market", barnaby: "bank" }[G.req.m.giver];
-    if (at && !(at === "market" && qm)) mapPin(g, MAP_BY[at].x + 14, MAP_BY[at].y - 24, t + 2, "R", "R");
+    if (at) mapPin(g, MAP_BY[at].x + (qHas[at] ? -14 : 14), MAP_BY[at].y - 24, t + 2, "R", "R");
   }
   /* the title ribbon */
   const ttl = "ROARING PINES SURVEY: NOT A CAMPING MAP", tw = textW(ttl) + 8;
@@ -5896,6 +6651,7 @@ function mapInfo(id) {
     L.push(priceBit("rivets") + ", " + priceBit("coffee") + ".");
     const n = news("MOSSY TOLL BRIDGE"); if (n) L.push(n);
     if (G.favors.waiver > 0) L.push("You hold " + G.favors.waiver + " Moss Waiver" + (G.favors.waiver > 1 ? "s" : "") + ".");
+    L.push(qHint("sarual"));
   } else if (id === "lantern") {
     L.push("Fuel " + Math.round(G.fuel) + " percent. It drains " + (phase() === "dusk" ? "2.2" : "0.8") + " percent a second " + (phase() === "dusk" ? "at dusk" : "in the market") + ".");
     L.push("A Timber Plank adds 25 percent. You hold " + G.stock.planks + ".");
@@ -5906,8 +6662,10 @@ function mapInfo(id) {
     L.push("Barnaby's creek bank. He loiters here by day and raids the crate after dusk.");
     L.push(hasPerk("whisper") ? "Beaver Whisperer keeps him off your planks." : "Grit 5 earns the Beaver Whisperer perk.");
     if (G.req && G.req.m.giver === "barnaby") L.push("Barnaby has a request open.");
+    L.push(qHint("barnaby"));
   } else if (id === "bridge") {
     L.push(G.stages >= 2 ? "Repaired. The creek is politely bridged." : G.stages === 1 ? "Stage 2 is next. The creek still wants planks." : "Broken. Barnaby is already eyeing the planks.");
+    L.push("Fishing: press Cast Line or G in the market. " + (phase() === "market" ? fishLeft() + " of " + fishCap() + " casts left today. " : "The creek is quiet at dusk. ") + "Landed so far: " + fishTotal() + ".");
   } else if (id === "gate") {
     if (G.stages >= 3) L.push("The Ridge Gate stands open. Beyond it, a very good cup of coffee.");
     else if (G.stages === 2) L.push("The final repair, and a boss fight. Sweet hits take 20 off its 100 HP. Keep the lantern fed.");
@@ -5974,7 +6732,7 @@ function drawMapNow() {
 }
 function openMap() {
   if (!G) return;
-  if (G.state === "play") { pauseForModal(); showMap(closeModal); }
+  if (G.state === "play") { pauseForModal(); showMap(closeModal); badgeGrant("map"); }
 }
 window.addEventListener("resize", mapFit);
 /* =====================================================================
@@ -6431,9 +7189,9 @@ function runSelfTest() {
   });
 
   /* ---- journal, hall of fame, epilogue ---- */
-  t("journal has 38 unique entries across all tabs", () => {
+  t("journal has 53 unique entries across all tabs", () => {
     const ids = new Set(JOURNAL.map(e => e.id));
-    return JOURNAL.length === 38 && ids.size === 38 && JOURNAL_TABS.every(tab => JOURNAL.some(e => e.cat === tab)) && JOURNAL.every(e => noDash(e.name + e.text));
+    return JOURNAL.length === 53 && ids.size === 53 && JOURNAL_TABS.every(tab => JOURNAL.some(e => e.cat === tab)) && JOURNAL.every(e => noDash(e.name + e.text));
   });
   t("discovering an entry counts it once and queues a toast", () => {
     META.j = { seen: {}, shoos: {} }; META.toast = null;
@@ -6701,7 +7459,7 @@ function runSelfTest() {
   });
   t("the quest shows in the side panel and the goal strip", () => {
     play({ coffeeBonus: 2 }); refreshSheet(); const a = /FIRST SIP/.test($("quest").textContent) || /Ditche has a job/.test($("quest").textContent);
-    return a && /QUEST/.test(goalText()) && (G.cup.step = 4, refreshSheet(), /done/.test($("quest").textContent));
+    return a && /QUEST/.test(goalText()) && (G.cup.step = 4, refreshSheet(), /DONE/.test($("quest").textContent));
   });
 
   /* ---- the map ---- */
@@ -6731,7 +7489,7 @@ function runSelfTest() {
     $("mapJournal").click(); const back = !!$("jgrid"); closeModal();
     return j && m && back && G.state === "play" && !!$("btnMap");
   });
-  t("the journal has a Quests tab and the journal count is 38", () => JOURNAL.length === 38 && JOURNAL_TABS.includes("QUESTS") && JOURNAL.filter(e => e.cat === "QUESTS").length === 5);
+  t("the journal has a Quests tab and the journal count is 53", () => JOURNAL.length === 53 && JOURNAL_TABS.includes("QUESTS") && JOURNAL.filter(e => e.cat === "QUESTS").length === 16);
 
   /* ---- the opening and the credits ---- */
   t("the opening has ten lines across four scenes with clean words from the cast", () =>
@@ -6783,6 +7541,225 @@ function runSelfTest() {
     return btn && run && !CREDITS && G.state === "victory" && $("overlay").classList.contains("victory");
   });
 
+
+  /* ---- cast questlines, fishing and merit badges ---- */
+  const drainCut = () => { let n = 0; while (Dlg.cut && n++ < 60) Dlg.advance(); };
+  const calm = o => play(Object.assign({ nextEvT: 999, nextReqT: 999, raidTimer: 999 }, o || {}));
+  t("three questlines have four steps each, cast voices only, no dashes, and journal entries", () => {
+    const cast = ["warden", "ditche", "sarual", "barnaby"];
+    return ["sarual", "barnaby"].every(w => CAST_QUESTS[w].steps.length === 4 &&
+      CAST_QUESTS[w].steps.every(s => [...s.ask, ...s.done].every(([sp, tx]) => cast.includes(sp) && noDash(tx)) && noDash(s.remind + s.hint + (s.gateHint || "") + s.name) && !!JOURNAL_BY["q_" + w.slice(0, 3) + "_" + s.id])) &&
+      !!JOURNAL_BY.q_sar && !!JOURNAL_BY.q_bar && !!JOURNAL_BY.q_fellow;
+  });
+  t("Sarual's Paper Trail pays 15, 20, 25 and 30 gold, gates the audit to Day 2, and the Priority Stamp saves a plank", () => {
+    calm({ stock: { planks: 3, rivets: 2, trout: 0, coffee: 2 } });
+    const g0 = G.gold;
+    talkTo("sarual"); drainCut(); talkTo("sarual"); drainCut();
+    const a = G.qs.sarual.step === 1 && G.gold === g0 + 15 && G.stock.planks === 2;
+    talkTo("sarual"); drainCut(); talkTo("sarual"); drainCut();
+    const b = G.qs.sarual.step === 2 && G.stock.coffee === 1;
+    talkTo("sarual"); drainCut(); tryCombine("form", "scrap"); drainCut(); talkTo("sarual"); drainCut();
+    const c = G.qs.sarual.step === 3 && qMark("sarual") === "";
+    G.day = 2; G.stock = { planks: 1, rivets: 1, trout: 0, coffee: 1 };
+    talkTo("sarual"); drainCut();
+    const notYet = G.qs.sarual.step === 3 && G.qs.sarual.asked;
+    const before = repairCost().p; G.stock.trout = 1; talkTo("sarual"); drainCut();
+    return a && b && c && notYet && qDone("sarual") && sarualStamp() && repairCost().p === Math.max(1, before - 1);
+  });
+  t("Barnaby's Creek Charter needs 2 planks, any catch, the Golden Trout, then a Day 2 fee; the charter adds a cast and a dusk shield", () => {
+    calm({ stock: { planks: 4, rivets: 0, trout: 2, coffee: 2 } });
+    talkTo("barnaby"); drainCut(); talkTo("barnaby"); drainCut();
+    const a = G.qs.barnaby.step === 1 && G.stock.planks === 2;
+    talkTo("barnaby"); drainCut(); talkTo("barnaby");
+    const noCatch = G.qs.barnaby.step === 1;
+    G.fish.log.trout = 1; talkTo("barnaby"); drainCut();
+    const b = G.qs.barnaby.step === 2;
+    talkTo("barnaby"); drainCut(); const odds = goldenWanted() && goldenChance() >= 0.35;
+    talkTo("barnaby"); const noGold = G.qs.barnaby.step === 2;
+    G.fish.log.golden = 1; talkTo("barnaby"); drainCut();
+    const c = G.qs.barnaby.step === 3;
+    talkTo("barnaby"); const gated = !G.qs.barnaby.asked;
+    G.day = 2; talkTo("barnaby"); drainCut(); const cap3 = fishCap() === 3; talkTo("barnaby"); drainCut();
+    G.favors.immunity = 0; charterDusk();
+    return a && noCatch && b && odds && noGold && c && gated && cap3 && qDone("barnaby") && fishCap() === 4 && G.favors.immunity === 1;
+  });
+  t("trust counts jobs done, and the Fellowship needs all three questlines", () => {
+    calm(); const a = QUEST_WHO.every(w => trustOf(w) === 0) && !fellowship() && questsDoneCount() === 0;
+    G.cup.step = 4; G.qs.sarual.step = 4; const b = questsDoneCount() === 2 && !fellowship();
+    G.qs.barnaby.step = 4; return a && b && fellowship() && trustOf("barnaby") === 4;
+  });
+  t("quest marks over Sarual and Barnaby show ! then ?, and only in the market", () => {
+    calm({ stock: { planks: 0, rivets: 0, trout: 0, coffee: 0 } }); const a = qMark("sarual") === "!" && qMark("barnaby") === "!";
+    talkTo("sarual"); drainCut(); const b = qMark("sarual") === "";
+    G.stock.planks = 3; const c = qMark("sarual") === "?";
+    G.dayTime = MARKET_LEN + 2; const d = qMark("sarual") === "" && qMark("barnaby") === "";
+    G.dayTime = 3; refreshSheet(); const e = /SARUAL/.test($("quest").textContent) && /BARNABY/.test($("quest").textContent);
+    renderWorld(); return a && b && c && d && e && pureBW() === 0;
+  });
+  t("the quests and the catch log ride the snapshot, Retry Day, a save, and an old save without them", () => {
+    calm(); G.qs.sarual = { step: 2, asked: true }; G.qs.barnaby = { step: 1, asked: false }; G.fish.log.boot = 2; G.fish.pity = 3; G.bs.pours = 1;
+    takeSnapshot(); G.qs = QS_DEFAULT(); G.fish.log.boot = 0; G.fish.pity = 0; retryDay();
+    const a = G.qs.sarual.step === 2 && G.qs.sarual.asked && G.qs.barnaby.step === 1 && G.fish.log.boot === 2 && G.fish.pity === 3 && G.bs.retries === 1;
+    Save.write(); G.qs = QS_DEFAULT(); G.fish.log.boot = 0; G.bs = BS_NEW(); const ok = Save.load();
+    const b = ok && G.qs.sarual.step === 2 && G.fish.log.boot === 2 && G.bs.pours === 1;
+    const d = JSON.parse(JSON.stringify(Store.get("save", null))); delete d.snap.qs; delete d.snap.fish; delete d.c.bs;
+    const bad = JSON.parse(JSON.stringify(d)); bad.snap.qs = { sarual: { step: 9 }, barnaby: { step: 0 } };
+    Store.set("save", d); Save.load();
+    return a && b && Save.valid(d) && !Save.valid(bad) && G.qs.sarual.step === 0 && G.fish.log.boot === 0;
+  });
+  t("the Priority Stamp, the Charter and the Fellowship add to the score, and the epilogue knows", () => {
+    calm({ gold: 0, day: 3 }); const s0 = rateRun().score;
+    G.qs.sarual.step = 4; const a = rateRun().score === s0 + CAST_BONUS_SCORE;
+    G.qs.barnaby.step = 4; const b = rateRun().score === s0 + 2 * CAST_BONUS_SCORE;
+    G.cup.step = 4; const c = rateRun().score === s0 + 3 * CAST_BONUS_SCORE + FELLOWSHIP_SCORE;
+    const ep = epilogue();
+    return a && b && c && ep.length === 4 && ep[3][0] === "warden" && /Priority Stamp/.test(ep[1][1]) && /charter/.test(ep[2][1]) && ep.every(([w, x]) => noDash(x));
+  });
+  t("fishing data: four catches with a table of odds, uppercase names, and a fresh state that is idle", () =>
+    FISH_ORDER.length === 4 && FISH_ORDER.every(k => FISH_TYPES[k].name === FISH_TYPES[k].name.toUpperCase() && FISH_TYPES[k].zone > 0.1 && FISH_TYPES[k].zone < 0.4) &&
+    FISH_NEW().state === "idle" && FISH_PER_DAY === 3 && noDash(FISH_ORDER.map(k => FISH_TYPES[k].name).join()));
+  t("a cast walks to the bridge, waits, bites, and a held reel lands the fish", () => {
+    RNG.init(777); calm(); fishDayReset();
+    fishAction(); const a = G.fish.state === "walk" && G.wState === "fish";
+    let n = 0; while (G.fish.state !== "wait" && n++ < 400) update(0.05);
+    const b = G.fish.state === "wait" && G.fish.casts === 1 && Math.abs(G.wx - FISH_X) < 2 && !!G.fish.type;
+    G.fish.type = "trout";
+    n = 0; while (G.fish.state === "wait" && n++ < 200) update(0.05);
+    const c = G.fish.state === "bite"; fishPress(); const d = G.fish.state === "reel";
+    n = 0; while (G.fish.state === "reel" && n++ < 800) { UI.fishHold = G.fish.z < G.fish.f; update(0.03); }
+    UI.fishHold = false;
+    return a && b && c && d && G.fish.state === "result" && G.fish.ok && fishTotal() === 1 && G.stock.trout === 2 && G.fish.log.trout === 1;
+  });
+  t("a pulled-early line, a slow hook and an empty reel all lose the fish", () => {
+    RNG.init(778); calm(); fishDayReset(); fishAction();
+    let n = 0; while (G.fish.state !== "wait" && n++ < 400) update(0.05);
+    fishPress(); const a = G.fish.state === "result" && !G.fish.ok && G.fish.msg === "TOO EARLY";
+    for (n = 0; n < 60; n++) update(0.05);
+    fishAction(); n = 0; while (G.fish.state !== "bite" && n++ < 600) update(0.05);
+    for (n = 0; n < 30; n++) update(0.05);
+    const b = G.fish.state === "result" && !G.fish.ok && G.fish.msg === "IT GOT AWAY";
+    for (n = 0; n < 80; n++) update(0.05);
+    fishAction(); n = 0; while (G.fish.state !== "bite" && n++ < 600) update(0.05);
+    G.fish.type = "golden"; fishPress(); UI.fishHold = false;
+    n = 0; while (G.fish.state === "reel" && n++ < 900) { G.fish.f = 0.95; G.fish.tgt = 0.95; G.fish.z = 0.1; update(0.03); }
+    return a && b && G.fish.state === "result" && !G.fish.ok && fishTotal() === 0 && G.fish.log.lost >= 3;
+  });
+  t("casts are limited each day, reset at dawn, and the charter adds one", () => {
+    RNG.init(779); calm(); fishDayReset(); G.fish.casts = 3;
+    fishAction(); const a = G.fish.state === "idle" && !fishCan(true) && fishLeft() === 0;
+    G.qs.barnaby.step = 4; const b = fishCap() === 4 && fishLeft() === 1 && fishCan(true);
+    G.fish.casts = 4; fishDayReset(); return a && b && G.fish.casts === 0 && fishLeft() === 4;
+  });
+  t("the creek is closed at dusk, and the dusk bell pulls the line in", () => {
+    RNG.init(780); calm({ dayTime: MARKET_LEN + 2 }); fishDayReset(); fishAction();
+    const a = G.fish.state === "idle";
+    calm({ dayTime: MARKET_LEN - 1.2 }); fishDayReset(); fishAction();
+    let n = 0; while (phase() === "market" && n++ < 200) update(0.05);
+    update(0.05);
+    return a && G.fish.state === "idle" && G.wState !== "fish" && !UI.fishHold;
+  });
+  t("the catch table is seeded, and golden odds rise with pity and with Barnaby's quest", () => {
+    RNG.init(1234); calm(); fishDayReset(); const a = Array.from({ length: 24 }, pickFish).join();
+    fishDayReset(); const b = Array.from({ length: 24 }, pickFish).join();
+    RNG.init(4321); calm(); fishDayReset(); const c = Array.from({ length: 24 }, pickFish).join();
+    calm(); const base = goldenChance(); G.fish.pity = 5; const pity = goldenChance();
+    G.qs.barnaby = { step: 2, asked: true }; const quest = goldenChance();
+    return a === b && a !== c && /trout/.test(a) && Math.abs(base - 0.05) < 1e-9 && pity > base && quest >= pity + 0.29 && goldenChance() <= 0.85;
+  });
+  t("every catch pays: trout is stock, a boot is 4 gold, a pike 20, the golden 35, and the golden resets pity", () => {
+    calm({ gold: 0, stock: { planks: 0, rivets: 0, trout: 0, coffee: 0 } }); G.fish.pity = 4;
+    const land = k => { G.fish.type = k; G.fish.state = "reel"; fishCatch(); G.fish.state = "idle"; };
+    land("trout"); const a = G.stock.trout === 1 && G.gold === 0;
+    land("boot"); const b = G.gold === 4; land("pike"); const c = G.gold === 24;
+    const p = G.fish.pity; land("golden");
+    return a && b && c && G.gold === 59 && p === 7 && G.fish.pity === 0 && fishTotal() === 4 && !!META.j.seen.f_golden && !!META.j.seen.f_trout;
+  });
+  t("a line in the water blocks haggling, pouring and repairs, and requests wait", () => {
+    calm({ dayTime: 3 }); fishDayReset(); G.fish.state = "wait"; G.fish.wait = 5;
+    startHaggle(); openPour(); const a = !G.die && G.pour.state === "idle" && fishBusy();
+    G.fish.state = "idle"; startHaggle(); return a && !!G.die;
+  });
+  t("fishing frames render clean in every state, and the line, rod and window use only the palette", () => {
+    let bad = 0; RNG.init(781);
+    for (const st of ["walk", "cast", "wait", "bite", "reel", "result"]) for (const stg of [0, 2]) {
+      calm({ stages: stg }); fishDayReset(); G.fish.state = st; G.fish.type = "golden"; G.fish.t = 0.2; G.fish.ok = st === "result"; G.fish.msg = "GOLDEN TROUT"; G.fish.line = "+35G GOLDEN"; G.wx = FISH_X;
+      renderWorld(); bad += pureBW();
+    }
+    return bad === 0;
+  });
+  t("fishing input: G casts, G or Escape cancels the walk, Space hooks and holds, release lets go, the left stick casts", () => {
+    calm(); fishDayReset();
+    window.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyG", bubbles: true })); const a = G.fish.state === "walk";
+    window.dispatchEvent(new KeyboardEvent("keydown", { code: "Escape", bubbles: true })); const b = G.fish.state === "idle";
+    window.dispatchEvent(new KeyboardEvent("keyup", { code: "KeyG", bubbles: true }));
+    G.fish.state = "bite"; window.dispatchEvent(new KeyboardEvent("keydown", { code: "Space", bubbles: true })); const c = G.fish.state === "reel" && UI.fishHold;
+    window.dispatchEvent(new KeyboardEvent("keyup", { code: "Space", bubbles: true })); const d = !UI.fishHold;
+    G.fish.state = "idle"; padPress("ls"); const e = G.fish.state === "walk";
+    G.fish.state = "reel"; padPress("a"); const f = UI.fishHold; padRelease("a");
+    return a && b && c && d && e && f && !UI.fishHold && PAD_NAMES[10] === "ls";
+  });
+  t("the creek is clickable: with Talk To it casts, with Inspect it describes", () => {
+    calm(); fishDayReset(); const h = hitTest(262, 130);
+    const a = h && h.key === "creek" && /CAST/.test(h.label); G.verb = "inspect"; const h2 = hitTest(262, 130); const b = /INSPECT/.test(h2.label); G.verb = "talk";
+    refreshActions(); const btn = $("btnFish"); const c = !btn.disabled && /Cast Line \(3\)/.test(btn.textContent);
+    G.dayTime = MARKET_LEN + 2; refreshActions(); const d = btn.disabled && /Cast Line \(0\)/.test(btn.textContent);
+    return a && b && c && d;
+  });
+  t("thirty merit badges with unique ids, readable text and real icons", () =>
+    BADGE_DEFS.length === 30 && new Set(BADGE_DEFS.map(d => d.id)).size === 30 && BADGE_DEFS.every(d => d.name === d.name.toUpperCase() && noDash(d.name + d.desc) && !!ICON[d.ico] && (d.test || d.event)));
+  t("a badge is earned once, kept in the store, and extra toasts queue instead of overwriting", () => {
+    calm(); Store.set("badges", {}); META.toast = null; META.toastQ = [];
+    G.totalTrades = 1; G.nat20s = 1; badgeScan();
+    const have = badgesGot(), a = !!have.first_sale && !!have.nat20 && badgeCount() === 2 && /BADGE/.test(META.toast.text) && META.toastQ.length === 1;
+    const n = G.newBadges.length; badgeScan(); const b = G.newBadges.length === n && !badgeEarn("nat20");
+    update(2.7); update(0.1); const c = META.toast && /BADGE/.test(META.toast.text) && META.toastQ.length === 0;
+    return a && b && c && G.newBadges.length === 2;
+  });
+  t("run badges trigger from the counters: pours, bolts, flares, stats, crafts and requests", () => {
+    calm(); Store.set("badges", {});
+    G.bs.nat1s = 1; G.bs.pours = 1; G.bs.bestBolt = 3; G.bs.flares = 1; G.shoos = 10; G.reqDone = 3;
+    G.stats = { charm: 3, logi: 3, grit: 5 }; G.crafted = { pointer: true, roast: true, permit: true };
+    badgeScan(); const h = badgesGot();
+    return ["tree_law", "perfect_pour", "steady", "flare", "shoo10", "reqs3", "level5", "rounded", "crafty"].every(k => h[k]) && !h.escape && !h.catch;
+  });
+  t("escape badges need a win: Not Camping, Express, Decaf, Flawless, Second Wind, Plus, Daily and Small Fortune", () => {
+    calm({ day: 2, gold: 150, plus: true, daily: "2026-01-01" }); Store.set("badges", {});
+    G.bs.gateFlawless = true; G.bs.retries = 1; badgeScan(); const before = Object.keys(badgesGot()).length;
+    G.state = "victory"; badgeScan(); const h = badgesGot();
+    return before === 0 && ["escape", "flawless", "express", "decaf", "wind", "plus", "daily", "fortune"].every(k => h[k]);
+  });
+  t("pouring spoils Decaf, and a Day 3 win skips Express", () => {
+    calm({ day: 3 }); Store.set("badges", {}); G.bs.pourTries = 1; G.state = "victory"; badgeScan(); const h = badgesGot();
+    return h.escape && !h.decaf && !h.express;
+  });
+  t("quest and fishing badges follow the log: the cup, the paper trail, the charter, the fellowship, catches", () => {
+    calm(); Store.set("badges", {});
+    G.cup.step = 4; G.qs.sarual.step = 4; G.qs.barnaby.step = 4; G.fish.log = { trout: 3, boot: 2, pike: 2, golden: 1, lost: 0 };
+    badgeScan(); const h = badgesGot();
+    return ["cup", "trail", "charter", "fellow", "catch", "golden", "boots", "creel"].every(k => h[k]);
+  });
+  t("the map and the secret code grant their own badges", () => {
+    calm(); Store.set("badges", {}); openMap(); const a = !!badgesGot().map; closeModal();
+    startParade(); return a && !!badgesGot().code;
+  });
+  t("the whole journal earns the Gold Edition, and every badge makes a Chief Warden", () => {
+    calm(); Store.set("badges", {}); const j = JSON.stringify(META.j);
+    JOURNAL.forEach(e => { META.j.seen[e.id] = 1; }); badgeScan();
+    const gold = goldEdition(); showJournal(); const head = /GOLD EDITION/.test($("modal").textContent); hideOverlay();
+    const h = badgesGot(); BADGE_DEFS.forEach(d => { h[d.id] = 1; }); Store.set("badges", h);
+    const chief = chiefWarden() && epilogue().some(([w, x]) => /Chief Warden/.test(x));
+    META.j = JSON.parse(j); return gold && head && chief;
+  });
+  t("the badge case lists thirty cards, hides secrets until earned, and the title and victory screens link to it", () => {
+    calm(); Store.set("badges", { golden: 1, first_sale: 1 }); showBadges(showTitle);
+    const cards = $("modal").querySelectorAll(".jcard"), txt = $("modal").textContent;
+    const a = cards.length === 30 && /FIRST SALE/.test(txt) && /GOLDEN HOOK/.test(txt) && !/DECAF DETOUR/.test(txt) && /2 of 30/.test(txt);
+    showTitle(); const b = !!$("bBadge") && /Badges: 2 of 30/.test($("modal").textContent);
+    G.state = "victory"; G.newBadges = ["NOT CAMPING"]; showVictory(); const c = !!$("bBadges") && /BADGES EARNED THIS RUN: NOT CAMPING/.test($("modal").textContent);
+    showJournal(); const d = !!$("jBadges"); hideOverlay();
+    return a && b && c && d;
+  });
+
   /* ---- store, controller, page structure ---- */
   t("store round trips in memory and returns defaults", () => { Store.set("zz", { a: 1 }); return Store.get("zz", null).a === 1 && Store.get("nope", 7) === 7; });
   t("controller: A pours, then D-pad down selects the next good", () => {
@@ -6805,7 +7782,7 @@ function runSelfTest() {
 
   /* ---- put everything back ---- */
   Store.mem = null;
-  META.j = JSON.parse(j0); META.toast = null; WIPE = null; PARADE = null; konamiAt = konami0;
+  META.j = JSON.parse(j0); META.toast = null; META.toastQ = []; UI.fishHold = false; WIPE = null; PARADE = null; konamiAt = konami0;
   RNG.locked = rngSave.locked;
   if (rngSave.locked) RNG.init(rngSave.seed); else RNG.init((Date.now() ^ 0x9E3779B9) >>> 0);
   META.preLock = null; CREDITS = null; AMB.birds = [];

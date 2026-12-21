@@ -27,7 +27,7 @@ Open `index.html` in any modern browser. The title screen introduces the cast; p
 
 ### Journal, perks and gear
 
-- **Journal (J or the Journal button):** a field notebook with seven tabs: People, Critters, Goods, Recipes, Events, Quests and Secrets (38 entries in all, including the Ridge Gate and the coffee questline). Entries fill in the first time you meet someone, trade a good, craft a recipe, shoo a critter, or live through a random event. Unmet entries show as silhouettes. It is saved in local storage, so it survives new runs and page reloads.
+- **Journal (J or the Journal button):** a field notebook with seven tabs: People, Critters, Goods, Recipes, Events, Quests and Secrets (53 entries in all, including the Ridge Gate, three questlines and four creek catches). Entries fill in the first time you meet someone, trade a good, craft a recipe, shoo a critter, or live through a random event. Unmet entries show as silhouettes. It is saved in local storage, so it survives new runs and page reloads.
 - **Perks:** each stat unlocks a perk at 3 and another at 5. Charm gives Silver Tongue (a natural 19 also wins) and Runway Regular (Ditche never looks stingy). Logistics gives Foreman's Eye (a slower bolt marker) and Spare Parts (every finished repair refunds a rivet). Grit gives Lantern Heart (less dusk drain) and Beaver Whisperer (Barnaby stops raiding). Earned perks show as badges on the character sheet.
 - **Gear slots:** the three crafted items (True-ish North Pointer, High-Altitude Roast, Shortcut Permit) sit in equipment slots on the sheet and show what they do once you build them.
 - **WAYFINDER FLARE** now plays a short battle style summon: letterbox bars, dithered light rays, and a sliding title card.
@@ -42,6 +42,29 @@ Once you have poured a coffee at the kettle, Ditche has a job for you. A small g
 4. **The Reserve:** from Day 2, hand over one coffee and one trout. His private tin makes every later pour easier (a wider perfect band and a +3 perfect bonus), adds 25 to your score, and changes his line in the epilogue.
 
 The questline is saved with the dawn autosave, restored by Retry Day, and listed in the journal's Quests tab.
+
+### Sarual's Paper Trail and Barnaby's Creek Charter
+
+The Perfect Cup has two companions that work the same way. Talk To Sarual or Barnaby when a gold "!" floats over their heads; a "?" means a job is ready to hand in. Each has four jobs, and the last one pays a lasting reward.
+
+- **The Paper Trail (Sarual):** A Level Desk (1 plank), The Coffee Break (1 Dark Roast), The Countersign (craft and show the Official Shortcut Permit), and from Day 2 The Final Audit (hold one of every good at once). The reward is the **Priority Stamp**: every Waypost repair costs one fewer Timber Plank.
+- **The Creek Charter (Barnaby):** The Filing Fee (2 planks), A Lawful Angler (land any fish), The Golden Clause (land the Golden Trout), and from Day 2 The Charter (1 Dark Roast and 1 Smoked Trout). The reward is a **fourth cast** every day and a Tree Law Shield waiting at each dusk.
+- **Trust and the Fellowship:** the side panel shows three trust rows, one pip for each job done. Finishing all three questlines in one run is **The Fellowship**, which adds a cast scene, an epilogue line and a score bonus. The Priority Stamp and the Charter add 25 to your score each, and the Fellowship adds 40.
+- Progress is saved with the dawn autosave, restored by Retry Day, shown on the map pins, and listed in the journal's Quests tab.
+
+### Fishing
+
+Press **Cast Line**, **G**, click the creek (with Talk To selected), or click the left stick on a controller. The Warden walks to the broken bridge and casts.
+
+1. **Wait** for the bobber to dip. Pulling early spooks the fish and spends the cast.
+2. **Hook it** with Space or a click inside a short window.
+3. **Reel:** hold Space or the mouse to push a gold window to the right, release to let it drift left. Keep it over the fish to fill the catch meter. Grit widens the window, and Logistics shortens the wait.
+
+The catch table is **Creek Trout** (+1 Smoked Trout), **Old Boot** (4 gold, Barnaby's salvage), **Moss Pike** (20 gold) and a shy **Golden Trout** (35 gold). Golden odds climb with every cast that misses it, and climb a lot while Barnaby wants one. You get three casts per market day (four with the Charter). The clock keeps running, the creek is closed at dusk, and a line in the water blocks haggling, pouring and repairs. Catches use their own seeded stream, so fishing never disturbs the market or the events.
+
+### Merit badges
+
+Thirty small honors, kept in local storage between runs: trades, natural 20s, perfect pours, steady hands, flares, shooing, crafts, stats, requests, the three questlines, fishing, the map, the secret code, and a run of escape badges (Not Camping, Express Detour, Decaf Detour, Flawless Gate, Second Wind, Detour Plus, Daily Driver, Small Fortune). A few are secret until you earn them. A toast announces each one. Open the case with **Merit Badges** on the title screen, the Badges button in the journal, or from the victory card, which also lists the badges you earned that run. Filling the whole journal earns the **Gold Edition** journal cover, and earning every badge earns the title of **Chief Warden** and one more epilogue line. Badges never change the numbers of a run.
 
 ### Map screen
 
@@ -78,6 +101,7 @@ The sky follows the day clock through seven keyframes (dawn, morning, noon, afte
 | C | CRT shader on or off |
 | J | Journal |
 | W | Map of Roaring Pines |
+| G | Cast a line at the creek (again to reel in before a bite) |
 | Backquote (`~`) | Debug console |
 
 Settings (sound, music, display mode, seed lock), your best rating, journal, wins, hall of fame and daily bests are remembered in local storage when the browser allows it.
@@ -115,12 +139,14 @@ Any standard gamepad works. The first button press connects it (a small toast co
 | LB / RB | Sell / buy the selected item |
 | LT or RT | WAYFINDER FLARE |
 | D-pad or left stick | Up and down pick an item, left and right talk to the cast (in menus they move focus, and A clicks) |
+| Left stick click | Cast a line, or reel in |
+| Right stick click | Map |
 | Start | Pause |
 | Back | Journal |
 
 ## Self test
 
-Open `index.html?selftest` (add `?selftest` to the address). The game runs about 100 checks on itself in the page and shows a PASS or FAIL list: canvas size, palette rules, sprite grids, pure black and white pixels in rendered frames, seeded RNG, starting prices and elasticity, repair costs, recipes and their exact lines, haggle math, mood shifts, perks, request and event caps over many simulated days, journal and hall of fame rules, Detour Plus, Daily Detour, the secret code, the screen wipe, the Ridge Gate boss rules, music data and state mapping, save and load, a fake gamepad, the sky at six times of day, the questline end to end, the map, the opening and the credits. It runs in memory, never touches your saved data, and puts the title screen back when it finishes. The result is also in the tab title and in `window.__selftest`.
+Open `index.html?selftest` (add `?selftest` to the address). The game runs about 120 checks on itself in the page and shows a PASS or FAIL list: canvas size, palette rules, sprite grids, pure black and white pixels in rendered frames, seeded RNG, starting prices and elasticity, repair costs, recipes and their exact lines, haggle math, mood shifts, perks, request and event caps over many simulated days, journal and hall of fame rules, Detour Plus, Daily Detour, the secret code, the screen wipe, the Ridge Gate boss rules, music data and state mapping, save and load, a fake gamepad, the sky at six times of day, the three questlines end to end, fishing from cast to catch, the map, the opening, the credits and every merit badge. It runs in memory, never touches your saved data, and puts the title screen back when it finishes. The result is also in the tab title and in `window.__selftest`.
 
 ## How it is built
 
@@ -132,10 +158,11 @@ This is deliberately one file with no toolchain. Notes for anyone reading the so
 - **Seeded randomness:** the game uses a mulberry32 generator. A run is fully determined by its seed, which is why Daily Detour and the seed lock work. Cosmetic effects use a separate generator so they never disturb the run.
 - **Economy:** four goods with mean reverting prices, per item elasticity, scheduled regional shocks, and sparklines of recent history.
 - **Sky and story:** `skyFor` blends keyframed five color ramps with the Bayer matrix, so the day cycle stays inside the palette. The opening and credits are drawn on the same pixel canvas from baked backdrops, and the quest rides on the normal dialogue cutscene queue.
+- **Side activities:** the questlines are plain data tables (a step has its lines, a gate, a ready test, what it takes and what it pays), fishing is a small state machine with its own seeded stream so it never disturbs the market, and badges are a table of tests over the run counters that is scanned twice a second.
 - **State machine:** title, intro, play, modal, cutscene, summary, loss and victory, with a small dialogue queue and a pause that suspends the clock.
 - **Display:** the 2D canvas is the source of truth. A single pass WebGL shader (NEAREST filtered texture) draws the CRT look on top, and the game falls back to plain 2D when WebGL is missing or lost.
 - **Audio:** every sound is synthesized with the Web Audio API at runtime. Music is data: each track is a tempo, a chord and bass per bar, an arpeggio, a lead melody and drum patterns, played by one lookahead scheduler with crossfades between tracks.
-- **Persistence:** a thin `localStorage` wrapper with an in memory mode, which the self test uses. The save slot is the morning snapshot plus run counters, validated field by field on load.
+- **Persistence:** a thin `localStorage` wrapper with an in memory mode, which the self test uses. The save slot is the morning snapshot plus run counters (questlines and the catch log included), validated field by field on load, and older saves without the newer fields still load.
 - **Writing rule:** the project uses no em dashes or en dashes in code, comments, strings or docs, and the self test checks the page source for them.
 
 ## Debug console
