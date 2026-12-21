@@ -1,0 +1,3522 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wrong Turn at Roaring Pines</title>
+<style>
+:root{
+  --ink:#181d2c; --parch:#f0e4cc; --gold:#ffd97d; --amber:#e89c3a; --brass:#b86b28;
+  --crema:#c9966b; --wax:#a63437; --moss:#4d7858; --slate:#3d4659; --slate2:#69758c;
+  --pine:#2f5a52; --win-top:#3257d8; --win-mid:#1c2fa4; --win-bot:#0e1a66;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--ink);color:var(--parch);
+  font-family:"Courier New",ui-monospace,Menlo,Consolas,monospace;font-size:13px;line-height:1.3;
+  -webkit-font-smoothing:none}
+body{overflow-x:hidden}
+button{font-family:inherit;font-size:inherit;color:inherit;cursor:pointer}
+#app{max-width:1380px;margin:0 auto;padding:8px;display:grid;gap:8px;
+  grid-template-columns:minmax(0,1fr) 372px;
+  grid-template-areas:"top top" "hud hud" "stage side" "bottom side";align-items:start}
+@media (max-width:1000px){
+  #app{grid-template-columns:minmax(0,1fr);grid-template-areas:"top" "hud" "stage" "bottom" "side"}
+}
+@media (min-width:1001px) and (min-height:540px){
+  html,body{height:100%;overflow:hidden}
+  #app{height:100vh;height:100dvh;grid-template-rows:auto auto auto minmax(0,1fr)}
+  #side{align-self:stretch;overflow-y:auto;min-height:0;padding-right:2px;scrollbar-width:thin;scrollbar-color:var(--slate2) var(--ink)}
+  #bottom{align-self:start;height:196px}
+  #bottom>.win{height:100%;overflow:hidden}
+  #dlg{min-height:0}
+}
+/* ---------- 1997 JRPG window ---------- */
+.win{background:linear-gradient(180deg,var(--win-top) 0%,var(--win-mid) 46%,var(--win-bot) 100%);
+  border:4px double var(--parch);border-radius:6px;padding:6px 9px;
+  box-shadow:0 4px 0 #0b0e1c,0 9px 18px rgba(24,29,44,.7);text-shadow:1px 1px 0 var(--ink);position:relative}
+.win .title{color:var(--gold);letter-spacing:2px;font-weight:bold;margin:0 0 4px;font-size:12px}
+.cmd{background:linear-gradient(180deg,#3d63e4,#1d33ad);border:2px solid var(--parch);border-radius:4px;
+  padding:5px 9px;text-shadow:1px 1px 0 var(--ink);box-shadow:0 2px 0 #0b0e1c;text-transform:none}
+.cmd:hover:not(:disabled){color:var(--gold);border-color:var(--gold)}
+.cmd:active:not(:disabled){transform:translateY(2px);box-shadow:none}
+.cmd:disabled{opacity:.42;cursor:not-allowed}
+.cmd.on{border-color:var(--gold);color:var(--gold);background:linear-gradient(180deg,#5a7cff,#2a44c8)}
+.cmd.on::before{content:"\25B6 ";color:var(--amber)}
+.cmd.sm{padding:3px 7px;font-size:12px}
+.mini{background:transparent;border:2px solid var(--parch);border-radius:4px;padding:2px 7px;font-size:11px}
+.mini:hover:not(:disabled){color:var(--gold);border-color:var(--gold)}
+.mini:disabled{opacity:.45;cursor:not-allowed}
+/* ---------- top bar and HUD ---------- */
+#top{grid-area:top;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:4px 9px}
+#top h1{margin:0;font-size:16px;letter-spacing:3px;color:var(--gold)}
+#toggles{display:flex;gap:6px;flex-wrap:wrap}
+#hud{grid-area:hud;display:flex;gap:10px 14px;align-items:center;flex-wrap:wrap;padding:5px 9px}
+.hf{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.hf .k{color:var(--gold);font-size:11px;letter-spacing:1px}
+.hf b{min-width:34px;text-align:right}
+.hf.wide{flex:1 1 150px;min-width:150px}
+.bar{position:relative;flex:1;height:12px;background:var(--ink);border:2px solid var(--parch);border-radius:3px;overflow:hidden}
+.bar i{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--amber)}
+.bar.fuel i{background:var(--amber)}
+.bar.limit i{background:var(--crema)}
+.bar.timebar i{background:var(--moss)}
+.bar .mark{position:absolute;top:0;bottom:0;width:2px;background:var(--parch);left:66.66%}
+.bar.low i{background:var(--wax)}
+.flare{font-weight:bold;letter-spacing:1px}
+.flare.ready{animation:pulse .8s steps(2) infinite;border-color:var(--gold);color:var(--gold)}
+@keyframes pulse{50%{background:linear-gradient(180deg,#e89c3a,#b86b28);color:var(--ink);text-shadow:none}}
+/* ---------- stage ---------- */
+#stage{grid-area:stage;min-width:0}
+#stagewrap{position:relative;margin:0 auto;border:4px double var(--parch);border-radius:4px;background:var(--ink);
+  box-shadow:0 4px 0 #0b0e1c,0 9px 18px rgba(24,29,44,.7);line-height:0;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+#stagewrap canvas{position:absolute;left:0;top:0;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges;image-rendering:pixelated}
+#stagewrap canvas.hidden{visibility:hidden}
+#stagebox{position:relative}
+/* ---------- bottom: dialogue and verbs ---------- */
+#bottom{grid-area:bottom;display:grid;gap:8px;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
+@media (max-width:700px){#bottom{grid-template-columns:minmax(0,1fr)}}
+#dlg{display:flex;gap:10px;min-height:118px}
+#portraitBox{flex:0 0 58px;height:84px;background:var(--ink);border:3px double var(--parch);border-radius:3px;display:flex;align-items:flex-end;justify-content:center;overflow:hidden}
+#portrait{width:48px;height:72px;image-rendering:pixelated}
+#dlgBody{flex:1;min-width:0;font-size:13px}
+#dlgLog p{margin:0 0 3px;opacity:.72}
+#dlgLog p:last-child{opacity:1}
+#dlgLog .who{color:var(--gold);margin-right:6px;letter-spacing:1px}
+#dlgLog .act{font-style:italic}
+#dlgHint{position:absolute;right:10px;bottom:4px;color:var(--gold);font-size:11px;display:none}
+#dlg.cut #dlgHint{display:block;animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:.2}}
+#verbs .vrow{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:5px}
+#targets{display:flex;flex-wrap:wrap;gap:3px 4px;margin-bottom:5px;min-height:20px}
+#targets .chip{background:var(--ink);border:2px solid var(--slate2);border-radius:10px;padding:0 7px;font-size:11px}
+#targets .chip:hover{border-color:var(--gold);color:var(--gold)}
+#targets .lbl{font-size:11px;color:var(--gold);align-self:center}
+/* ---------- side: market and sheet ---------- */
+#side{grid-area:side;display:grid;gap:8px;min-width:0}
+#news{min-height:44px;background:var(--ink);border:2px solid var(--slate2);border-radius:3px;padding:4px 6px;margin-bottom:6px;font-size:12px;color:var(--parch)}
+#news b{color:var(--gold)}
+.mrow{background:rgba(24,29,44,.45);border:2px solid transparent;border-radius:4px;padding:4px 5px;margin-bottom:5px;cursor:pointer}
+.mrow.sel{border-color:var(--gold);background:rgba(24,29,44,.7)}
+.mrow .r1{display:flex;align-items:center;gap:6px}
+.mrow .nm{flex:1;font-weight:bold}
+.mrow .have{color:var(--gold)}
+.mrow .tag{font-size:10px;color:var(--ink);background:var(--amber);border-radius:3px;padding:0 4px;text-shadow:none;display:none}
+.mrow .tag.bad{background:var(--wax);color:var(--parch)}
+.mrow .r2{display:flex;align-items:center;gap:6px;margin-top:3px}
+canvas.spark{width:104px;height:26px;image-rendering:pixelated;background:var(--ink);border:1px solid var(--slate2);flex:0 0 auto}
+.mrow .pr{display:flex;flex-direction:column;font-size:11px;flex:1;min-width:0;line-height:1.25}
+.mrow .pr .up{color:var(--gold)}
+.mrow .bt{display:flex;gap:4px}
+canvas.ic{width:24px;height:24px;image-rendering:pixelated;flex:0 0 auto}
+.stat{display:grid;grid-template-columns:78px 1fr auto;gap:6px;align-items:center;margin-bottom:5px;font-size:12px}
+.stat .pips{display:flex;gap:2px}
+.stat .pips span{width:9px;height:9px;background:var(--ink);border:1px solid var(--parch)}
+.stat .pips span.f{background:var(--amber)}
+.stat small{display:block;color:var(--crema);font-size:10px}
+#xpline{display:flex;justify-content:space-between;color:var(--gold);margin-bottom:6px}
+#satchel,#buffs{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:6px}
+.sat{background:var(--ink);border:2px solid var(--slate2);border-radius:4px;padding:3px;display:flex;align-items:center;gap:4px;font-size:11px}
+.sat:hover{border-color:var(--gold)}
+.sat.used{opacity:.5}
+.buff{background:var(--ink);border:2px solid var(--amber);border-radius:10px;padding:1px 8px;font-size:11px;color:var(--gold)}
+.hint{font-size:11px;color:var(--crema)}
+/* ---------- overlay screens ---------- */
+#overlay{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(24,29,44,.84);z-index:50;padding:12px;overflow:auto}
+#overlay.show{display:flex}
+#overlay.victory{background:rgba(24,29,44,.25);align-items:flex-end}
+.modal{max-width:560px;width:100%}
+.modal h2{margin:0 0 6px;color:var(--gold);letter-spacing:2px;font-size:18px}
+.modal p{margin:0 0 8px}
+.modal .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.modal ul{margin:0 0 8px 16px;padding:0}
+.modal li{margin-bottom:3px}
+.slotrow{display:flex;gap:10px;align-items:center;margin:6px 0 10px}
+.slot{flex:1;min-height:42px;background:var(--ink);border:2px dashed var(--slate2);border-radius:4px;padding:5px;display:flex;align-items:center;gap:6px}
+.slot.full{border-style:solid;border-color:var(--gold)}
+.banner{color:var(--gold);font-size:19px;line-height:1.3;margin:6px 0}
+/* ---------- debug console ---------- */
+#dbg{position:absolute;inset:6px;display:none;flex-direction:column;gap:4px;background:rgba(14,26,102,.9);border:3px double var(--parch);border-radius:4px;padding:6px 8px;z-index:20;line-height:1.25;font-size:11px;text-shadow:none}
+#dbg.show{display:flex}
+#dbgStats{color:var(--gold);display:flex;flex-wrap:wrap;gap:4px 14px}
+#dbgStates{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:1px 10px;color:var(--parch);max-height:22%;overflow:hidden}
+#dbgLog{flex:1;overflow-y:auto;background:var(--ink);border:2px solid var(--slate2);padding:4px 6px;white-space:pre-wrap;word-break:break-word}
+#dbgLog .w{color:var(--gold)}
+#dbgIn{display:flex;gap:6px;align-items:center}
+#dbgIn input{flex:1;background:var(--ink);color:var(--parch);border:2px solid var(--slate2);padding:3px 5px;font-family:inherit;font-size:12px;outline:none}
+#dbgIn input:focus{border-color:var(--gold)}
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="top" class="win">
+    <h1>WRONG TURN AT ROARING PINES</h1>
+    <div id="toggles">
+      <button class="mini" id="btnSfx" type="button">SFX: ON</button>
+      <button class="mini" id="btnMusic" type="button">MUSIC: ON</button>
+      <button class="mini" id="btnCrt" type="button">CRT: SHADER</button>
+      <button class="mini" id="btnHelp" type="button">HELP</button>
+    </div>
+  </header>
+
+  <section id="hud" class="win" aria-label="Status">
+    <div class="hf"><span class="k">DAY</span><b id="hDay">1/3</b></div>
+    <div class="hf wide"><span class="k" id="hPhase">MARKET</span><div class="bar timebar"><i id="hTimeFill"></i><u class="mark"></u></div><b id="hTime">1:15</b></div>
+    <div class="hf"><span class="k">GOLD</span><b id="hGold">65</b></div>
+    <div class="hf wide"><span class="k">LANTERN</span><div class="bar fuel" id="hFuelBar"><i id="hFuel"></i></div><b id="hFuelN">100%</b></div>
+    <div class="hf wide"><span class="k">LIMIT</span><div class="bar limit"><i id="hLimit"></i></div><b id="hLimitN">0%</b></div>
+    <button id="btnFlare" class="cmd flare" type="button" disabled>WAYFINDER FLARE</button>
+  </section>
+
+  <section id="stage">
+    <div id="stagebox">
+      <div id="stagewrap">
+        <canvas id="screen" width="640" height="360"></canvas>
+        <canvas id="screenGL" width="640" height="360" class="hidden"></canvas>
+        <div id="dbg">
+          <div id="dbgStats"></div>
+          <div id="dbgStates"></div>
+          <div id="dbgLog"></div>
+          <div id="dbgIn"><span>&gt;</span><input id="dbgInput" type="text" autocomplete="off" spellcheck="false" placeholder="help, status, coffee, states, seed, flare, dedication, crt"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="bottom">
+    <div id="dlg" class="win">
+      <div id="portraitBox"><canvas id="portrait" width="16" height="24"></canvas></div>
+      <div id="dlgBody"><div id="dlgLog"></div></div>
+      <div id="dlgHint">CLICK OR PRESS SPACE</div>
+    </div>
+    <div id="verbs" class="win">
+      <div class="title">COMMANDS</div>
+      <div class="vrow">
+        <button class="cmd verb" data-v="talk" type="button">Talk To</button>
+        <button class="cmd verb" data-v="haggle" type="button">Haggle</button>
+        <button class="cmd verb" data-v="inspect" type="button">Inspect</button>
+        <button class="cmd verb" data-v="combine" type="button">Combine</button>
+      </div>
+      <div id="targets"></div>
+      <div class="vrow">
+        <button id="btnPour" class="cmd sm" type="button">Pour Coffee</button>
+        <button id="btnRefuel" class="cmd sm" type="button">Refuel Lantern</button>
+        <button id="btnRepair" class="cmd sm" type="button">Repair Waypost</button>
+      </div>
+      <div class="hint" id="verbHint"></div>
+    </div>
+  </section>
+
+  <aside id="side">
+    <div id="market" class="win">
+      <div class="title">CROSSROADS MARKET</div>
+      <div id="news"></div>
+      <div id="rows"></div>
+      <div class="hint" id="mktHint"></div>
+    </div>
+    <div id="sheet" class="win">
+      <div class="title">WARDEN</div>
+      <div id="stats"></div>
+      <div id="xpline"><span id="xpTxt">XP 0</span><span id="xpNote">40 XP per level</span></div>
+      <div class="title">SATCHEL</div>
+      <div id="satchel"></div>
+      <div class="title">BUFFS</div>
+      <div id="buffs"></div>
+    </div>
+  </aside>
+</div>
+
+<div id="overlay"><div class="modal win" id="modal"></div></div>
+
+<!--
+  Display pass (WebGL CRT) and pixel VFX helpers are adapted from MIT licensed projects:
+    webgl-crt-shader   Copyright (c) 2025 Matt Sephton @gingerbeardman
+    pixel-vfx-codex    Copyright (c) 2026 Pixel VFX Codex contributors
+    pixel-plays        Copyright (c) 2026 Amir Mushich (Bayer, hash and noise ideas, via pixel-vfx-codex)
+    00GameDevs         Copyright (c) 2026 00GameDevs @00vchannel (effect designs, via pixel-vfx-codex)
+  MIT License. Permission is hereby granted, free of charge, to any person obtaining a copy of this
+  software and associated documentation files (the "Software"), to deal in the Software without
+  restriction, including without limitation the rights to use, copy, modify, merge, publish,
+  distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the
+  Software is furnished to do so, subject to the following conditions: The above copyright notice
+  and this permission notice shall be included in all copies or substantial portions of the Software.
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT
+  NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+  NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
+  DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+-->
+<script>
+"use strict";
+
+/* =====================================================================
+   CONFIG: customize the ending here. The dedication shows on the victory
+   screen and prints from the dedication command in the ~ console.
+   ===================================================================== */
+const CHRISTMAS_BANNER = "Merry Christmas! Thank You for Always and Ever.";
+const DEDICATION = "For everyone who ever shared a map, a mug, or a very long detour.";
+const DEDICATION_FROM = "With warm cups from Warden, Ditche, Sarual, and Barnaby.";
+
+/* =====================================================================
+   VERBATIM PALETTE AND SPRITE MATRICES
+   ===================================================================== */
+const SPRITE_PALETTE = {
+  ".": null,
+  "O": "#181d2c",
+  "P": "#1f3b3c",
+  "T": "#2f5a52",
+  "M": "#4d7858",
+  "D": "#5a3b2e",
+  "W": "#85573d",
+  "B": "#b86b28",
+  "A": "#e89c3a",
+  "L": "#ffd97d",
+  "C": "#c9966b",
+  "S": "#3d4659",
+  "G": "#69758c",
+  "R": "#a63437",
+  "K": "#f0e4cc",
+  "E": "#d9a78b"
+};
+
+const SPRITES_16X24 = {
+  warden: [
+    ".....OOOOOO.....",
+    "....ODDDDDWO....",
+    "...ODWWWWWLLO...",
+    "...OOOOOOOOOO...",
+    "...OEEEEEEEELO..",
+    "...OEOGEOEOGLO..",
+    "...OEEEEEEEELO..",
+    "...OEEDDDDEEO...",
+    "....OOOOOOOO....",
+    "...OTTTTTTTLO...",
+    "..OTTTBTTTTTLO..",
+    ".OTTTTBTTTOO.O..",
+    ".OTOTTBTTTOCKLO.",
+    ".OEOTTBTTTOCCOO.",
+    "..OOTTBTTTOBBO..",
+    "...OTTTTTTTOO...",
+    "...OSSSSSSSSO...",
+    "...OSSSOOSSSO...",
+    "...OSSSOOSSSO...",
+    "...OSSSOOSSSO...",
+    "...OSSSOOSSSO...",
+    "...ODDDODDDLO...",
+    "..ODDDDOODDDDO..",
+    "..OOOOOOOOOOOO.."
+  ],
+  ditche: [
+    "....OOOOOOOO....",
+    "...ODDDDDDDDO...",
+    "..OOOBBOOBBOOO..",
+    "..OOBALOOALBOO..",
+    "..OOOBBOOBBOOO..",
+    "...OEEEEEEEELO..",
+    "...OEOGEOEOGLO..",
+    "...OEEWWWWEEO...",
+    "...OEWWWWWWEO...",
+    "..OOWWWWWWWWOO..",
+    ".OWWBBBBBBBBWLO.",
+    ".OWWBBAAAAABWLO.",
+    ".OWWBBBBBBBBWLO.",
+    ".OEOBBBBBBBBOEO.",
+    "..OOBBBBBBBBOO..",
+    "...OBBBOBBBBO...",
+    "...OSSSOOSSSO...",
+    "...OSSSOOSSSO...",
+    "...OSSSOOSSSO...",
+    "...OAAAOAAAAO...",
+    "...OSSSOOSSSO...",
+    "...ODDDODDDLO...",
+    "..ODDDDOODDDDO..",
+    "..OOOOOOOOOOOO.."
+  ],
+  sarual: [
+    "....OOOOOOOO....",
+    "...OSSSSSSSSO...",
+    "..OSSSSSSSSSSO..",
+    ".OOMMMMMMMMMMOO.",
+    ".OOOOOOOOOOOOOO.",
+    "...OEEEEEEEELO..",
+    "...OEOGEOEOGLO..",
+    "...OEEEEEEEELO..",
+    "...OEEERRREEO...",
+    "..OOSSSSSSSSOO..",
+    ".OSSSKKRRKKSSLO.",
+    ".OSSSKKKKKKSSLO.",
+    ".OSSSSBBBBSSSLO.",
+    ".OEOSSSSSSSSOEO.",
+    "..OOSSSSRRSSOO..",
+    "...OSSSSSSSSO...",
+    "...OSSSSSSSSO...",
+    "...OSSSOOSSSO...",
+    "...OSSSOOSSSO...",
+    "...OSSSOOSSSO...",
+    "...OSSSOOSSSO...",
+    "...ODDDODDDLO...",
+    "..ODDDDOODDDDO..",
+    "..OOOOOOOOOOOO.."
+  ],
+  barnaby: [
+    "..OOO......OOO..",
+    ".OWWOOOOOOOOLLO.",
+    ".OWWWWWWWWWWWLO.",
+    ".OWWOEOWWOEOWLO.",
+    ".OWWWWWWWWWWWLO.",
+    ".OWWWOOCCOOOWLO.",
+    "..OWWWKWWKWWWO..",
+    "...OOOOOOOOOO...",
+    "..OORRRRRRRROO..",
+    ".ORRBBBBBBBBRRO.",
+    ".ORRBBAAAAABRRO.",
+    ".ORRBBBBBBBBRRO.",
+    ".OWORRRRRRRROWO.",
+    "..OORRRRRRRROO..",
+    "OOOWWWWWWWWWWOO.",
+    "ODWWBBBBBBBBWWO.",
+    "ODWWOOOOOOOOWWO.",
+    "ODWWOWWOOOWOWWO.",
+    ".OO.OWWOOOWOWO..",
+    "....OWWOOOWOWO..",
+    "....ODDOOODDO...",
+    "...ODDDDOODDDO..",
+    "...OOOOOOOOOOO..",
+    "................"
+  ]
+};
+
+const SPRITES_12X12 = {
+  squirrel: [
+    ".OO...OOOO..",
+    "OWWO.OWCCWO.",
+    "OWWOOWWWCCLO",
+    ".OWOWOOWWWLO",
+    "..OOWWWWWWLO",
+    "..OWWWCCWWLO",
+    ".OWWWWWWWLO.",
+    ".OWWWCCWWLO.",
+    "..OWWWWWWLO.",
+    "..ODWOOODWO.",
+    ".ODDDOODDDLO",
+    ".OOOOOOOOOO."
+  ],
+  ghost: [
+    "...OOOOOO...",
+    "..OKKKKKLO..",
+    ".OKKKKKKKLO.",
+    ".OKOSKKOSLO.",
+    ".OKOSKKOSLO.",
+    ".OKKKKKKKLO.",
+    ".OKKKSSKKLO.",
+    ".OGKKKKKKLO.",
+    ".OGGKKKKGLO.",
+    ".OGGKKKKGLO.",
+    ".OG.OGG.OGO.",
+    ".O...OO..O.."
+  ],
+  coffeeKettle: [
+    ".....OO.....",
+    "...OOBBOO...",
+    "..OAAAAAAO..",
+    ".OBBBBBBBBO.",
+    "OOBBCCCCBBBO",
+    "OBOSSSSSSBLO",
+    "OBOSSSSSSBLO",
+    ".OOSBBBBSSLO",
+    "..OSSSSSSLO.",
+    "..OSSSSSSLO.",
+    ".OODDDDDDDO.",
+    ".OOOOOOOOOO."
+  ],
+  wayfinderLantern: [
+    "....OOOO....",
+    "....OLLO....",
+    "..OOBBBBOO..",
+    ".OBAAAAAAOO.",
+    ".OBOLLLLOBO.",
+    ".OBOLKKLOBO.",
+    ".OBOLKKLOBO.",
+    ".OBOLLLLOBO.",
+    ".OBAAAAAAOO.",
+    "..OOBBBBOO..",
+    "...ODDDDO...",
+    "..OOOOOOOO.."
+  ],
+  waypostSignpost: [
+    "....OOOO....",
+    ".OOODWWWOO..",
+    "ODWWKKKKWLO.",
+    "ODWWKWWKWLLO",
+    ".OOODWWWOO..",
+    "....ODWO....",
+    "....ODBLO...",
+    "....ODWO....",
+    "....ODWO....",
+    "..MMOBBMOM..",
+    ".MMMODDDMMM.",
+    ".OOOOOOOOOO."
+  ]
+};
+/* The prop pair is also exposed under its earlier name for compatibility. */
+const SPRITES_12X12_PROPS = {
+  wayfinderLantern: SPRITES_12X12.wayfinderLantern,
+  waypostSignpost: SPRITES_12X12.waypostSignpost
+};
+
+/* =====================================================================
+   UTILITIES, SEEDED RNG, BAYER, HASH
+   ===================================================================== */
+const PAL = SPRITE_PALETTE;
+const WORLD_W = 320, WORLD_H = 180;
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+const lerp = (a, b, t) => a + (b - a) * t;
+const rnd = Math.round;
+const $ = id => document.getElementById(id);
+function mkCanvas(w, h) {
+  const c = document.createElement("canvas");
+  c.width = w; c.height = h;
+  const g = c.getContext("2d");
+  g.imageSmoothingEnabled = false;
+  return [c, g];
+}
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+/* Game RNG: drives economy, dice, shocks and raiders so a locked seed replays the same run. */
+const RNG = {
+  seed: 1, f: null, locked: false,
+  init(s) { this.seed = s >>> 0; this.f = mulberry32(this.seed); },
+  r() { return this.f(); },
+  range(a, b) { return a + (b - a) * this.f(); },
+  int(a, b) { return a + Math.floor(this.f() * (b - a + 1)); },
+  pick(arr) { return arr[Math.floor(this.f() * arr.length)]; },
+  chance(p) { return this.f() < p; },
+  gauss() {
+    let u = 0, v = 0;
+    while (u === 0) u = this.f();
+    while (v === 0) v = this.f();
+    return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+  }
+};
+RNG.init((Date.now() ^ 0x9E3779B9) >>> 0);
+/* Cosmetic RNG: particles and blinks never disturb the seeded stream. */
+const crand = mulberry32((Date.now() * 7919) >>> 0);
+
+/* 4x4 ordered Bayer matrix, normalised to (0,1). Used for every dither and every particle fade. */
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + 0.5) / 16);
+const bayerAt = (ix, iy) => BAYER[(iy & 3) * 4 + (ix & 3)];
+function hash2(x, y) { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); }
+function vnoise(x, y) {
+  const ix = Math.floor(x), iy = Math.floor(y);
+  let fx = x - ix, fy = y - iy;
+  fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
+  const a = hash2(ix, iy), b = hash2(ix + 1, iy), c = hash2(ix, iy + 1), d = hash2(ix + 1, iy + 1);
+  return lerp(lerp(a, b, fx), lerp(c, d, fx), fy);
+}
+
+/* =====================================================================
+   PIXEL FONT (3x5), cached into tiny canvases. Palette colors only.
+   ===================================================================== */
+const FONT = {
+  " ": "000000000000000", "A": "010101111101101", "B": "110101110101110", "C": "011100100100011",
+  "D": "110101101101110", "E": "111100110100111", "F": "111100110100100", "G": "011100101101011",
+  "H": "101101111101101", "I": "111010010010111", "J": "001001001101010", "K": "101101110101101",
+  "L": "100100100100111", "M": "101111111101101", "N": "110101101101101", "O": "010101101101010",
+  "P": "110101110100100", "Q": "010101101110011", "R": "110101110101101", "S": "011100010001110",
+  "T": "111010010010010", "U": "101101101101111", "V": "101101101101010", "W": "101101111111101",
+  "X": "101101010101101", "Y": "101101010010010", "Z": "111001010100111",
+  "0": "111101101101111", "1": "010110010010111", "2": "110001010100111", "3": "110001010001110",
+  "4": "101101111001001", "5": "111100110001110", "6": "011100111101111", "7": "111001010010010",
+  "8": "111101111101111", "9": "111101111001110",
+  ".": "000000000000010", ",": "000000000010100", ":": "000010000010000", ";": "000010000010100",
+  "!": "010010010000010", "?": "110001010000010", "+": "000010111010000", "-": "000000111000000",
+  "=": "000111000111000", "/": "001001010100100", "%": "101001010100101", ">": "100010001010100",
+  "<": "001010100010001", "(": "010100100100010", ")": "010001001001010", "'": "010010000000000",
+  "\"": "101101000000000", "#": "101111101111101", "*": "000101010101000", "_": "000000000000111",
+  "{": "010111010010010", "}": "010010010111010"
+};
+const textCache = new Map();
+function textCanvas(str, col, shadow) {
+  const key = col + (shadow ? "1" : "0") + str;
+  let c = textCache.get(key);
+  if (c) return c;
+  if (textCache.size > 400) textCache.clear();
+  const [cv, g] = mkCanvas(Math.max(1, str.length * 4 + 1), 7);
+  const put = (ox, oy, color) => {
+    g.fillStyle = color;
+    for (let i = 0; i < str.length; i++) {
+      const gl = FONT[str[i].toUpperCase()] || FONT["?"];
+      for (let k = 0; k < 15; k++) if (gl[k] === "1") g.fillRect(i * 4 + (k % 3) + ox, Math.floor(k / 3) + oy, 1, 1);
+    }
+  };
+  if (shadow) put(1, 1, PAL.O);
+  put(0, 0, PAL[col]);
+  textCache.set(key, cv);
+  return cv;
+}
+function textW(str) { return str.length * 4 - 1; }
+
+/* =====================================================================
+   PROCEDURAL AUDIO (Web Audio API, zero files)
+   ===================================================================== */
+const Snd = (() => {
+  let ctx = null, master = null, sfxBus = null, musBus = null, noiseBuf = null;
+  const st = { sfx: true, music: true, duck: 1 };
+  let hiss = null, musicTimer = null, nextT = 0, step = 0;
+  const mf = m => 440 * Math.pow(2, (m - 69) / 12);
+  function init() {
+    if (ctx) { if (ctx.state === "suspended") ctx.resume(); return; }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    ctx = new AC();
+    master = ctx.createGain(); master.gain.value = 0.9; master.connect(ctx.destination);
+    sfxBus = ctx.createGain(); sfxBus.gain.value = st.sfx ? 0.9 : 0; sfxBus.connect(master);
+    musBus = ctx.createGain(); musBus.gain.value = st.music ? 0.5 * st.duck : 0; musBus.connect(master);
+    noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+    const d = noiseBuf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    nextT = ctx.currentTime + 0.15;
+    musicTimer = setInterval(musicTick, 90);
+  }
+  function tone(o) {
+    if (!ctx) return;
+    if (o.bus === musBus ? !st.music : !st.sfx) return;
+    const t0 = ctx.currentTime + (o.delay || 0);
+    const osc = ctx.createOscillator(), g = ctx.createGain();
+    osc.type = o.type || "square";
+    osc.frequency.setValueAtTime(o.f, t0);
+    if (o.f2) osc.frequency.exponentialRampToValueAtTime(o.f2, t0 + o.dur);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(o.vol || 0.12, t0 + (o.attack || 0.004));
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + o.dur);
+    osc.connect(g); g.connect(o.bus || sfxBus);
+    osc.start(t0); osc.stop(t0 + o.dur + 0.05);
+  }
+  function noise(o) {
+    if (!ctx || !st.sfx) return null;
+    const t0 = ctx.currentTime + (o.delay || 0);
+    const src = ctx.createBufferSource(); src.buffer = noiseBuf; src.loop = !!o.loop;
+    const flt = ctx.createBiquadFilter(); flt.type = o.ftype || "bandpass";
+    flt.frequency.value = o.freq || 1000; flt.Q.value = o.q || 1;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(o.vol || 0.1, t0);
+    if (!o.loop) g.gain.exponentialRampToValueAtTime(0.0001, t0 + o.dur);
+    src.connect(flt); flt.connect(g); g.connect(sfxBus);
+    src.start(t0, Math.random() * 0.5);
+    if (!o.loop) src.stop(t0 + o.dur + 0.05);
+    return { src, g, flt };
+  }
+  /* sound effects */
+  const fx = {
+    blip() { tone({ f: 880, f2: 1040, dur: 0.05, vol: 0.07 }); },
+    select() { tone({ f: 660, dur: 0.05, vol: 0.07 }); tone({ f: 990, dur: 0.07, vol: 0.07, delay: 0.05 }); },
+    back() { tone({ f: 520, f2: 330, dur: 0.09, vol: 0.07 }); },
+    error() { tone({ f: 180, f2: 120, dur: 0.16, vol: 0.1, type: "sawtooth" }); },
+    coin() {
+      tone({ f: 1568, dur: 0.09, vol: 0.09, type: "sine" });
+      tone({ f: 2093, dur: 0.16, vol: 0.09, type: "sine", delay: 0.05 });
+      noise({ freq: 7000, ftype: "highpass", dur: 0.05, vol: 0.04 });
+    },
+    knock() {
+      tone({ f: 170, f2: 90, dur: 0.1, vol: 0.2, type: "sine" });
+      noise({ freq: 700, q: 2, dur: 0.05, vol: 0.12 });
+      tone({ f: 190, f2: 100, dur: 0.1, vol: 0.16, type: "sine", delay: 0.11 });
+      noise({ freq: 760, q: 2, dur: 0.05, vol: 0.1, delay: 0.11 });
+    },
+    tick() {
+      noise({ freq: 2400 + Math.random() * 2400, q: 3, dur: 0.025, vol: 0.12 });
+      tone({ f: 900 + Math.random() * 700, dur: 0.02, vol: 0.05, type: "square" });
+    },
+    clatter(n) { for (let i = 0; i < (n || 4); i++) setTimeout(fx.tick, i * 36 + Math.random() * 20); },
+    hammer() {
+      [1180, 1790, 2650, 3410].forEach((f, i) => tone({ f, dur: 0.5 - i * 0.07, vol: 0.09 - i * 0.015, type: "sine" }));
+      noise({ freq: 3200, q: 1.5, dur: 0.04, vol: 0.15 });
+    },
+    hissStart() {
+      if (!ctx || hiss) return;
+      hiss = noise({ freq: 5200, q: 0.8, ftype: "highpass", loop: true, vol: 0.05 });
+    },
+    hissStop() {
+      if (!hiss) return;
+      try { hiss.g.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.04); hiss.src.stop(ctx.currentTime + 0.2); } catch (e) { /* already stopped */ }
+      hiss = null;
+    },
+    splash() { noise({ freq: 6000, ftype: "highpass", dur: 0.35, vol: 0.14 }); tone({ f: 300, f2: 90, dur: 0.2, vol: 0.06, type: "sine" }); },
+    flare() {
+      [523, 659, 784, 1047, 1319, 1568].forEach((f, i) => {
+        tone({ f, dur: 1.4, vol: 0.09, type: "triangle", delay: i * 0.09, attack: 0.01 });
+        tone({ f: f * 2, dur: 0.9, vol: 0.03, type: "sine", delay: i * 0.09 + 0.02 });
+      });
+    },
+    level() { [523, 659, 784, 1047].forEach((f, i) => tone({ f, dur: 0.14, vol: 0.09, delay: i * 0.07 })); },
+    good() { tone({ f: 784, dur: 0.1, vol: 0.09 }); tone({ f: 1175, dur: 0.18, vol: 0.09, delay: 0.09 }); },
+    bad() { tone({ f: 220, f2: 140, dur: 0.22, vol: 0.1, type: "sawtooth" }); },
+    shoo() { tone({ f: 600, f2: 1500, dur: 0.12, vol: 0.08, type: "square" }); noise({ freq: 3000, dur: 0.08, vol: 0.06 }); },
+    steal() { tone({ f: 500, f2: 200, dur: 0.25, vol: 0.09, type: "sawtooth" }); },
+    stamp() { tone({ f: 120, f2: 60, dur: 0.12, vol: 0.2, type: "sine" }); noise({ freq: 500, q: 1, dur: 0.07, vol: 0.14 }); },
+    lose() { [392, 330, 262, 196].forEach((f, i) => tone({ f, dur: 0.4, vol: 0.1, type: "triangle", delay: i * 0.28 })); },
+    /* "We Wish You a Merry Christmas" in G, a public domain carol */
+    carol() {
+      const seq = [[62, 1], [67, 1], [67, 0.5], [69, 0.5], [67, 0.5], [66, 0.5], [64, 1], [64, 1], [64, 1],
+        [69, 1], [69, 0.5], [71, 0.5], [69, 0.5], [67, 0.5], [66, 1], [62, 1], [62, 1],
+        [71, 1], [71, 0.5], [72, 0.5], [71, 0.5], [69, 0.5], [67, 1], [64, 1], [62, 0.5], [62, 0.5],
+        [64, 1], [69, 1], [66, 1], [67, 3]];
+      let t = 0;
+      seq.forEach(([m, b]) => {
+        tone({ f: mf(m), dur: b * 0.34, vol: 0.09, type: "triangle", delay: t, attack: 0.01 });
+        tone({ f: mf(m - 12), dur: b * 0.34, vol: 0.04, type: "square", delay: t });
+        t += b * 0.36;
+      });
+    }
+  };
+  /* gentle chiptune loop: Am F C G, arpeggio + bass + soft lead, scheduled with lookahead */
+  const CHORDS = [[57, 60, 64], [53, 57, 60], [60, 64, 67], [55, 59, 62]];
+  const BASS = [45, 41, 48, 43];
+  const LEAD = [[[0, 76], [2, 72], [4, 74], [6, 72]], [[0, 69], [2, 72], [4, 76], [6, 74]],
+    [[0, 72], [2, 76], [4, 79], [6, 76]], [[0, 74], [2, 71], [4, 67], [6, 71]]];
+  function musicTick() {
+    if (!ctx || !st.music) { if (ctx) nextT = Math.max(nextT, ctx.currentTime); return; }
+    const sd = 60 / 84 / 2;
+    while (nextT < ctx.currentTime + 0.35) {
+      const bar = Math.floor(step / 8) % 4, s = step % 8;
+      const ch = CHORDS[bar];
+      const arp = ch[[0, 1, 2, 1, 0, 1, 2, 1][s]] + 12;
+      tone({ f: mf(arp), dur: sd * 0.9, vol: 0.026, type: "square", bus: musBus, delay: nextT - ctx.currentTime });
+      if (s === 0 || s === 4) tone({ f: mf(BASS[bar] + (s === 4 ? 7 : 0)), dur: sd * 3.5, vol: 0.07, type: "triangle", bus: musBus, delay: nextT - ctx.currentTime });
+      LEAD[bar].forEach(([ls, m]) => { if (ls === s) tone({ f: mf(m), dur: sd * 1.8, vol: 0.04, type: "triangle", bus: musBus, delay: nextT - ctx.currentTime, attack: 0.02 }); });
+      nextT += sd; step++;
+    }
+  }
+  return {
+    st, fx, init,
+    setSfx(on) { st.sfx = on; if (sfxBus) sfxBus.gain.value = on ? 0.9 : 0; if (!on) fx.hissStop(); },
+    setMusic(on) { st.music = on; if (musBus) musBus.gain.value = on ? 0.5 * st.duck : 0; },
+    duck(v) { st.duck = v; if (musBus && st.music) musBus.gain.value = 0.5 * v; }
+  };
+})();
+
+/* =====================================================================
+   SPRITE BAKING: each matrix is baked once (plus a mirrored copy) into an offscreen canvas
+   ===================================================================== */
+function bakeGrid(rows, mirror) {
+  const h = rows.length, w = rows[0].length;
+  const [c, g] = mkCanvas(w, h);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const ch = rows[y][mirror ? w - 1 - x : x] || ".";
+      const col = PAL[ch];
+      if (col) { g.fillStyle = col; g.fillRect(x, y, 1, 1); }
+    }
+  }
+  return c;
+}
+const SPR = {};
+for (const k in SPRITES_16X24) SPR[k] = { n: bakeGrid(SPRITES_16X24[k], false), m: bakeGrid(SPRITES_16X24[k], true), w: 16, h: 24 };
+for (const k in SPRITES_12X12) SPR[k] = { n: bakeGrid(SPRITES_12X12[k], false), m: bakeGrid(SPRITES_12X12[k], true), w: 12, h: 12 };
+/* Derived bake: the signpost before Stage 1 points back into the pines (arrow rows mirrored). */
+SPR.waypostBroken = {
+  n: bakeGrid(SPRITES_12X12.waypostSignpost.map((r, i) => (i <= 4 ? r.split("").reverse().join("") : r)), false),
+  w: 12, h: 12
+};
+/* Eye overlay data for periodic blinks. Columns are for the unflipped sprite. */
+const EYES = {
+  warden: { row: 5, cols: [5, 6, 10, 11], human: true },
+  ditche: { row: 6, cols: [5, 6, 10, 11], human: true },
+  sarual: { row: 6, cols: [5, 6, 10, 11], human: true },
+  barnaby: { row: 3, cols: [5, 10], human: false }
+};
+
+/* Draw a 16x24 character: 2-frame breathing shifts rows 0 to 14 down 1px while the feet stay planted. */
+function drawChar(g, name, x, y, o) {
+  o = o || {};
+  const s = SPR[name], img = o.flip ? s.m : s.n;
+  x = rnd(x); y = rnd(y);
+  const sh = o.beat ? 1 : 0;
+  g.drawImage(img, 0, 0, 16, 15, x, y + sh, 16, 15);
+  g.drawImage(img, 0, 15, 16, 9, x, y + 15, 16, 9);
+  const e = EYES[name];
+  if (o.blink && e) {
+    for (const c0 of e.cols) {
+      const c = o.flip ? 15 - c0 : c0;
+      if (e.human) {
+        g.fillStyle = PAL.E; g.fillRect(x + c, y + e.row + sh, 1, 1);
+        g.fillStyle = PAL.O; g.fillRect(x + c, y + e.row + 1 + sh, 1, 1);
+      } else {
+        g.fillStyle = PAL.O; g.fillRect(x + c, y + e.row + sh, 1, 1);
+      }
+    }
+  }
+}
+/* Draw a 12x12 prop or critter. */
+function drawSmall(g, name, x, y, flip, variant) {
+  const s = SPR[name];
+  g.drawImage(variant ? variant : (flip && s.m ? s.m : s.n), rnd(x), rnd(y));
+}
+/* Grounded contact shadow: Bayer dithered rows of #181d2c under the feet. */
+function contactShadow(g, cx, y, hw) {
+  g.fillStyle = PAL.O;
+  const dens = [0.85, 0.6, 0.32];
+  for (let r = 0; r < 3; r++) {
+    const w = hw - r * 2;
+    for (let x = -w; x <= w; x++) if (bayerAt(cx + x, y + r) < dens[r]) g.fillRect(cx + x, y + r, 1, 1);
+  }
+}
+
+/* =====================================================================
+   8x8 ITEM ICONS (palette only)
+   ===================================================================== */
+const ICON_GRIDS = {
+  planks: [".WWWWWW.", "ODDDDDDO", "OWWWWWWO", ".OOOOOO.", ".WWWWWW.", "ODDDDDDO", ".OOOOOO.", "........"],
+  rivets: ["........", "..OOOO..", ".OLLAAO.", ".OAABBO.", "..OBBO..", "..OBBO..", "..OBBO..", "...OO..."],
+  trout: ["........", "..OOOO.O", ".OWWWWOO", "OWOWCWWO", ".OWWCWOO", "..OOOO.O", "........", "........"],
+  coffee: ["..K..K..", "...K..K.", ".OOOOOO.", ".OCCCCOO", ".ODDDDOO", ".ODDDDO.", "..OOOO..", "........"],
+  compass: ["..OOOO..", ".OKKKKO.", "OKKKRKKO", "OKKRRKKO", "OKGKKKKO", ".OKGKKO.", "..OOOO..", "........"],
+  acorn: ["..OOOO..", ".ODDDDO.", ".OBDDBO.", "..OWWO..", ".OWWWWO.", ".OWWWWO.", "..OWWO..", "...OO..."],
+  mug: ["........", ".OOOOOO.", ".OGGGGOO", ".OSSSSOO", ".OSSSSOO", ".OSSSSO.", "..OOOO..", "........"],
+  beans: ["........", "..OOO...", ".ODWDO..", ".OWDDO.O", "..OOOOOO", "...ODWDO", "...OWDDO", "....OOO."],
+  form: [".OOOOO..", ".OKKKKO.", ".OKGGKO.", ".OKKKKO.", ".OKGGKO.", ".OKKKKO.", ".OKRKKO.", ".OOOOOO."],
+  scrap: ["........", ".OOOOO..", ".OCCMCOO", ".OCMCCCO", ".OCCCMO.", ".OOCCCO.", "..OOOO..", "........"],
+  pointer: ["..OOOO..", ".OLLLLO.", "OLKKRKLO", "OLKRRKLO", "OLGKKKLO", ".OLGKLO.", "..OOOO..", "........"],
+  roast: ["..K..K..", "...K..K.", ".OOOOOO.", ".OAAAAOO", ".OBCCBOO", ".OBBBBO.", "..OOOO..", "........"],
+  permit: [".OOOOO..", ".OKKKKO.", ".OKRRKO.", ".OKRRKO.", ".OKKKKO.", ".OKGGKO.", ".OKLLKO.", ".OOOOOO."]
+};
+const ICON = {};
+for (const k in ICON_GRIDS) ICON[k] = bakeGrid(ICON_GRIDS[k], false);
+function iconEl(k) {
+  const c = document.createElement("canvas");
+  c.width = 8; c.height = 8; c.className = "ic";
+  c.getContext("2d").drawImage(ICON[k], 0, 0);
+  return c;
+}
+
+/* =====================================================================
+   PIXEL ICOSAHEDRON: baked die frames (hexagon silhouette with facet lines)
+   ===================================================================== */
+function bakeDie(angle) {
+  const S = 22, cx = 10.5, cy = 10.5, R = 10;
+  const [c, g] = mkCanvas(S, S);
+  const vs = [];
+  for (let i = 0; i < 6; i++) vs.push([cx + R * Math.cos(angle + i * Math.PI / 3), cy + R * Math.sin(angle + i * Math.PI / 3)]);
+  const cross = (a, b, p) => (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]);
+  const ref = cross(vs[0], vs[1], [cx, cy]) > 0 ? 1 : -1;
+  const inside = (x, y) => {
+    for (let i = 0; i < 6; i++) if (cross(vs[i], vs[(i + 1) % 6], [x + 0.5, y + 0.5]) * ref < 0) return false;
+    return true;
+  };
+  const m = [];
+  for (let y = 0; y < S; y++) { m[y] = []; for (let x = 0; x < S; x++) m[y][x] = inside(x, y); }
+  const at = (x, y) => (x >= 0 && y >= 0 && x < S && y < S && m[y][x]);
+  const edge = (x, y) => m[y][x] && (!at(x - 1, y) || !at(x + 1, y) || !at(x, y - 1) || !at(x, y + 1));
+  for (let y = 0; y < S; y++) {
+    for (let x = 0; x < S; x++) {
+      if (!m[y][x]) continue;
+      let ch = "K";
+      const dx = x - cx, dy = y - cy;
+      if (dx * -0.55 + dy * 0.62 > 3.2) ch = "G";
+      if (edge(x, y)) ch = "O";
+      g.fillStyle = PAL[ch]; g.fillRect(x, y, 1, 1);
+    }
+  }
+  /* rim light on the lantern facing (right) side, one pixel inside the outline */
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    if (m[y][x] && !edge(x, y) && edge(x + 1, y) && x - cx > 2) { g.fillStyle = PAL.L; g.fillRect(x, y, 1, 1); }
+  }
+  /* facet lines from each vertex toward an inner hexagon */
+  const line = (x0, y0, x1, y1) => {
+    x0 = rnd(x0); y0 = rnd(y0); x1 = rnd(x1); y1 = rnd(y1);
+    const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
+    let err = dx + dy;
+    for (;;) {
+      if (m[y0] && m[y0][x0] && !edge(x0, y0)) { g.fillStyle = PAL.G; g.fillRect(x0, y0, 1, 1); }
+      if (x0 === x1 && y0 === y1) break;
+      const e2 = 2 * err;
+      if (e2 >= dy) { err += dy; x0 += sx; }
+      if (e2 <= dx) { err += dx; y0 += sy; }
+    }
+  };
+  const ri = 5.6, inner = [];
+  for (let i = 0; i < 6; i++) inner.push([cx + ri * Math.cos(angle + i * Math.PI / 3), cy + ri * Math.sin(angle + i * Math.PI / 3)]);
+  for (let i = 0; i < 6; i++) {
+    line(vs[i][0] * 0.93 + cx * 0.07, vs[i][1] * 0.93 + cy * 0.07, inner[i][0], inner[i][1]);
+    line(inner[i][0], inner[i][1], inner[(i + 1) % 6][0], inner[(i + 1) % 6][1]);
+  }
+  return c;
+}
+const DIE_FRAMES = [0, 0.18, 0.36, 0.54, 0.72, 0.9].map(bakeDie);
+
+/* =====================================================================
+   IN-CANVAS JRPG WINDOW (palette only): Bayer dithered slate to ink fill, double border
+   ===================================================================== */
+function drawWin(g, x, y, w, h) {
+  x = rnd(x); y = rnd(y);
+  for (let yy = 0; yy < h; yy++) {
+    const t = yy / Math.max(1, h - 1);
+    for (let xx = 0; xx < w; xx++) {
+      g.fillStyle = bayerAt(x + xx, y + yy) < (1 - t) * 0.85 ? PAL.S : PAL.O;
+      g.fillRect(x + xx, y + yy, 1, 1);
+    }
+  }
+  g.fillStyle = PAL.K;
+  g.fillRect(x, y + 1, 1, h - 2); g.fillRect(x + w - 1, y + 1, 1, h - 2);
+  g.fillRect(x + 1, y, w - 2, 1); g.fillRect(x + 1, y + h - 1, w - 2, 1);
+  g.fillStyle = PAL.G;
+  g.fillRect(x + 2, y + 2, w - 4, 1); g.fillRect(x + 2, y + h - 3, w - 4, 1);
+  g.fillRect(x + 2, y + 3, 1, h - 6); g.fillRect(x + w - 3, y + 3, 1, h - 6);
+}
+function T(g, str, x, y, col, shadow) {
+  g.drawImage(textCanvas(str, col || "K", shadow !== false), rnd(x), rnd(y));
+}
+function TC(g, str, cx, y, col, shadow) { T(g, str, cx - Math.floor(textW(str) / 2), y, col, shadow); }
+function TS(g, str, x, y, col, scale) {
+  const c = textCanvas(str, col || "K", true);
+  g.drawImage(c, 0, 0, c.width, c.height, rnd(x), rnd(y), c.width * scale, c.height * scale);
+}
+
+/* =====================================================================
+   SKY: Bayer dithered bands, cached per night level (no gradients)
+   ===================================================================== */
+const SKY_H = 106, SKY_LEVELS = 24;
+const skyCache = [];
+const PAL32 = {};
+for (const ch in PAL) {
+  if (!PAL[ch]) continue;
+  const n = parseInt(PAL[ch].slice(1), 16);
+  PAL32[ch] = (0xFF000000 | ((n & 255) << 16) | (n & 0xFF00) | ((n >> 16) & 255)) >>> 0;
+}
+const SKY_RAMP = ["O", "S", "G", "C", "A"];
+function skyFor(night) {
+  const lv = clamp(Math.round(night * SKY_LEVELS), 0, SKY_LEVELS);
+  if (skyCache[lv]) return skyCache[lv];
+  const nt = lv / SKY_LEVELS;
+  const [c, g] = mkCanvas(WORLD_W, SKY_H);
+  const img = g.createImageData(WORLD_W, SKY_H);
+  const u32 = new Uint32Array(img.data.buffer);
+  for (let y = 0; y < SKY_H; y++) {
+    const t = y / (SKY_H - 1);
+    let v = (t * t * 3.4) * (1.05 - nt * 0.82) + t * 0.55;
+    v = clamp(Math.round(v * 5) / 5, 0, 3.999);
+    const i0 = Math.floor(v), fr = v - i0;
+    for (let x = 0; x < WORLD_W; x++) {
+      const idx = i0 + (bayerAt(x, y) < fr ? 1 : 0);
+      u32[y * WORLD_W + x] = PAL32[SKY_RAMP[Math.min(4, idx)]];
+    }
+  }
+  g.putImageData(img, 0, 0);
+  skyCache[lv] = c;
+  return c;
+}
+const STARS = [];
+{
+  const r = mulberry32(777);
+  for (let i = 0; i < 96; i++) STARS.push({ x: Math.floor(r() * 320), y: Math.floor(r() * 84), ph: r() * 6.28, big: r() < 0.12, c: r() < 0.3 ? "L" : r() < 0.6 ? "K" : "G" });
+}
+function drawStars(g, t, night) {
+  const reach = 14 + night * 78;
+  for (const s of STARS) {
+    if (s.y > reach) continue;
+    const tw = Math.sin(t * 1.6 + s.ph);
+    if (tw < -0.55) continue;
+    g.fillStyle = PAL[tw > 0.5 ? s.c : "G"];
+    g.fillRect(s.x, s.y, 1, 1);
+    if (s.big && tw > 0.2) { g.fillRect(s.x - 1, s.y, 1, 1); g.fillRect(s.x + 1, s.y, 1, 1); g.fillRect(s.x, s.y - 1, 1, 1); g.fillRect(s.x, s.y + 1, 1, 1); }
+  }
+  /* small crescent moon */
+  const mx = 256, my = 20;
+  const moon = ["..KKK..", ".KKK...", "KKK....", "KKK....", "KKK....", ".KKK...", "..KKK.."];
+  for (let y = 0; y < moon.length; y++) for (let x = 0; x < moon[y].length; x++) if (moon[y][x] === "K") { g.fillStyle = PAL.K; g.fillRect(mx + x, my + y, 1, 1); }
+  if (night > 0.2) { g.fillStyle = PAL.G; g.fillRect(mx + 6, my + 1, 1, 1); g.fillRect(mx + 6, my + 5, 1, 1); }
+}
+
+/* =====================================================================
+   BAKED CLEARING BACKGROUND (seeded PRNG, drawn once)
+   ===================================================================== */
+const HORIZON = 104;
+function bakeBackground() {
+  const [c, g] = mkCanvas(WORLD_W, WORLD_H);
+  const rng = mulberry32(0xC0FFEE);
+  const rr = (a, b) => a + (b - a) * rng();
+  const px = (x, y, ch) => { g.fillStyle = PAL[ch]; g.fillRect(x, y, 1, 1); };
+  const rect = (x, y, w, h, ch) => { g.fillStyle = PAL[ch]; g.fillRect(x, y, w, h); };
+
+  /* jagged layered pine silhouette with needle teeth */
+  function pine(cx, base, h, cMain, cDark, cLight, litRight) {
+    const trunkH = Math.max(3, Math.round(h * 0.13));
+    rect(cx - 1, base - trunkH, 2, trunkH, cDark);
+    const bodyH = h - trunkH, top = base - h;
+    const tiers = Math.max(3, Math.round(bodyH / 9)), tierH = bodyH / tiers;
+    const maxHW = Math.max(3, Math.round(h * 0.2));
+    for (let r = 0; r < bodyH; r++) {
+      const t = Math.floor(r / tierH), u = (r - t * tierH) / tierH;
+      const frac = (t + u * 0.85 + 0.15) / tiers;
+      let hw = Math.round(1 + frac * maxHW);
+      if (u > 0.7 && rng() < 0.55) hw += 1;
+      if (u < 0.12 && t > 0) hw -= 1;
+      const y = top + r, x0 = cx - hw, x1 = cx + hw;
+      rect(x0, y, x1 - x0 + 1, 1, cMain);
+      const sw = Math.max(1, Math.round(hw * 0.42));
+      if (litRight) rect(x0, y, sw, 1, cDark); else rect(x1 - sw + 1, y, sw, 1, cDark);
+      px(litRight ? x1 : x0, y, cLight);
+      if (rng() < 0.12) px(cx + Math.round(rr(-hw, hw)), y, cLight);
+      if (u > 0.88) for (let k = x0; k <= x1; k += 2) px(k, y + 1, cMain);
+    }
+  }
+  for (let x = -6; x < 332; x += rr(8, 13)) pine(rnd(x), HORIZON + 6, rnd(rr(28, 50)), "P", "O", "T", x < 164);
+  for (let x = 6; x < 330; x += rr(26, 38)) pine(rnd(x), HORIZON + 10, rnd(rr(62, 92)), "T", "P", "M", x < 164);
+
+  /* packed dirt, forest floor, creek: per pixel with Bayer dithering */
+  const gi = g.createImageData(WORLD_W, WORLD_H - HORIZON);
+  const u32 = new Uint32Array(gi.data.buffer);
+  for (let yy = 0; yy < WORLD_H - HORIZON; yy++) {
+    const y = HORIZON + yy, f = yy / (WORLD_H - HORIZON);
+    for (let x = 0; x < WORLD_W; x++) {
+      const b = bayerAt(x, y);
+      const n = vnoise(x * 0.09, y * 0.17), n2 = vnoise(x * 0.22 + 40, y * 0.4 + 9), gr = hash2(x, y);
+      let ch;
+      const cl = 245 - yy * 0.1, cr = 272 + yy * 0.12;
+      if (x >= cl && x <= cr) {
+        const t = n2 * 0.7 + (b - 0.5) * 0.45;
+        ch = t > 0.6 ? "S" : "P";
+        if (x < cl + 2 || x > cr - 2) ch = gr > 0.5 ? "M" : "T";
+        else if (x < cl + 4 || x > cr - 4) ch = b < 0.5 ? "T" : ch;
+      } else {
+        const dV = Math.abs(x - 162) - (8 + f * 36);
+        const dH = Math.abs(y - 142) - 17;
+        const d = Math.min(dV, dH);
+        let road = d < 0;
+        if (!road && d < 5) road = b < (1 - d / 5) * 0.8;
+        if (road) {
+          const t = n * 0.55 + gr * 0.22 + (b - 0.5) * 0.45;
+          ch = t < 0.24 ? "D" : t < 0.64 ? "W" : "C";
+        } else {
+          const t = n * 0.6 + (b - 0.5) * 0.5 + f * 0.15;
+          ch = t < 0.3 ? "O" : t < 0.52 ? "P" : t < 0.74 ? "D" : "W";
+          if (vnoise(x * 0.07 + 100, y * 0.12) > 0.66 && b < 0.55) ch = gr > 0.5 ? "M" : "T";
+        }
+        if (yy < 7 && b < ((7 - yy) / 7) * 0.9) ch = "O";
+      }
+      u32[yy * WORLD_W + x] = PAL32[ch];
+    }
+  }
+  g.putImageData(gi, 0, HORIZON);
+
+  /* pebbles with a dark contact pixel, and moss tufts */
+  for (let i = 0; i < 80; i++) {
+    const x = rnd(rr(2, 316)), y = rnd(rr(HORIZON + 6, 176));
+    if (x > 244 && x < 276) continue;
+    const big = rng() < 0.25;
+    rect(x, y + 1, big ? 3 : 2, 1, "O");
+    rect(x, y, big ? 3 : 2, 1, rng() < 0.5 ? "G" : "S");
+    if (big) px(x + 1, y - 1, "G");
+    if (rng() < 0.3) px(x, y, "K");
+  }
+  for (let i = 0; i < 46; i++) {
+    const x = rnd(rr(2, 316)), y = rnd(rr(HORIZON + 8, 176));
+    if (x > 242 && x < 278) continue;
+    rect(x, y, 4, 1, "T"); rect(x + 1, y - 1, 2, 1, "M");
+    if (rng() < 0.5) px(x + 1, y - 2, "M");
+    px(x + 3, y, "M");
+  }
+
+  /* notched pine bark trunks, lit on the lantern facing side */
+  function trunk(x, w, top, bot, litRight) {
+    rect(x, top, w, bot - top, "D");
+    const sx = litRight ? x : x + w - 3;
+    rect(sx, top, 3, bot - top, "O");
+    const lx = litRight ? x + w - 3 : x;
+    rect(lx, top, 2, bot - top, "W");
+    for (let y = top; y < bot; y += 2) if (rng() < 0.45) px(litRight ? x + w - 1 : x, y, "B");
+    const nn = Math.floor((bot - top) / 7);
+    for (let i = 0; i < nn; i++) {
+      const ny = rnd(rr(top + 2, bot - 4)), nx = x + 2 + Math.floor(rng() * (w - 6)), nl = 2 + Math.floor(rng() * 3);
+      rect(nx, ny, nl, 1, "O"); rect(nx, ny + 1, nl, 1, "W");
+    }
+    for (let i = 0; i < nn; i++) {
+      const gx = x + 1 + Math.floor(rng() * (w - 2)), gy = rnd(rr(top, bot - 14)), gl = 5 + Math.floor(rng() * 9);
+      rect(gx, gy, 1, gl, rng() < 0.5 ? "O" : "D");
+    }
+    rect(x - 2, bot - 5, w + 4, 5, "D"); rect(x - 3, bot - 2, w + 6, 2, "O");
+    rect(x - 1, bot - 6, 3, 2, "M"); rect(x + w - 2, bot - 6, 3, 1, "M"); px(x + 2, bot - 8, "M");
+  }
+  trunk(2, 16, 0, 174, true);
+  trunk(28, 8, 6, 160, true);
+  trunk(311, 13, 0, 172, false);
+
+  /* canopy: overlapping jagged needle sprays, open sky over the lantern */
+  const depth = x => clamp((Math.abs(x - 168) - 60) * 0.32, 0, 36);
+  for (let x = 0; x < WORLD_W; x++) {
+    const bnd = rnd(depth(x) + rng() * 3);
+    rect(x, 0, 1, bnd, "P");
+    if (bnd > 3 && rng() < 0.35) px(x, rnd(rr(0, bnd)), "T");
+    if (bnd > 6 && rng() < 0.12) px(x, rnd(rr(2, bnd)), "O");
+  }
+  for (let x = 0; x < WORLD_W; x += 4) {
+    const bnd = rnd(depth(x) + 2);
+    if (bnd < 4) continue;
+    const dir = rng() < 0.5 ? -1 : 1, len = 5 + Math.floor(rng() * 9);
+    for (let i = 0; i < len; i++) {
+      const xx = x + dir * i, yy = bnd + Math.floor(i * 0.35 + (rng() < 0.2 ? 1 : 0));
+      px(xx, yy, "P");
+      if (i % 2 === 0) { px(xx, yy + 1, "O"); if (rng() < 0.5) px(xx, yy + 2, "P"); }
+      if (i % 3 === 1) px(xx, yy - 1, "T");
+      if (i % 4 === 0 && rng() < 0.4) px(xx, yy, "M");
+    }
+  }
+
+  /* lantern pole with arm and brace, lit on its left */
+  rect(186, 28, 4, 122, "D"); rect(186, 28, 1, 122, "W"); rect(189, 28, 1, 122, "O");
+  rect(160, 27, 30, 3, "D"); rect(160, 27, 30, 1, "W"); rect(160, 29, 30, 1, "O");
+  for (let i = 0; i < 12; i++) { px(176 + i, 40 - i + 0, "D"); px(176 + i, 41 - i, "O"); }
+  rect(183, 148, 11, 3, "O"); rect(184, 147, 9, 1, "D");
+  px(160, 28, "B"); px(161, 28, "B");
+
+  /* parts stall back: posts and striped awning, with a PARTS sign */
+  rect(10, 106, 3, 46, "D"); rect(60, 106, 3, 46, "D"); rect(10, 106, 1, 46, "W"); rect(60, 106, 1, 46, "W");
+  for (let x = 8; x < 66; x++) {
+    const stripe = Math.floor((x - 8) / 5) % 2 === 0;
+    rect(x, 106, 1, 8, stripe ? "R" : "K");
+    rect(x, 114, 1, 1, "O");
+    if ((x % 5) < 3) px(x, 115, stripe ? "R" : "K");
+  }
+  rect(8, 105, 58, 1, "O");
+  /* toll desk sign */
+  rect(70, 118, 34, 11, "D"); rect(70, 118, 34, 1, "W"); rect(70, 128, 34, 1, "O"); rect(71, 129, 2, 14, "D"); rect(101, 129, 2, 14, "D");
+  g.drawImage(textCanvas("TOLL", "K", false), 80, 121);
+  rect(23, 107, 25, 7, "O"); rect(23, 107, 25, 1, "W"); rect(23, 113, 25, 1, "S");
+  g.drawImage(textCanvas("PARTS", "L", false), 26, 108);
+
+  /* kettle table (wooden top and legs) */
+  rect(118, 136, 30, 3, "W"); rect(118, 136, 30, 1, "B"); rect(118, 139, 30, 1, "O");
+  rect(121, 140, 3, 12, "D"); rect(142, 140, 3, 12, "D"); rect(121, 140, 1, 12, "W"); rect(142, 140, 1, 12, "W");
+
+  /* rain puddle on the packed dirt */
+  const pw = [10, 18, 24, 26, 24, 18, 8];
+  for (let i = 0; i < pw.length; i++) {
+    const w = pw[i], x0 = 40 + Math.floor((26 - w) / 2), y = 164 + i;
+    rect(x0, y, w, 1, i === 0 ? "G" : "S");
+    if (i === pw.length - 1) rect(x0, y, w, 1, "O");
+    px(x0 - 1, y, "O"); px(x0 + w, y, "O");
+  }
+  return c;
+}
+
+/* =====================================================================
+   DYNAMIC LAYERS: dithered ground fog and concentric Bayer light rings
+   ===================================================================== */
+const FOG_Y0 = 112, FOG_H = 68;
+const [fogCanvas, fogCtx] = mkCanvas(WORLD_W, FOG_H);
+const fogImg = fogCtx.createImageData(WORLD_W, FOG_H);
+const fogU32 = new Uint32Array(fogImg.data.buffer);
+let fogFrame = 0;
+function updateFog(t, night) {
+  if ((fogFrame++ & 1) === 1) return;
+  const amt = 0.2 + night * 0.16;
+  for (let y = 0; y < FOG_H; y++) {
+    const wy = FOG_Y0 + y;
+    const yf = Math.sin((y / FOG_H) * Math.PI);
+    for (let x = 0; x < WORLD_W; x++) {
+      const d = (0.5 + 0.5 * Math.sin(x * 0.047 + t * 0.32 + Math.sin(y * 0.13 + t * 0.11) * 2.1)) * yf * amt
+              + (0.5 + 0.5 * Math.sin(x * 0.021 - t * 0.17 + y * 0.05)) * yf * amt * 0.5;
+      fogU32[y * WORLD_W + x] = bayerAt(x, wy) < d ? (y > FOG_H * 0.55 ? PAL32.G : PAL32.S) : 0;
+    }
+  }
+  fogCtx.putImageData(fogImg, 0, 0);
+}
+const LR = 100;
+const [lightCanvas, lightCtx] = mkCanvas(LR * 2, LR * 2);
+const lightImg = lightCtx.createImageData(LR * 2, LR * 2);
+const lightU32 = new Uint32Array(lightImg.data.buffer);
+const lightDist = new Float32Array(LR * 4 * LR);
+for (let y = 0; y < LR * 2; y++) for (let x = 0; x < LR * 2; x++) lightDist[y * LR * 2 + x] = Math.hypot(x - LR + 0.5, y - LR + 0.5);
+const RING_STR = [0.66, 0.4, 0.5, 0.2, 0.28, 0.1, 0.14, 0.05];
+/* concentric rings of ordered-dither stipple around the lantern: L inside, A in the middle, B outside */
+function drawLightRings(g, lx, ly, t, boost) {
+  const R = 66 + boost * 30;
+  const flick = 0.93 + 0.07 * Math.sin(t * 9) * Math.sin(t * 3.7) + boost * 0.4;
+  const ringW = R / RING_STR.length;
+  lightU32.fill(0);
+  const x0 = lx - LR, y0 = ly - LR;
+  for (let y = 0; y < LR * 2; y++) {
+    const wy = y0 + y;
+    if (wy < 0 || wy >= WORLD_H) continue;
+    for (let x = 0; x < LR * 2; x++) {
+      const d = lightDist[y * LR * 2 + x];
+      if (d >= R) continue;
+      const wx = x0 + x;
+      if (wx < 0 || wx >= WORLD_W) continue;
+      const ring = Math.floor(d / ringW);
+      if (bayerAt(wx, wy) < RING_STR[ring] * flick) lightU32[y * LR * 2 + x] = ring < 2 ? PAL32.L : ring < 5 ? PAL32.A : PAL32.B;
+    }
+  }
+  lightCtx.putImageData(lightImg, 0, 0);
+  g.drawImage(lightCanvas, x0, y0);
+}
+
+/* =====================================================================
+   PIXEL VFX HELPERS (ideas adapted from pixel-vfx-codex, MIT, see header)
+   Integer snapped, palette hex only, and every fade is a Bayer threshold
+   instead of alpha, so no pixel ever leaves SPRITE_PALETTE.
+   ===================================================================== */
+const FX = (() => {
+  const parts = [], rings = [];
+  const MAX_PARTS = 700;
+  const [ringCanvas, ringCtx] = mkCanvas(WORLD_W, WORLD_H);
+  const ringImg = ringCtx.createImageData(WORLD_W, WORLD_H);
+  const ringU32 = new Uint32Array(ringImg.data.buffer);
+
+  function add(p) { if (parts.length < MAX_PARTS) { p.age = 0; parts.push(p); } return p; }
+
+  /* 1. Steam: curling K then G pixels. Spawn at columns 5 and 6 above a spout or mug. */
+  function steam(x, y, ch) {
+    add({ k: "steam", x0: x, x, y, vy: -(8 + crand() * 6), max: 1.5 + crand() * 0.8, ph: crand() * 6.28, amp: 1.1 + crand() * 1.1, c0: ch, c1: "G" });
+  }
+  /* 2. Brass sparks: L core then A, a one frame plus flash, radial burst with gravity. */
+  function sparkBurst(x, y, n, power) {
+    power = power || 1;
+    add({ k: "cross", x, y, max: 0.14 });
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2 + crand() * 0.5, sp = (38 + crand() * 70) * power;
+      add({ k: "spark", x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 24 * power, g: 150, max: 0.42 + crand() * 0.45 });
+    }
+  }
+  /* 3. Expanding Bayer dithered L rings (used by WAYFINDER FLARE). */
+  function ring(cx, cy, speed, thick, life, dens) {
+    rings.push({ cx, cy, r: 4, speed, thick, age: 0, max: life, dens: dens || 0.95 });
+  }
+  /* 4. Coffee splash: C droplets that fall to the ground and leave a fading stain. */
+  function splash(x, y, floorY, n) {
+    for (let i = 0; i < n; i++) {
+      add({ k: "drop", x, y, vx: (crand() - 0.5) * 70, vy: -(28 + crand() * 70), g: 240, floor: floorY + Math.floor(crand() * 5), c: crand() < 0.7 ? "C" : "W", max: 2.4 });
+    }
+  }
+  function dust(x, y, n) {
+    for (let i = 0; i < n; i++) add({ k: "dust", x, y, vx: (crand() - 0.5) * 60, vy: -(crand() * 40), g: 80, c: crand() < 0.5 ? "C" : "K", max: 0.4 + crand() * 0.3 });
+  }
+  function coin(x, y) {
+    for (let i = 0; i < 6; i++) add({ k: "spark", x: x + (crand() - 0.5) * 6, y, vx: (crand() - 0.5) * 40, vy: -(30 + crand() * 40), g: 120, max: 0.5 + crand() * 0.3 });
+  }
+
+  function update(dt) {
+    for (let i = parts.length - 1; i >= 0; i--) {
+      const p = parts[i];
+      p.age += dt;
+      if (p.age >= p.max) { parts.splice(i, 1); continue; }
+      switch (p.k) {
+        case "steam":
+          p.y += p.vy * dt;
+          p.x = p.x0 + Math.sin(p.age * 3.2 + p.ph) * p.amp * (0.4 + p.age * 0.9);
+          break;
+        case "spark": case "dust":
+          p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 1 - 1.1 * dt;
+          break;
+        case "drop":
+          p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt;
+          if (p.y >= p.floor && p.vy > 0) { p.y = p.floor; p.k = "stain"; p.age = 0; p.max = 1.5 + crand() * 0.9; }
+          break;
+        default: break;
+      }
+    }
+    for (let i = rings.length - 1; i >= 0; i--) {
+      const r = rings[i];
+      r.age += dt; r.r += r.speed * dt;
+      if (r.age >= r.max) rings.splice(i, 1);
+    }
+  }
+  function drawParts(g) {
+    for (const p of parts) {
+      const rem = 1 - p.age / p.max;
+      const alpha = rem < 0.4 ? rem / 0.4 : 1;
+      const x = rnd(p.x), y = rnd(p.y);
+      if (alpha < 1 && bayerAt(x, y) >= alpha) continue;
+      if (p.k === "cross") {
+        g.fillStyle = PAL.L;
+        g.fillRect(x - 2, y, 5, 1); g.fillRect(x, y - 2, 1, 5);
+        g.fillStyle = PAL.K; g.fillRect(x, y, 1, 1);
+        continue;
+      }
+      let ch, w = 1;
+      const f = p.age / p.max;
+      if (p.k === "steam") ch = f < 0.5 ? p.c0 : p.c1;
+      else if (p.k === "spark") ch = f < 0.4 ? "L" : f < 0.75 ? "A" : "B";
+      else if (p.k === "drop") { ch = p.c; }
+      else if (p.k === "stain") { ch = p.c; w = 2; }
+      else ch = p.c;
+      g.fillStyle = PAL[ch];
+      g.fillRect(x, y, w, 1);
+    }
+  }
+  function drawRings(g) {
+    if (!rings.length) return;
+    ringU32.fill(0);
+    for (const r of rings) {
+      const dens = clamp(1 - r.age / r.max, 0, 1) * r.dens;
+      const ro = r.r, ri = Math.max(0, r.r - r.thick), cx = r.cx, cy = r.cy;
+      const y0 = Math.max(0, Math.floor(cy - ro)), y1 = Math.min(WORLD_H - 1, Math.ceil(cy + ro));
+      for (let y = y0; y <= y1; y++) {
+        const dy = y - cy + 0.5, o2 = ro * ro - dy * dy;
+        if (o2 <= 0) continue;
+        const xo = Math.sqrt(o2), i2 = ri * ri - dy * dy, xi = i2 > 0 ? Math.sqrt(i2) : 0;
+        for (let s = 0; s < 2; s++) {
+          const a = s ? cx - xo : cx + xi, b = s ? cx - xi : cx + xo;
+          const xa = Math.max(0, Math.ceil(a)), xb = Math.min(WORLD_W - 1, Math.floor(b));
+          for (let x = xa; x <= xb; x++) {
+            if (bayerAt(x, y) >= dens) continue;
+            const d = Math.hypot(x - cx + 0.5, dy);
+            ringU32[y * WORLD_W + x] = (d - ri) > r.thick * 0.5 ? PAL32.A : PAL32.L;
+          }
+        }
+      }
+    }
+    ringCtx.putImageData(ringImg, 0, 0);
+    g.drawImage(ringCanvas, 0, 0);
+  }
+  /* Full frame dither flash: a 4x4 Bayer tile of K at a chosen density, no alpha involved. */
+  const flashPat = [];
+  function flash(g, amount) {
+    const lv = clamp(Math.round(amount * 16), 0, 15);
+    if (lv <= 0) return;
+    if (!flashPat[lv]) {
+      const [tc, tg] = mkCanvas(4, 4);
+      tg.fillStyle = PAL.K;
+      for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) if (bayerAt(x, y) < lv / 16) tg.fillRect(x, y, 1, 1);
+      flashPat[lv] = g.createPattern(tc, "repeat");
+    }
+    g.fillStyle = flashPat[lv];
+    g.fillRect(0, 0, WORLD_W, WORLD_H);
+  }
+  return {
+    steam, sparkBurst, ring, splash, dust, coin, update, drawParts, drawRings, flash,
+    clear() { parts.length = 0; rings.length = 0; },
+    get count() { return parts.length + rings.length; }
+  };
+})();
+
+/* =====================================================================
+   DISPLAY PASS
+   World stays on the locked 320x180 offscreen 2D canvas. Two stacked presentation canvases:
+   #screenGL runs a single-pass CRT fragment shader fed by a NEAREST texture of the world,
+   #screen is the raw integer scaled 2D path. If WebGL fails, only #screen is used.
+   Shader ideas adapted from webgl-crt-shader (curvature remap, cross sampled bloom with a
+   threshold, Chebyshev vignette, abs(sin) scanlines); see the license header.
+   ===================================================================== */
+const CRT_VERT = [
+  "attribute vec2 aPos;",
+  "varying vec2 vUv;",
+  "void main() {",
+  "  vUv = aPos * 0.5 + 0.5;",
+  "  gl_Position = vec4(aPos, 0.0, 1.0);",
+  "}"
+].join("\n");
+const CRT_FRAG = [
+  "#ifdef GL_FRAGMENT_PRECISION_HIGH",
+  "precision highp float;",
+  "#else",
+  "precision mediump float;",
+  "#endif",
+  "uniform sampler2D uTex;",
+  "uniform vec2 uTexSize;",
+  "uniform float uTime;",
+  "uniform float uCurve;",
+  "uniform float uScan;",
+  "uniform float uBloom;",
+  "uniform float uVig;",
+  "uniform float uPulse;",
+  "varying vec2 vUv;",
+  "const vec3 AMBER = vec3(0.9098, 0.6118, 0.2275);",   /* #e89c3a */
+  "const vec3 GOLD = vec3(1.0, 0.8510, 0.4902);",      /* #ffd97d */
+  "const vec3 FRAME = vec3(0.0941, 0.1137, 0.1725);",  /* #181d2c */
+  /* gentle barrel remap: edge centers stay at the frame edge, only the corners round off */
+  "vec2 curveRemap(vec2 uv, float curvature) {",
+  "  vec2 c = uv * 2.0 - 1.0;",
+  "  float k = curvature * 0.25;",
+  "  c *= (1.0 + dot(c, c) * k) / (1.0 + k);",
+  "  return c * 0.5 + 0.5;",
+  "}",
+  /* how close a sample is to lantern amber or lantern gold */
+  "float warmMask(vec3 s) {",
+  "  float a = 1.0 - smoothstep(0.0, 0.2, distance(s, AMBER));",
+  "  float l = 1.0 - smoothstep(0.0, 0.2, distance(s, GOLD));",
+  "  return max(a * 0.85, l);",
+  "}",
+  "vec3 tap(vec2 uv, vec2 off) {",
+  "  vec3 s = texture2D(uTex, uv + off).rgb;",
+  "  return s * warmMask(s);",
+  "}",
+  "void main() {",
+  "  vec2 uv = curveRemap(vUv, uCurve);",
+  "  if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) { gl_FragColor = vec4(FRAME, 1.0); return; }",
+  "  vec3 col = texture2D(uTex, uv).rgb;",
+  "  vec2 px = 1.0 / uTexSize;",
+  /* three rings of six taps at 1.2, 2.5 and 3.9 source pixels, warm pixels only */
+  "  vec3 b = vec3(0.0);",
+  "  b += (tap(uv, vec2( 1.20, 0.00) * px) + tap(uv, vec2( 0.60, 1.04) * px) + tap(uv, vec2(-0.60, 1.04) * px)",
+  "      + tap(uv, vec2(-1.20, 0.00) * px) + tap(uv, vec2(-0.60,-1.04) * px) + tap(uv, vec2( 0.60,-1.04) * px)) * 0.075;",
+  "  b += (tap(uv, vec2( 1.08, 2.25) * px) + tap(uv, vec2(-1.08, 2.25) * px) + tap(uv, vec2(-2.50, 0.00) * px)",
+  "      + tap(uv, vec2(-1.08,-2.25) * px) + tap(uv, vec2( 1.08,-2.25) * px) + tap(uv, vec2( 2.50, 0.00) * px)) * 0.05;",
+  "  b += (tap(uv, vec2( 3.90, 0.00) * px) + tap(uv, vec2( 1.95, 3.38) * px) + tap(uv, vec2(-1.95, 3.38) * px)",
+  "      + tap(uv, vec2(-3.90, 0.00) * px) + tap(uv, vec2(-1.95,-3.38) * px) + tap(uv, vec2( 1.95,-3.38) * px)) * 0.03;",
+  "  col += b * uBloom * (1.0 + uPulse * 1.5);",
+  /* scanlines: one period per world pixel row, dark only at the seams between rows */
+  "  float row = uv.y * uTexSize.y;",
+  "  float seam = 1.0 - abs(sin(row * 3.14159265));",
+  "  col *= 1.0 - seam * seam * uScan;",
+  /* light corner vignette (Chebyshev distance, no pow) */
+  "  vec2 vc = vUv * 2.0 - 1.0;",
+  "  float vd = max(abs(vc.x), abs(vc.y));",
+  "  col *= 1.0 - vd * vd * vd * uVig;",
+  "  col *= 1.04 + uPulse * 0.05;",
+  "  gl_FragColor = vec4(min(col, vec3(1.0)), 1.0);",
+  "}"
+].join("\n");
+const CRT_PARAMS = { curve: 0.1, scan: 0.22, bloom: 0.62, vig: 0.3 };
+
+const Display = (() => {
+  const rawCanvas = $("screen"), glCanvas = $("screenGL");
+  const rawCtx = rawCanvas.getContext("2d", { alpha: false });
+  rawCtx.imageSmoothingEnabled = false;
+  let gl = null, prog = null, tex = null, loc = {};
+  let texReady = false;
+  let mode = "raw";
+  const info = { glOK: false, reason: "not tried", w: 640, h: 360 };
+
+  function compile(type, src) {
+    const s = gl.createShader(type);
+    gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s) || "shader compile failed");
+    return s;
+  }
+  function initGL() {
+    try {
+      gl = glCanvas.getContext("webgl", { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: "low-power" })
+        || glCanvas.getContext("experimental-webgl", { alpha: false, antialias: false });
+      if (!gl) throw new Error("WebGL context unavailable");
+      prog = gl.createProgram();
+      gl.attachShader(prog, compile(gl.VERTEX_SHADER, CRT_VERT));
+      gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, CRT_FRAG));
+      gl.linkProgram(prog);
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog) || "link failed");
+      gl.useProgram(prog);
+      const buf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+      const a = gl.getAttribLocation(prog, "aPos");
+      gl.enableVertexAttribArray(a);
+      gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
+      ["uTex", "uTexSize", "uTime", "uCurve", "uScan", "uBloom", "uVig", "uPulse"].forEach(n => { loc[n] = gl.getUniformLocation(prog, n); });
+      tex = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      /* NEAREST filtered 320x180 world texture */
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+      gl.uniform1i(loc.uTex, 0);
+      gl.uniform2f(loc.uTexSize, WORLD_W, WORLD_H);
+      gl.uniform1f(loc.uCurve, CRT_PARAMS.curve);
+      gl.uniform1f(loc.uScan, CRT_PARAMS.scan);
+      gl.uniform1f(loc.uBloom, CRT_PARAMS.bloom);
+      gl.uniform1f(loc.uVig, CRT_PARAMS.vig);
+      texReady = false;
+      info.glOK = true; info.reason = "ok";
+      mode = "crt";
+    } catch (e) {
+      gl = null; info.glOK = false; info.reason = String(e && e.message ? e.message : e);
+      mode = "raw";
+    }
+    applyVisibility();
+  }
+  function applyVisibility() {
+    glCanvas.classList.toggle("hidden", mode !== "crt");
+    rawCanvas.classList.toggle("hidden", mode === "crt");
+    if (!info.glOK) glCanvas.style.display = "none";
+  }
+  glCanvas.addEventListener("webglcontextlost", ev => {
+    ev.preventDefault();
+    info.glOK = false; info.reason = "context lost"; gl = null; mode = "raw"; applyVisibility();
+    if (typeof onDisplayChange === "function") onDisplayChange();
+  });
+  function setSize(w, h) {
+    info.w = w; info.h = h;
+    for (const c of [rawCanvas, glCanvas]) { if (c.width !== w) c.width = w; if (c.height !== h) c.height = h; }
+    rawCtx.imageSmoothingEnabled = false;
+    if (gl) gl.viewport(0, 0, w, h);
+  }
+  function present(src, t, pulse) {
+    if (mode === "crt" && gl) {
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      if (!texReady) { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src); texReady = true; }
+      else gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, src);
+      gl.uniform1f(loc.uTime, t);
+      gl.uniform1f(loc.uPulse, pulse || 0);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    } else {
+      rawCtx.imageSmoothingEnabled = false;
+      rawCtx.drawImage(src, 0, 0, WORLD_W, WORLD_H, 0, 0, rawCanvas.width, rawCanvas.height);
+    }
+  }
+  /* pointer to world mapping that honors the same barrel remap the shader uses */
+  function toWorld(u, v) {
+    let x = u, y = v;
+    if (mode === "crt" && gl) {
+      const k = CRT_PARAMS.curve * 0.25;
+      let cx = u * 2 - 1, cy = (1 - v) * 2 - 1;
+      const s = (1 + (cx * cx + cy * cy) * k) / (1 + k);
+      cx *= s; cy *= s;
+      x = cx * 0.5 + 0.5; y = 1 - (cy * 0.5 + 0.5);
+    }
+    return [x * WORLD_W, y * WORLD_H];
+  }
+  function setMode(m) {
+    if (m === "crt" && !gl) return false;
+    mode = m; applyVisibility(); return true;
+  }
+  initGL();
+  return {
+    info, setSize, present, toWorld, setMode,
+    get mode() { return mode; },
+    get hasGL() { return !!gl; },
+    toggle() { return setMode(mode === "crt" ? "raw" : "crt"); }
+  };
+})();
+
+/* =====================================================================
+   GAME CONTENT TABLES
+   ===================================================================== */
+const DAY_LEN = 75, MARKET_LEN = 50, FLARE_FREEZE = 8;
+const STAGE_NAMES = ["Trailhead Signpost", "Creek Bridge", "Ridge Gate"];
+const STAGE_COST = [[3, 2], [5, 3], [6, 6]];
+const STAGE_REBATE = [30, 40];
+const ITEMS = [
+  { k: "planks", name: "Timber Planks", base: 14, eps: 1.35, dc: 11, desc: "Timber Planks. Straight, sturdy, and legally ambiguous near dusk." },
+  { k: "rivets", name: "Brass Rivets", base: 22, eps: 1.15, dc: 13, desc: "Brass Rivets. Small, shiny, and the whole reason bridges stay bridges." },
+  { k: "trout", name: "Smoked Trout", base: 12, eps: 1.6, dc: 10, desc: "Smoked Trout. It smells like a campfire, which we do not have, because we are not camping." },
+  { k: "coffee", name: "Dark Roast Coffee", base: 18, eps: 0.92, dc: 12, desc: "Dark Roast Coffee. Elasticity 0.92: people pay anything for it. Reliable, bitter, and holy." }
+];
+const ITEM_BY = {};
+ITEMS.forEach(i => { ITEM_BY[i.k] = i; });
+const PUZZLE = {
+  compass: { name: "Bent Compass", desc: "A Bent Compass. The needle points at whatever owes it money. It seems to want something magnetic." },
+  acorn: { name: "Magnetized Acorn", desc: "A Magnetized Acorn. It sticks to nothing and attracts everything. Squirrels have strong feelings about it." },
+  mug: { name: "Cold Tin Mug", desc: "A Cold Tin Mug. It has been cold for a decade. It wants something dark and loud poured into it." },
+  beans: { name: "Dark Roast Beans", desc: "Dark Roast Beans. Whole, aromatic, and ready to wake up some rivets." },
+  form: { name: "Blank Toll Form", desc: "A Blank Toll Form. Sarual would love this signed, stamped, and somehow moss free." },
+  scrap: { name: "Soggy Map Scrap", desc: "A Soggy Map Scrap. Half a shortcut, fully damp. It looks like it belongs on a toll form." },
+  pointer: { name: "True-ish North Pointer", desc: "The True-ish North Pointer. Its needle is locked on the Crossroads Coffee Kettle. It also senses the next price shock." },
+  roast: { name: "High-Altitude Roast", desc: "High-Altitude Roast. Ditche now sells to Warden at the crew rate, which is 20 percent off." },
+  permit: { name: "Official Shortcut Permit", desc: "The Official Shortcut Permit. Stamped APPROVED. It halves Brass Rivets at the Ridge Gate." }
+};
+const RECIPES = [
+  { a: "compass", b: "acorn", out: "pointer" },
+  { a: "mug", b: "beans", out: "roast" },
+  { a: "form", b: "scrap", out: "permit" }
+];
+/* Regional news shocks. kind is supply or demand, d is the fractional change applied to it. */
+const SHOCKS = [
+  { item: "planks", kind: "supply", d: -0.45, region: "PINEFALL FOREST", text: "Loggers walk out over a missed lunch break. Timber Planks run scarce." },
+  { item: "planks", kind: "supply", d: 0.7, region: "PINEFALL FOREST", text: "A windstorm fells half the pines. Timber Planks flood the road." },
+  { item: "planks", kind: "demand", d: 0.5, region: "PINEFALL FOREST", text: "Barnaby files a salvage claim on every plank in the county. Demand surges." },
+  { item: "trout", kind: "supply", d: -0.5, region: "PINEFALL FOREST", text: "Bears raid the smokehouse. Smoked Trout vanish overnight." },
+  { item: "trout", kind: "supply", d: 0.8, region: "PINEFALL FOREST", text: "The trout run early. Smoked Trout glut every stall." },
+  { item: "trout", kind: "demand", d: 0.55, region: "PINEFALL FOREST", text: "A rumor says the trout cures a bad sense of direction. Demand spikes." },
+  { item: "rivets", kind: "supply", d: -0.45, region: "MOSSY TOLL BRIDGE", text: "Sarual stamps every rivet crate for review. Brass Rivets stall at the bridge." },
+  { item: "rivets", kind: "supply", d: 0.7, region: "MOSSY TOLL BRIDGE", text: "A rivet barge drifts in with an enormous pile of paperwork. Brass Rivets run cheap." },
+  { item: "rivets", kind: "demand", d: -0.4, region: "MOSSY TOLL BRIDGE", text: "The bridge crew goes on holiday. Rivet demand sags." },
+  { item: "coffee", kind: "supply", d: -0.4, region: "MOSSY TOLL BRIDGE", text: "The coffee convoy is held at the moss checkpoint. Dark Roast runs short." },
+  { item: "coffee", kind: "supply", d: 0.6, region: "MOSSY TOLL BRIDGE", text: "A cart sheds a hundred sacks of beans into the creek. Dark Roast drops." },
+  { item: "coffee", kind: "demand", d: 0.45, region: "PINEFALL FOREST", text: "A cold snap rolls through the pines. Everyone wants Dark Roast." },
+  { item: "planks", kind: "demand", d: -0.35, region: "MOSSY TOLL BRIDGE", text: "The toll bridge cancels its renovation. Plank demand sags." }
+];
+const priceDir = (kind, d) => (kind === "supply" ? (d < 0 ? 1 : -1) : (d > 0 ? 1 : -1));
+const SPEAKER_NAME = { warden: "WARDEN", ditche: "DITCHE", sarual: "SARUAL", barnaby: "BARNABY", sys: "CROSSROADS" };
+
+/* =====================================================================
+   ECONOMY: mean reverting supply and demand, price chases its equilibrium
+   ===================================================================== */
+const Eco = {
+  items: {}, t: 0, next: null, lastItem: null,
+  init() {
+    this.items = {}; this.t = 0; this.lastItem = null;
+    ITEMS.forEach(it => { this.items[it.k] = { k: it.k, base: it.base, eps: it.eps, s: 1, d: 1, p: it.base, target: it.base, hist: [], acc: 0 }; });
+    for (let i = 0; i < 52; i++) {
+      if (i === 14 || i === 33) { const tpl = RNG.pick(SHOCKS); this.apply(tpl, tpl.d * 0.7); }
+      this.step(0.8);
+    }
+    this.t = 0;
+    this.schedule(true);
+  },
+  apply(tpl, mag) {
+    const it = this.items[tpl.item];
+    if (tpl.kind === "supply") it.s = clamp(it.s * (1 + mag), 0.3, 2.6); else it.d = clamp(it.d * (1 + mag), 0.3, 2.6);
+  },
+  step(dt) {
+    for (const k in this.items) {
+      const it = this.items[k];
+      const th = 1 - Math.exp(-dt / 9);
+      it.s += (1 - it.s) * th + 0.035 * Math.sqrt(dt) * RNG.gauss();
+      it.d += (1 - it.d) * th + 0.035 * Math.sqrt(dt) * RNG.gauss();
+      it.s = clamp(it.s, 0.3, 2.6); it.d = clamp(it.d, 0.3, 2.6);
+      it.target = it.base * Math.pow(it.d / it.s, 1 / it.eps);
+      it.p += (it.target - it.p) * (1 - Math.exp(-dt / 1.7));
+      it.p *= 1 + 0.004 * Math.sqrt(dt) * RNG.gauss();
+      it.p = clamp(it.p, it.base * 0.35, it.base * 3.2);
+      it.acc += dt;
+      while (it.acc >= 0.8) { it.acc -= 0.8; it.hist.push(it.p); if (it.hist.length > 60) it.hist.shift(); }
+    }
+  },
+  schedule(first) {
+    let tpl, guard = 0;
+    do { tpl = RNG.pick(SHOCKS); guard++; } while (tpl.item === this.lastItem && guard < 20);
+    const mag = tpl.d * RNG.range(0.85, 1.15);
+    this.next = { tpl, mag, at: this.t + (first ? RNG.range(4.5, 7) : RNG.range(8.5, 13)), revealed: !!(G && G.crafted && G.crafted.pointer), dir: priceDir(tpl.kind, mag) };
+  },
+  update(dt) {
+    this.t += dt;
+    this.step(dt);
+    if (this.next && this.t >= this.next.at) this.fire();
+  },
+  fire() {
+    const n = this.next;
+    this.apply(n.tpl, n.mag);
+    this.lastItem = n.tpl.item;
+    G.news = { region: n.tpl.region, text: n.tpl.text, item: n.tpl.item, dir: n.dir, age: 0 };
+    Snd.fx.blip();
+    this.schedule(false);
+    uiDirty.news = true;
+  },
+  snapshot() { return JSON.parse(JSON.stringify({ items: this.items, t: this.t })); },
+  restore(s) { this.items = JSON.parse(JSON.stringify(s.items)); this.t = s.t; this.lastItem = null; this.schedule(true); }
+};
+
+/* =====================================================================
+   GAME STATE
+   ===================================================================== */
+const POS = {
+  ditche: { x: 34, y: 130 }, sarual: { x: 70, y: 130 }, warden: { x: 100, y: 130 },
+  kettle: { x: 126, y: 124 }, waypost: { x: 156, y: 138 }, barnaby: { x: 222, y: 130 },
+  crate: { x: 196, y: 144, w: 20, h: 14 }, lantern: { x: 158, y: 52 }, puddle: { x: 52, y: 167 }
+};
+const LANTERN_C = { x: 164, y: 58 };
+const BAR = { x: 130, y: 112, w: 64, h: 8, inner: 132, innerW: 60 };
+let G = null;
+const uiDirty = { all: true, news: true, market: true, sheet: true, buffs: true };
+
+function freshGame() {
+  return {
+    state: "title", day: 1, dayTime: 0, clock: 0, simT: 0,
+    gold: 65, stock: { planks: 2, rivets: 1, trout: 1, coffee: 2 },
+    fuel: 100, limit: 0, xp: 0, stats: { charm: 1, logi: 1, grit: 1 }, stages: 0,
+    sat: { compass: true, acorn: true, mug: true, beans: true, form: true, scrap: true, pointer: false, roast: false, permit: false },
+    crafted: { pointer: false, roast: false, permit: false },
+    ditcheDisc: 0, coffeeBonus: 0, kettle: { cups: 3, temp: 94.5 },
+    deals: {}, selected: "planks", verb: "talk", tradeXpToday: 0, tradesToday: 0, tips: {}, talkN: { warden: 0, ditche: 0, sarual: 0, barnaby: 0 },
+    flare: { t: 0, el: 0, ringT: 0 }, die: null, pour: { state: "idle", level: 0, lo: 0.6, hi: 0.76, t: 0, msg: "" },
+    repair: { active: false }, raiders: [], raidTimer: 1.5, hitStop: 0, shake: { amp: 0, t: 0 },
+    floaters: [], banner: null, news: null, wx: POS.warden.x, wState: "idle", hammerT: 0,
+    barn: null, lossReason: "", snapshot: null, haggleCd: 0, signTip: 0, stageFx: 0, ending: null, hover: null,
+    gaugeFull: false, startGold: 65, totalTrades: 0
+  };
+}
+const phase = () => (G.dayTime < MARKET_LEN ? "market" : "dusk");
+const marketOpen = () => G.state === "play" && phase() === "market";
+function nightLevel() {
+  const base = G.dayTime < MARKET_LEN ? 0.1 + (G.dayTime / MARKET_LEN) * 0.3 : 0.4 + ((G.dayTime - MARKET_LEN) / (DAY_LEN - MARKET_LEN)) * 0.55;
+  return clamp(base + (G.day - 1) * 0.02, 0, 1);
+}
+
+/* =====================================================================
+   DIALOGUE: non-blocking log with typewriter, plus blocking cutscenes
+   ===================================================================== */
+const Dlg = {
+  lines: [], q: [], cur: null, typed: 0, hold: 0, cut: null, dirty: true, lastWho: "warden",
+  say(who, text, act, prio) {
+    if (this.cut) return;
+    if (prio) { if (this.cur && this.lines.length) this.lines[this.lines.length - 1].text = this.cur.text; this.q.length = 0; this.cur = null; this.dirty = true; }
+    if (this.q.length > 7) this.q.shift();
+    this.q.push({ who, text, act: !!act });
+  },
+  sayAll(arr) { arr.forEach(([w, t, a]) => this.say(w, t, a)); },
+  begin(l) {
+    this.cur = l; this.typed = 0; this.hold = 1.5 + l.text.length * 0.022;
+    this.lines.push({ who: l.who, text: "", act: l.act });
+    if (this.lines.length > 3) this.lines.shift();
+    this.lastWho = l.who; this.dirty = true; portraitTo(l.who);
+    Snd.fx.blip();
+  },
+  update(dt) {
+    if (this.cut) return;
+    if (this.cur) {
+      const n = Math.min(this.cur.text.length, this.typed + 70 * dt);
+      if (Math.floor(n) !== Math.floor(this.typed)) this.dirty = true;
+      this.typed = n;
+      this.lines[this.lines.length - 1].text = this.cur.text.slice(0, Math.floor(this.typed));
+      if (this.typed >= this.cur.text.length) { this.hold -= dt; if (this.hold <= 0) this.cur = null; }
+    } else if (this.q.length) this.begin(this.q.shift());
+  },
+  cutscene(lines, done) {
+    this.q.length = 0; this.cur = null;
+    this.cut = { lines, i: 0, done };
+    G.state = "cut";
+    $("dlg").classList.add("cut");
+    this.cutLine();
+  },
+  cutLine() {
+    const [who, text, act] = this.cut.lines[this.cut.i];
+    this.cur = { who, text, act: !!act }; this.typed = 0;
+    this.lines.push({ who, text: "", act: !!act });
+    if (this.lines.length > 3) this.lines.shift();
+    this.lastWho = who; this.dirty = true; portraitTo(who);
+  },
+  cutUpdate(dt) {
+    if (!this.cut || !this.cur) return;
+    const n = Math.min(this.cur.text.length, this.typed + 80 * dt);
+    if (Math.floor(n) !== Math.floor(this.typed)) this.dirty = true;
+    this.typed = n;
+    this.lines[this.lines.length - 1].text = this.cur.text.slice(0, Math.floor(this.typed));
+  },
+  advance() {
+    if (!this.cut) return false;
+    if (this.typed < this.cur.text.length) { this.typed = this.cur.text.length; this.lines[this.lines.length - 1].text = this.cur.text; this.dirty = true; return true; }
+    this.cut.i++;
+    Snd.fx.select();
+    if (this.cut.i >= this.cut.lines.length) {
+      const d = this.cut.done; this.cut = null; this.cur = null;
+      $("dlg").classList.remove("cut");
+      if (G.state === "cut") G.state = "play";
+      if (d) d();
+    } else this.cutLine();
+    return true;
+  },
+  clear() { this.lines.length = 0; this.q.length = 0; this.cur = null; this.cut = null; this.dirty = true; $("dlg").classList.remove("cut"); }
+};
+const say = (who, text, act, prio) => Dlg.say(who, text, act, prio);
+
+/* =====================================================================
+   SMALL HELPERS: floaters, banners, shake, xp, limit
+   ===================================================================== */
+function floater(text, x, y, col) { G.floaters.push({ text, x, y, col: col || "L", age: 0, life: 1.3 }); }
+function showBanner(text, col) { G.banner = { text, col: col || "L", age: 0, life: 2.4 }; }
+function shake(amp, t) { G.shake.amp = Math.max(G.shake.amp, amp); G.shake.t = Math.max(G.shake.t, t); }
+function gainXp(n, x, y) { G.xp += n; floater("+" + n + " XP", x == null ? 160 : x, y == null ? 100 : y, "K"); uiDirty.sheet = true; }
+function gainLimit(n) {
+  const was = G.limit;
+  G.limit = clamp(G.limit + n, 0, 100);
+  if (G.limit >= 100 && was < 100) { Snd.fx.good(); say("warden", "The Wayfinder gauge is full. Press F or the button for WAYFINDER FLARE."); }
+}
+const statCost = 40;
+function levelUp(stat) {
+  if (G.xp < statCost || G.stats[stat] >= 6) { Snd.fx.error(); return; }
+  G.xp -= statCost; G.stats[stat]++;
+  Snd.fx.level(); FX.sparkBurst(POS.warden.x + 8, POS.warden.y + 10, 12, 0.8);
+  const msg = { charm: "Charm rises. The haggle odds smile at you.", logi: "Logistics rises. Waypost repairs get cheaper.", grit: "Grit rises. Critters will think twice." };
+  say("warden", msg[stat] + " (" + stat.toUpperCase() + " " + G.stats[stat] + ")");
+  uiDirty.sheet = true;
+}
+
+/* =====================================================================
+   TRADING
+   ===================================================================== */
+function dealFor(k) {
+  const d = G.deals[k];
+  return d && d.units > 0 && G.simT < d.until ? d : null;
+}
+function buyQuote(k) {
+  let p = Eco.items[k].p * 1.06;
+  const d = dealFor(k);
+  if (d) p *= 1 - d.pct;
+  p *= 1 - G.ditcheDisc;
+  return Math.max(1, Math.round(p));
+}
+function sellQuote(k) {
+  let p = Eco.items[k].p * 0.94;
+  const d = dealFor(k);
+  if (d && d.pct > 0) p *= 1 + d.pct;
+  return Math.max(1, Math.floor(p));
+}
+function closedMsg() { say("ditche", "The stalls are shuttered, Warden. Dusk is for bolts, not bargains."); Snd.fx.error(); }
+function tradeReward(x, y) {
+  G.totalTrades++; G.tradesToday++;
+  gainLimit(8);
+  if (G.tradeXpToday < 5) { G.tradeXpToday++; gainXp(10, x, y - 10); }
+}
+function buyItem(k) {
+  if (!marketOpen()) return closedMsg();
+  const price = buyQuote(k);
+  if (G.gold < price) { say("ditche", "Darling, that is " + price + " gold and you hold " + G.gold + ". The runway has a minimum."); Snd.fx.error(); return; }
+  G.gold -= price; G.stock[k]++;
+  const d = dealFor(k);
+  if (d) d.units--;
+  Snd.fx.coin(); FX.coin(POS.ditche.x + 24, POS.ditche.y + 20);
+  floater("-" + price + "G", POS.warden.x + 8, POS.warden.y - 4, "A");
+  tradeReward(POS.warden.x + 8, POS.warden.y - 8);
+  uiDirty.market = true; uiDirty.sheet = true;
+}
+function sellItem(k) {
+  if (!marketOpen()) return closedMsg();
+  if (G.stock[k] <= 0) { say("sarual", "You cannot sell what you do not hold, Warden. I checked three times."); Snd.fx.error(); return; }
+  const price = sellQuote(k);
+  G.gold += price; G.stock[k]--;
+  const d = dealFor(k);
+  if (d && d.pct > 0) d.units--;
+  Snd.fx.coin(); FX.coin(POS.ditche.x + 24, POS.ditche.y + 20);
+  floater("+" + price + "G", POS.warden.x + 8, POS.warden.y - 4, "L");
+  tradeReward(POS.warden.x + 8, POS.warden.y - 8);
+  uiDirty.market = true; uiDirty.sheet = true;
+}
+
+/* =====================================================================
+   D20 HAGGLE with a tumbling pixel icosahedron
+   ===================================================================== */
+function haggleDC(k) {
+  const it = Eco.items[k];
+  return ITEM_BY[k].dc + (it.p > it.base * 1.15 ? 2 : 0) + (G.coffeeBonus === 0 ? 3 : 0);
+}
+function startHaggle() {
+  if (G.state !== "play") return;
+  if (!marketOpen()) return closedMsg();
+  if (G.die || G.pour.state !== "idle" || G.repair.active || G.haggleCd > 0) { Snd.fx.error(); return; }
+  const k = G.selected;
+  const nat = RNG.int(1, 20);
+  G.die = {
+    k, nat, dc: haggleDC(k), x: G.wx + 16, y: 128, vx: 64, vy: -105, bounces: 0, phase: "fly", t: 0, face: 20, restT: 0, shownT: 0, result: null, flick: 0
+  };
+  G.wState = "haggle";
+  Snd.fx.select(); Snd.fx.clatter(3);
+  if (G.coffeeBonus === 0) say("ditche", "No coffee on you? The odds of a fair deal just got worse, darling.");
+  else say("ditche", "A proper cup in hand. Roll for the " + ITEM_BY[k].name + ".");
+}
+function updateDie(dt) {
+  const D = G.die;
+  if (!D) return;
+  D.t += dt;
+  if (D.phase === "fly") {
+    D.vy += 360 * dt; D.x += D.vx * dt; D.y += D.vy * dt;
+    D.flick -= dt;
+    if (D.flick <= 0) { D.flick = 0.06; D.face = 1 + Math.floor(crand() * 20); }
+    const floor = 152;
+    if (D.y >= floor && D.vy > 0) {
+      D.y = floor; D.bounces++;
+      Snd.fx.clatter(3); shake(1, 0.06);
+      FX.dust(D.x + 11, D.y + 20, 4);
+      if (D.bounces <= 2) { D.vy = -D.vy * (D.bounces === 1 ? 0.55 : 0.5); D.vx *= 0.82; }
+      else { D.phase = "rest"; D.vx = 0; D.vy = 0; D.face = D.nat; D.restT = 0; }
+    }
+  } else if (D.phase === "rest") {
+    D.restT += dt;
+    if (D.restT > 0.55) { resolveHaggle(); D.phase = "shown"; D.shownT = 0; }
+  } else if (D.phase === "shown") {
+    D.shownT += dt;
+    if (D.shownT > 2.4) { G.die = null; G.wState = "idle"; G.haggleCd = 0.8; }
+  }
+}
+function resolveHaggle() {
+  const D = G.die, k = D.k, nat = D.nat;
+  const total = nat + G.stats.charm + G.coffeeBonus;
+  const name = ITEM_BY[k].name;
+  const cx = D.x + 11, cy = D.y + 8;
+  if (nat === 20) {
+    D.result = "NATURAL 20";
+    G.deals[k] = { pct: 0.3, units: 4, until: G.simT + 30 };
+    G.kettle.cups = 4;
+    FX.sparkBurst(cx, cy, 28, 1.3);
+    FX.sparkBurst(cx, cy, 12, 0.7);
+    Snd.fx.good(); Snd.fx.coin(); shake(2, 0.2);
+    gainXp(15, cx, cy - 14); gainLimit(30);
+    say("ditche", "A natural twenty. Thirty percent off " + name + ", and the kettle is on the house, darling.");
+    say("warden", "Intentional. All of it. The die was always going to do that.");
+  } else if (nat === 1) {
+    D.result = "NATURAL 1";
+    G.deals[k] = { pct: -0.1, units: 1, until: G.simT + 20 };
+    gainLimit(2); Snd.fx.bad(); shake(1, 0.15);
+    say("warden", "I would like to formally blame the pines for that roll.");
+    if (G.stock.planks > 0) {
+      G.barn = { t: 0, phase: "in", x: 332, took: false };
+      say("barnaby", "Natural one, matey. Fumbled haggles be treated as unattended timber. One plank, confiscated.");
+    } else say("barnaby", "Natural one. I would seize a plank, but you hold none. Tragic. Tomorrow, perhaps.");
+  } else if (total >= D.dc) {
+    const pct = clamp(0.12 + 0.02 * G.stats.charm + (total - D.dc >= 5 ? 0.04 : 0), 0.12, 0.28);
+    D.result = "SUCCESS";
+    G.deals[k] = { pct, units: 3, until: G.simT + 25 };
+    FX.sparkBurst(cx, cy, 10, 0.6);
+    Snd.fx.good();
+    gainXp(15, cx, cy - 14); gainLimit(12);
+    say("ditche", "Fine, fine. " + Math.round(pct * 100) + " percent off " + name + " for the next few units. Do not tell the other stalls.");
+  } else {
+    D.result = "FAILED";
+    G.deals[k] = { pct: -0.08, units: 2, until: G.simT + 20 };
+    gainLimit(4); Snd.fx.bad();
+    say("ditche", "Darling, that was not haggling, that was loitering. Your next " + name + " costs a little extra.");
+  }
+  uiDirty.market = true;
+}
+
+/* =====================================================================
+   COFFEE POUR GAUGE (hold to stream, release inside the band)
+   ===================================================================== */
+function openPour() {
+  if (G.state !== "play") return;
+  if (G.pour.state === "ready") { G.pour = { state: "idle", level: 0, lo: 0.6, hi: 0.76, t: 0, msg: "" }; G.wState = "idle"; Snd.fx.back(); return; }
+  if (G.die || G.repair.active || G.pour.state !== "idle") { Snd.fx.error(); return; }
+  if (G.coffeeBonus > 0) { say("warden", "The mug is already full. Any more and Sarual will bill me for the surplus."); Snd.fx.error(); return; }
+  if (G.kettle.cups <= 0) {
+    if (G.stock.coffee > 0) {
+      G.stock.coffee--; G.kettle.cups = 4;
+      Snd.fx.coin(); FX.sparkBurst(POS.kettle.x + 6, POS.kettle.y + 2, 8, 0.5);
+      say("warden", "Brewed one Dark Roast Coffee. The kettle holds 4 cups again.");
+      uiDirty.market = true; uiDirty.sheet = true;
+    } else {
+      say("ditche", "No beans, no brew. Even I cannot pour air, and I have tried.");
+      Snd.fx.error();
+    }
+    return;
+  }
+  G.pour = { state: "ready", level: 0, lo: RNG.range(0.55, 0.74), hi: 0, t: 0, msg: "" };
+  G.pour.hi = G.pour.lo + 0.16;
+  G.wState = "pour";
+  Snd.fx.select();
+  say("warden", "Hold Space or the mouse button to pour. Release inside the gold band.");
+}
+function pourDown() {
+  if (G.pour.state !== "ready") return;
+  G.pour.state = "filling"; G.pour.t = 0;
+  Snd.fx.hissStart();
+}
+function pourUp() {
+  const P = G.pour;
+  if (P.state !== "filling") return;
+  Snd.fx.hissStop();
+  G.kettle.cups--;
+  const mugX = G.wx + 12, mugY = POS.warden.y + 12;
+  if (P.level > 1.0) {
+    P.state = "result"; P.msg = "OVERFLOW"; P.t = 0;
+    FX.splash(mugX, mugY, 156, 16);
+    Snd.fx.splash(); shake(1, 0.1);
+    say("ditche", RNG.pick([
+      "Darling, the ground is not a mug. Although it is certainly dark roast now.",
+      "That was not a pour, that was a flood warning. Sarual will bill you for the puddle.",
+      "The cup runneth over. So does my patience, and I have a lot of it."
+    ]));
+  } else if (P.level >= P.lo && P.level <= P.hi) {
+    P.state = "result"; P.msg = "PERFECT +2 HAGGLE"; P.t = 0;
+    G.coffeeBonus = 2;
+    FX.sparkBurst(mugX, mugY - 2, 10, 0.5);
+    Snd.fx.good();
+    say("warden", "Perfect pour. The mug is full and my confidence is temporarily structural.");
+    say("ditche", "Now that is a cup. The runway opens. Haggle at will, darling.");
+    uiDirty.buffs = true;
+  } else {
+    P.state = "result"; P.msg = P.level < P.lo ? "TOO WEAK" : "TOO LATE"; P.t = 0;
+    Snd.fx.bad();
+    say("warden", "A cup so weak it files a complaint with Sarual.");
+  }
+  uiDirty.sheet = true;
+}
+function updatePour(dt) {
+  const P = G.pour;
+  if (P.state === "filling") {
+    P.level = Math.min(1.12, P.level + 0.36 * dt);
+    P.t += dt;
+    if (P.level > 1.0 && crand() < 0.7) FX.splash(G.wx + 12, POS.warden.y + 12, 156, 1);
+    if (P.level >= 1.12) { /* held far past the rim, auto release */ pourUp(); }
+  } else if (P.state === "result") {
+    P.t += dt;
+    if (P.t > 1.5) { G.pour = { state: "idle", level: 0, lo: 0.6, hi: 0.76, t: 0, msg: "" }; if (G.wState === "pour") G.wState = "idle"; }
+  }
+}
+
+/* =====================================================================
+   WAYPOST REPAIR with a 3 hit rivet timing bar
+   ===================================================================== */
+function repairCost() {
+  const si = G.stages;
+  if (si >= 3) return null;
+  let [p, r] = STAGE_COST[si];
+  if (si === 2 && G.crafted.permit) r = Math.ceil(r / 2);
+  p = Math.max(1, p - (G.stats.logi - 1));
+  r = Math.max(1, r - Math.floor(G.stats.logi / 2));
+  return { p, r };
+}
+function startRepair() {
+  if (G.state !== "play") return;
+  if (phase() !== "dusk") { say("sarual", "The Waypost crew works at dusk only, Warden. Union rules, stamped in triplicate."); Snd.fx.error(); return; }
+  if (G.stages >= 3 || G.repair.active || G.die || G.pour.state !== "idle") { Snd.fx.error(); return; }
+  const c = repairCost();
+  if (G.stock.planks < c.p || G.stock.rivets < c.r) {
+    say("ditche", "You need " + c.p + " Timber Planks and " + c.r + " Brass Rivets for the " + STAGE_NAMES[G.stages] + ". Come back with a fuller crate.");
+    Snd.fx.error(); return;
+  }
+  G.stock.planks -= c.p; G.stock.rivets -= c.r;
+  G.repair = { active: true, stage: G.stages, r: c.r, p: c.p, saved: 0, tries: 0, hits: 0, x: 0, dir: 1, speed: 66, zoneX: 0, zoneW: 12, marks: [], lock: 0, finish: 0 };
+  newZone();
+  G.wState = "bolt";
+  Snd.fx.select();
+  say("warden", "Bolting the " + STAGE_NAMES[G.stages] + ". Press Space or click the post when the marker crosses the gold zone.");
+  uiDirty.market = true; uiDirty.sheet = true;
+}
+function newZone() {
+  const R = G.repair;
+  R.zoneX = RNG.int(6, 60 - R.zoneW - 4);
+  R.speed = 62 + 24 * R.tries;
+}
+function strike() {
+  const R = G.repair;
+  if (!R.active || R.lock > 0 || R.finish > 0) return;
+  R.tries++; R.lock = 0.32;
+  const mx = R.x + 1;
+  const hit = mx >= R.zoneX - 1 && mx <= R.zoneX + R.zoneW;
+  G.hammerT = 0.18;
+  if (hit) {
+    R.hits++; R.marks.push(true);
+    G.hitStop = 0.05;
+    shake(2, 0.14);
+    Snd.fx.hammer();
+    FX.sparkBurst(BAR.inner + R.x + 1, BAR.y + 4, 16, 1);
+    if (R.r - R.saved > 1) { R.saved++; G.stock.rivets++; floater("RIVET SAVED", 162, 98, "L"); uiDirty.market = true; uiDirty.sheet = true; }
+    else floater("SWEET HIT", 162, 98, "L");
+    gainLimit(3);
+  } else {
+    R.marks.push(false);
+    Snd.fx.knock(); shake(1, 0.08);
+    floater("MISS", 162, 98, "G");
+  }
+  if (R.tries >= 3) R.finish = 0.7;
+  else newZone();
+}
+function updateRepair(dt) {
+  const R = G.repair;
+  if (!R.active) return;
+  R.lock = Math.max(0, R.lock - dt);
+  G.hammerT = Math.max(0, G.hammerT - dt);
+  if (R.finish > 0) {
+    R.finish -= dt;
+    if (R.finish <= 0) completeStage();
+    return;
+  }
+  R.x += R.dir * R.speed * dt;
+  if (R.x >= 58) { R.x = 58; R.dir = -1; }
+  if (R.x <= 0) { R.x = 0; R.dir = 1; }
+}
+function completeStage() {
+  const R = G.repair, si = R.stage;
+  G.repair = { active: false };
+  G.stages = si + 1;
+  G.wState = "idle";
+  gainXp(10, 162, 120); gainLimit(10);
+  Snd.fx.good(); Snd.fx.stamp();
+  FX.sparkBurst(162, 140, 18, 1.1);
+  G.signAt = G.clock;
+  if (si === 0) G.signTip = 1;
+  uiDirty.sheet = true; uiDirty.market = true;
+  showBanner("STAGE " + (si + 1) + " REPAIRED", "L");
+  const lines = stageScene(si);
+  if (si < 2) {
+    const rebate = STAGE_REBATE[si];
+    G.gold += rebate;
+    floater("+" + rebate + "G REBATE", 162, 108, "L");
+    Snd.fx.coin();
+    lines.push(["sarual", "Toll rebate under Form 27-C: " + rebate + " gold, paid in coins, billed to nobody. Spend it before the pines hear about it."]);
+  }
+  if (si === 2) Dlg.cutscene(lines, startVictory);
+  else Dlg.cutscene(lines, null);
+}
+function stageScene(si) {
+  if (si === 0) return [
+    ["warden", "Look at that. The arrow finally points out of the pines."],
+    ["ditche", "Darling, it points out of the pines at a very flattering angle. Two cups of dark roast, poured at arm's length. The runway demands posture."],
+    ["sarual", "Logging the signage repair as an authorized highway improvement. Form 27-B, moss waiver attached. Not camping."],
+    ["warden", "Correct. A brisk logistics situation. I was never lost, only early to the road."]
+  ];
+  if (si === 1) return [
+    ["barnaby", "Halt, landlubber. Creek Salvage Law, Article Nine: any Timber Plank within a spit of the water belongs to the creek."],
+    ["warden", "And the creek is represented by."],
+    ["barnaby", "Me. The waistcoat is tailored. The lawyer is optional."],
+    ["barnaby", "I accept a spare thermos lid and one hot coffee as the bridge inspection fee. Anything less be piracy."],
+    ["warden", "The lid is spare. The coffee is a gift, not a bribe.", false],
+    ["barnaby", "Inspection passed. I waive all union claims until Tuesday."],
+    ["sarual", "Today is not Monday."],
+    ["barnaby", "Then be grateful, matey. It is a very long Tuesday."]
+  ];
+  return [
+    ["ditche", "The Wayfinder Lantern holds steady and the coffee kettle is still hot. The Ridge Gate has never looked better, and I have seen runways."],
+    ["sarual", "Exit waiver stamped APPROVED, all three pads, zero marshmallows harmed."],
+    ["warden", "For the record, we were only taking the scenic route to a good cup of coffee."],
+    ["barnaby", "Noted, logged, and definitely not camping. Fair winds, Warden."]
+  ];
+}
+
+/* =====================================================================
+   REFUEL, FLARE
+   ===================================================================== */
+function refuel() {
+  if (G.state !== "play") return;
+  if (G.stock.planks <= 0) { say("barnaby", "No planks to burn, matey. A lantern be a hungry thing."); Snd.fx.error(); return; }
+  if (G.fuel >= 99.5) { say("warden", "The lantern is full. Burning a plank now would be vandalism."); Snd.fx.error(); return; }
+  G.stock.planks--; G.fuel = Math.min(100, G.fuel + 25);
+  Snd.fx.knock(); FX.dust(LANTERN_C.x, LANTERN_C.y + 12, 6);
+  floater("+25% FUEL", LANTERN_C.x, 40, "L");
+  uiDirty.market = true; uiDirty.sheet = true;
+}
+function triggerFlare(force) {
+  if (G.state !== "play" || G.flare.t > 0) return;
+  if (!force && G.limit < 100) { Snd.fx.error(); return; }
+  G.limit = 0;
+  G.flare = { t: FLARE_FREEZE, el: 0, ringT: 0 };
+  for (const r of G.raiders) { r.state = "shooed"; r.vx = (r.x < 160 ? -1 : 1) * 160; r.vy = -90; }
+  if (Eco.next) Eco.next.revealed = true;
+  Snd.fx.flare(); shake(2, 0.3);
+  showBanner("WAYFINDER FLARE", "L");
+  FX.ring(LANTERN_C.x, LANTERN_C.y, 110, 3, 1.9, 0.95);
+  say("warden", "WAYFINDER FLARE. The clock freezes, the pests scatter, and the next price spike shows its hand.");
+  const n = Eco.next;
+  if (n) say("ditche", "I see it too, darling: " + ITEM_BY[n.tpl.item].name + " heads " + (n.dir > 0 ? "up" : "down") + " soon.");
+  uiDirty.market = true;
+}
+function updateFlare(dt) {
+  const F = G.flare;
+  if (F.t <= 0) return;
+  F.t -= dt; F.el += dt; F.ringT -= dt;
+  if (F.ringT <= 0) { F.ringT = 0.75; FX.ring(LANTERN_C.x, LANTERN_C.y, 105, 3, 1.9, 0.9); }
+  if (F.t <= 0) { F.t = 0; say("warden", "The flare fades. The clock starts again."); }
+}
+
+/* =====================================================================
+   DUSK RAIDERS: squirrels, Barnaby, and a wandering ghost
+   ===================================================================== */
+const RAIDER_DEF = {
+  squirrel: { hp: 1, speed: 40, w: 12, h: 12, prefers: "rivets", say: ["NUTS!", "MINE.", "MAP?"] },
+  barnaby: { hp: 2, speed: 26, w: 16, h: 24, prefers: "planks", say: ["TREE LAW!", "SALVAGE!", "ARR."] },
+  ghost: { hp: 2, speed: 21, w: 12, h: 12, prefers: null, say: ["MARGINS.", "BOO.", "UNFILED."] }
+};
+function raiderHp(type) {
+  const base = RAIDER_DEF[type].hp;
+  return Math.max(1, G.stats.grit >= 2 ? base - 1 : base);
+}
+function spawnRaider() {
+  const type = RNG.pick(["squirrel", "squirrel", "squirrel", "squirrel", "barnaby", "ghost", "ghost"]);
+  const def = RAIDER_DEF[type];
+  let x, y;
+  if (type === "ghost" && RNG.chance(0.6)) { x = RNG.range(40, 280); y = -14; }
+  else if (RNG.chance(0.5)) { x = -18; y = RNG.range(136, 156) - (def.h > 12 ? 12 : 0); }
+  else { x = 334; y = RNG.range(136, 156) - (def.h > 12 ? 12 : 0); }
+  G.raiders.push({ type, x, y, hp: raiderHp(type), state: "in", loot: null, t: 0, ph: crand() * 6, stun: 0, vx: 0, vy: 0, speech: null, sayT: 0 });
+}
+function crateTarget(r) {
+  const def = RAIDER_DEF[r.type];
+  return { x: POS.crate.x + POS.crate.w / 2 - def.w / 2, y: POS.crate.y + POS.crate.h - def.h };
+}
+function stealFrom(r) {
+  const def = RAIDER_DEF[r.type];
+  const prefs = def.prefers ? [def.prefers, def.prefers === "planks" ? "rivets" : "planks"] : (RNG.chance(0.5) ? ["planks", "rivets"] : ["rivets", "planks"]);
+  let loot = null;
+  for (const k of prefs) if (G.stock[k] > 0) { loot = k; G.stock[k]--; break; }
+  if (!loot) { loot = "fuel"; G.fuel = Math.max(0, G.fuel - 10); }
+  r.loot = loot; r.state = "flee";
+  r.speech = RNG.pick(def.say); r.sayT = 1.2;
+  Snd.fx.steal(); shake(1, 0.1);
+  const what = loot === "planks" ? "1 Timber Plank" : loot === "rivets" ? "1 Brass Rivet" : "10 percent lantern fuel";
+  floater(loot === "fuel" ? "-10% FUEL" : "-1 " + (loot === "planks" ? "PLANK" : "RIVET"), r.x + 6, r.y - 6, "R");
+  FX.dust(r.x + def.w / 2, r.y + def.h, 6);
+  if (r.type === "barnaby") say("barnaby", "Maritime Tree Law, section twelve. I be seizing " + what + ", matey.");
+  else if (r.type === "ghost") say("barnaby", "The ghost took " + what + ". I filed an objection with Sarual.");
+  uiDirty.market = true; uiDirty.sheet = true;
+}
+function updateRaiders(dt) {
+  if (phase() === "dusk" && G.flare.t <= 0) {
+    G.raidTimer -= dt;
+    if (G.raidTimer <= 0) { G.raidTimer = 4.5; spawnRaider(); }
+  }
+  for (let i = G.raiders.length - 1; i >= 0; i--) {
+    const r = G.raiders[i], def = RAIDER_DEF[r.type];
+    r.t += dt; r.sayT = Math.max(0, r.sayT - dt);
+    const frozen = G.flare.t > 0 && r.state !== "shooed";
+    if (frozen) continue;
+    if (r.stun > 0) { r.stun -= dt; continue; }
+    if (r.state === "in") {
+      const tg = crateTarget(r);
+      const dx = tg.x - r.x, dy = tg.y - r.y, d = Math.hypot(dx, dy);
+      if (d < 6) stealFrom(r);
+      else {
+        const sp = def.speed * dt;
+        r.x += (dx / d) * sp; r.y += (dy / d) * sp;
+        if (r.type === "ghost") r.y += Math.sin(r.t * 3 + r.ph) * 0.35;
+      }
+    } else if (r.state === "flee") {
+      const dir = r.x < 160 ? -1 : 1;
+      r.x += dir * def.speed * 1.5 * dt;
+      if (r.type === "ghost") r.y += Math.sin(r.t * 3 + r.ph) * 0.3 - 8 * dt;
+      if (r.x < -30 || r.x > 350 || r.y < -30) G.raiders.splice(i, 1);
+    } else if (r.state === "shooed") {
+      r.x += r.vx * dt; r.y += r.vy * dt; r.vy += 160 * dt;
+      if (r.x < -40 || r.x > 360 || r.y > 200 || r.y < -60) G.raiders.splice(i, 1);
+    }
+  }
+}
+function raiderAt(wx, wy) {
+  const pad = 1 + Math.floor(G.stats.grit / 2);
+  for (let i = G.raiders.length - 1; i >= 0; i--) {
+    const r = G.raiders[i];
+    if (r.state === "shooed") continue;
+    const def = RAIDER_DEF[r.type];
+    if (wx >= r.x - pad && wx <= r.x + def.w + pad && wy >= r.y - pad && wy <= r.y + def.h + pad) return r;
+  }
+  return null;
+}
+function shoo(r) {
+  const def = RAIDER_DEF[r.type];
+  r.hp--;
+  G.hitStop = 0.06; shake(1, 0.08);
+  Snd.fx.shoo();
+  FX.dust(r.x + def.w / 2, r.y + def.h / 2, 7);
+  FX.sparkBurst(r.x + def.w / 2, r.y + def.h / 2, 4, 0.45);
+  if (G.stats.grit >= 4) for (const o of G.raiders) if (o !== r && o.state === "in") o.stun = 0.5;
+  if (r.hp > 0) { r.stun = 0.3; r.x += (r.x < 200 ? -4 : 4); floater("HIT", r.x + 4, r.y - 4, "K"); return; }
+  r.state = "shooed";
+  r.vx = (r.x < 160 ? -1 : 1) * 130; r.vy = -110;
+  if (r.loot) {
+    if (r.loot === "fuel") G.fuel = Math.min(100, G.fuel + 10); else G.stock[r.loot]++;
+    floater("RECOVERED", r.x + 6, r.y - 6, "L");
+    uiDirty.market = true; uiDirty.sheet = true;
+  } else floater("SHOO!", r.x + 4, r.y - 4, "L");
+  gainXp(5, r.x + 6, r.y - 12); gainLimit(3);
+}
+
+/* =====================================================================
+   TALK, INSPECT, COMBINE
+   ===================================================================== */
+function tipText() {
+  const n = Eco.next;
+  if (!n) return "";
+  n.revealed = true; uiDirty.market = true;
+  return ITEM_BY[n.tpl.item].name + " heads " + (n.dir > 0 ? "up" : "down");
+}
+function talkTo(who) {
+  const n = G.talkN[who]++;
+  const dusk = phase() === "dusk";
+  if (who === "warden") {
+    const L = [
+      "I am not lost. I am conducting a brisk, forward leaning detour with an empty mug.",
+      "Camping implies a tent. I have no tent. I have a mug and total confidence.",
+      "The map says we are here. The forest says we are somewhere more expensive.",
+      G.day === 3 ? "Final day. Ridge Gate by dusk, or I file a formal complaint with the trees." : "Day " + G.day + ". Still entirely on purpose.",
+      "If anyone asks, this is a logistics situation. If anyone insists, it is also a toll situation."
+    ];
+    say("warden", L[n % L.length]);
+  } else if (who === "ditche") {
+    if (dusk) { say("ditche", "Dusk, darling. I am packing the collection. Bolt the post and mind the critters."); return; }
+    if (G.coffeeBonus === 0) {
+      say("ditche", "Darling, no coffee, no fair deal. I walk this runway on dark roast and spite.");
+      say("ditche", "Pour a cup at the kettle, then we talk numbers.");
+    } else if (!G.tips.ditche) {
+      G.tips.ditche = true;
+      say("ditche", "Now we are talking. Word on the runway: " + tipText() + " soon. You did not hear it from me.");
+      Snd.fx.good();
+    } else {
+      const L = [
+        "These planks are my spring collection. Touch them and you buy them.",
+        "Brass rivets are the new black. Black is a coffee.",
+        "A forest is just a runway with worse lighting and more bark.",
+        "I once talked a toll bridge down twelve percent. It wanted to be convinced.",
+        "The goggles stay on my forehead. They are not for seeing, they are for being seen."
+      ];
+      say("ditche", L[n % L.length]);
+    }
+  } else if (who === "sarual") {
+    if (G.coffeeBonus === 0 && !dusk) {
+      say("sarual", "Form 27-B requires a hot cup attached. Coffee breaks are deductible freight, Warden. Cold ones are merely sad.");
+    } else if (!G.tips.sarual && !dusk) {
+      G.tips.sarual = true;
+      say("sarual", "I stamp, therefore I know. The toll ledger says " + tipText() + " soon.");
+      Snd.fx.good();
+    } else {
+      const L = [
+        "It was a damp Tuesday in the toll corridor. The moss waivers piled up like unpaid debts. I stamped them anyway.",
+        "Three ink pads. One for yes, one for no, one for ask me again at dusk.",
+        "Your detour is classified as a highway improvement. Not camping. I checked the box twice.",
+        "I count coffee breaks as freight. Do not tell the auditors. I am the auditors."
+      ];
+      say("sarual", L[n % L.length]);
+    }
+  } else if (who === "barnaby") {
+    if (dusk) { say("barnaby", "It be after hours, matey. The clock be off and the planks be fair game. Maritime Tree Law, section twelve."); return; }
+    const L = [
+      "Arr, Warden. Any plank left unattended past dusk be salvage under Maritime Tree Law. Keep an eye on them, matey.",
+      "I be a consultant, not a thief. The difference be paperwork.",
+      "The waistcoat be tailored. The tail be unionized.",
+      "When the lantern burns low, the planks belong to the tide. Or to me. Mostly me."
+    ];
+    say("barnaby", L[n % L.length]);
+  }
+  Snd.fx.select();
+}
+function stageDescription() {
+  if (G.stages === 0) return "A signpost with its arrow pointing back into the pines. Someone has a sense of humor, or a bad sense of direction.";
+  if (G.stages === 1) return "The arrow points out of the pines at last. A fine arrow. A trustworthy arrow. The Creek Bridge still wants planks.";
+  if (G.stages === 2) return "The signpost is fixed and the creek has a proper bridge. Only the Ridge Gate stands between you and a very good cup of coffee.";
+  return "A signpost, a bridge, and a gate. A highway improvement. Definitely not a campsite.";
+}
+const INSPECT = {
+  kettle: () => "The Crossroads Coffee Kettle. Brass lid, amber dome, crema band. It holds " + G.kettle.cups + " cups at 94.5 C. Click it to pour.",
+  lantern: () => "The Wayfinder Lantern. Fuel at " + Math.round(G.fuel) + " percent. It burns Timber Planks, which is a terrible idea that works.",
+  waypost: stageDescription,
+  crate: () => "The loose crate. It holds " + G.stock.planks + " Timber Planks and " + G.stock.rivets + " Brass Rivets. Everything about it says steal me.",
+  ditche: () => "Ditche. Goggles on the forehead, scarf tied for drama, treating the clearing like a runway. The knee pads are for kneeling at fair prices.",
+  sarual: () => "Sarual. Three ink pads, one green visor, zero smiles. Moss waivers stacked in neat, damp piles.",
+  barnaby: () => "Barnaby. A beaver in a tailored waistcoat. His tail is doing paperwork on the ground.",
+  warden: () => "Warden. Pine coat, brass buckle, an empty travel mug, and a firm belief that this was the plan.",
+  creek: () => G.stages >= 2 ? "The creek, now politely bridged." : "A creek with a broken bridge. Barnaby is already eyeing the planks.",
+  gate: () => G.stages >= 3 ? "The Ridge Gate stands open. Beyond it, a very good cup of coffee." : "The Ridge Gate is a frame of splinters and ambition."
+};
+function inspect(key) {
+  let text;
+  if (INSPECT[key]) { text = INSPECT[key](); say(key === "ditche" || key === "sarual" || key === "barnaby" ? key : "warden", text); }
+  else if (PUZZLE[key]) say("warden", PUZZLE[key].desc);
+  else if (ITEM_BY[key]) say("warden", ITEM_BY[key].desc);
+  Snd.fx.select();
+}
+function tryCombine(a, b) {
+  if (a === b) return false;
+  const rec = RECIPES.find(r => (r.a === a && r.b === b) || (r.a === b && r.b === a));
+  if (!rec) {
+    Snd.fx.bad();
+    say("warden", "I try to fit the " + PUZZLE[a].name + " to the " + PUZZLE[b].name + ". Nothing happens, except a small, judgmental silence from Sarual.");
+    return false;
+  }
+  G.sat[rec.a] = false; G.sat[rec.b] = false; G.sat[rec.out] = true;
+  G.crafted[rec.out] = true;
+  const cx = POS.warden.x + 8, cy = POS.warden.y;
+  FX.sparkBurst(cx, cy, 22, 1);
+  Snd.fx.good(); Snd.fx.level();
+  gainXp(25, cx, cy - 14);
+  if (rec.out === "pointer") {
+    G.stats.logi = Math.min(6, G.stats.logi + 1);
+    if (Eco.next) Eco.next.revealed = true;
+    say("warden", "The needle swings, wobbles, and locks onto the Crossroads Coffee Kettle. Of course it does.", false, true);
+    say("sarual", "True-ish north. Close enough for a toll corridor. Logistics rises by one, and the next price shock is now marked on the chart.");
+  } else if (rec.out === "roast") {
+    G.ditcheDisc = 0.2;
+    gainLimit(50);
+    say("ditche", "Now that wakes up the rivets. Thank You for Always and Ever. Take the crew rate, Warden.", false, true);
+    say("warden", "Ditche buy prices drop by 20 percent for the rest of the run, and the Limit Break gauge jumps by half.", true);
+  } else if (rec.out === "permit") {
+    G.stats.charm = Math.min(6, G.stats.charm + 1);
+    Snd.fx.stamp();
+    say("sarual", "Sarual sets down the coffee cup and stamps it APPROVED.", true, true);
+    say("sarual", "Brass Rivet cost for the final Ridge Gate repair is halved. Charm rises by one. Do not fold it.");
+  }
+  uiDirty.all = true;
+  return true;
+}
+
+/* =====================================================================
+   DAY FLOW, LOSS, VICTORY
+   ===================================================================== */
+function takeSnapshot() {
+  G.snapshot = JSON.parse(JSON.stringify({
+    gold: G.gold, stock: G.stock, fuel: G.fuel, limit: G.limit, xp: G.xp, stats: G.stats, stages: G.stages,
+    sat: G.sat, crafted: G.crafted, ditcheDisc: G.ditcheDisc, kettle: G.kettle, talkN: G.talkN, signTip: G.signTip
+  }));
+  G.snapshot.eco = Eco.snapshot();
+}
+function startDay(isRetry) {
+  Dlg.clear();
+  G.dayTime = 0; G.flare = { t: 0, el: 0, ringT: 0 }; G.raiders = []; G.raidTimer = 1.5;
+  G.coffeeBonus = 0; G.tradeXpToday = 0; G.tradesToday = 0; G.tips = {}; G.deals = {};
+  G.die = null; G.pour = { state: "idle", level: 0, lo: 0.6, hi: 0.76, t: 0, msg: "" }; G.repair = { active: false };
+  G.barn = null; G.wx = POS.warden.x; G.wState = "idle"; G.floaters = []; G.banner = null; G.haggleCd = 0;
+  Snd.fx.hissStop(); FX.clear();
+  if (!isRetry && G.day > 1) {
+    const before = G.fuel;
+    G.fuel = Math.min(100, G.fuel + 30);
+    if (G.fuel > before) say("sarual", "Dawn dew filed as precipitation, deductible as lantern fuel. Plus " + Math.round(G.fuel - before) + " percent.");
+  }
+  G.kettle.cups = Math.min(4, G.kettle.cups + (isRetry ? 0 : 1));
+  Eco.schedule(true);
+  G.news = null;
+  takeSnapshot();
+  G.state = "play";
+  say("warden", G.day === 1 ? "Market first, bolts at dusk. Not camping. Pour a cup at the kettle for the haggle bonus." : "Day " + G.day + ". " + (3 - G.stages) + " Waypost stage" + (3 - G.stages === 1 ? "" : "s") + " to go.");
+  uiDirty.all = true;
+  hideOverlay();
+}
+function onDusk() {
+  showBanner("DUSK CLEARING RUSH", "A");
+  Snd.fx.level();
+  say("barnaby", "Dusk, matey. Any plank left unattended be salvage under Maritime Tree Law.");
+  say("sarual", "Stalls closed. Bolt the Waypost, keep the lantern fueled, and shoo anything with a tail.");
+  uiDirty.all = true;
+}
+function endDay() {
+  G.raiders = [];
+  if (G.day >= 3) { loseGame("expired"); return; }
+  G.state = "summary";
+  Snd.fx.good();
+  showSummary();
+}
+function loseGame(reason) {
+  if (G.state === "loss") return;
+  G.state = "loss"; G.lossReason = reason;
+  Snd.fx.hissStop(); Snd.fx.lose(); Dlg.clear();
+  showLoss(reason);
+}
+function retryDay() {
+  const s = JSON.parse(JSON.stringify(G.snapshot));
+  G.gold = s.gold; G.stock = s.stock; G.limit = s.limit; G.xp = s.xp; G.stats = s.stats; G.stages = s.stages;
+  G.sat = s.sat; G.crafted = s.crafted; G.ditcheDisc = s.ditcheDisc; G.kettle = s.kettle; G.talkN = s.talkN; G.signTip = s.signTip;
+  G.fuel = Math.max(s.fuel, 75);
+  Eco.restore(s.eco);
+  startDay(true);
+}
+function newRun() {
+  if (!RNG.locked) RNG.init((Date.now() ^ ((Math.random() * 4294967296) >>> 0)) >>> 0); else RNG.init(RNG.seed);
+  const keepUi = { verb: "talk" };
+  G = freshGame();
+  Eco.init();
+  G.verb = keepUi.verb;
+  Dlg.clear(); FX.clear();
+  G.state = "intro";
+  showDayIntro();
+  uiDirty.all = true;
+}
+function startVictory() {
+  G.state = "victory";
+  G.ending = { t: 0 };
+  Snd.duck(0.25); Snd.fx.carol();
+  hideOverlay();
+  setTimeout(() => { if (G && G.state === "victory") showVictory(); }, 9000);
+}
+
+/* =====================================================================
+   FSM LABELS (shown in the ~ console)
+   ===================================================================== */
+const STATE_LABELS_ALL = [
+  "WARDEN_DENYING_BEING_LOST", "WARDEN_SEEKING_DARK_ROAST", "WARDEN_BOLTING_ON_PURPOSE",
+  "DITCHE_AWAITING_SECOND_MUG", "DITCHE_WALKING_THE_RUNWAY", "DITCHE_PACKING_THE_COLLECTION",
+  "SARUAL_STAMPING_MOSS_WAIVER", "SARUAL_FILING_COFFEE_BREAK",
+  "BARNABY_INVOKING_TREE_LAW", "BARNABY_LOITERING_LEGALLY",
+  "SQUIRREL_EYEING_MAP_SCRAP", "SQUIRREL_NAPPING_ON_RIVETS", "GHOST_JUDGING_MARGINS", "GHOST_DRIFTING_UNFILED"
+];
+function aiStates() {
+  const dusk = G.state === "play" && phase() === "dusk";
+  const sq = G.raiders.some(r => r.type === "squirrel" && r.state === "in");
+  const gh = G.raiders.some(r => r.type === "ghost" && r.state === "in");
+  const bn = G.raiders.some(r => r.type === "barnaby" && r.state === "in");
+  return [
+    ["Warden", G.repair.active ? "WARDEN_BOLTING_ON_PURPOSE" : (G.pour.state !== "idle" || G.kettle.cups === 0 || G.coffeeBonus === 0 && G.state === "play") ? "WARDEN_SEEKING_DARK_ROAST" : "WARDEN_DENYING_BEING_LOST"],
+    ["Ditche", dusk ? "DITCHE_PACKING_THE_COLLECTION" : G.coffeeBonus === 0 ? "DITCHE_AWAITING_SECOND_MUG" : "DITCHE_WALKING_THE_RUNWAY"],
+    ["Sarual", G.coffeeBonus > 0 ? "SARUAL_FILING_COFFEE_BREAK" : "SARUAL_STAMPING_MOSS_WAIVER"],
+    ["Barnaby", dusk || bn || G.barn ? "BARNABY_INVOKING_TREE_LAW" : "BARNABY_LOITERING_LEGALLY"],
+    ["Squirrel", sq ? "SQUIRREL_EYEING_MAP_SCRAP" : "SQUIRREL_NAPPING_ON_RIVETS"],
+    ["Ghost", gh ? "GHOST_JUDGING_MARGINS" : "GHOST_DRIFTING_UNFILED"]
+  ];
+}
+
+/* =====================================================================
+   MAIN SIMULATION STEP
+   ===================================================================== */
+function update(rawDt) {
+  G.clock += rawDt;
+  if (G.shake.t > 0) { G.shake.t -= rawDt; if (G.shake.t <= 0) G.shake.amp = 0; }
+  for (let i = G.floaters.length - 1; i >= 0; i--) { G.floaters[i].age += rawDt; if (G.floaters[i].age > G.floaters[i].life) G.floaters.splice(i, 1); }
+  if (G.banner) { G.banner.age += rawDt; if (G.banner.age > G.banner.life) G.banner = null; }
+  if (G.ending) G.ending.t += rawDt;
+  Dlg.update(rawDt); Dlg.cutUpdate(rawDt);
+  if (G.hitStop > 0) { G.hitStop -= rawDt; return; }
+  const dt = rawDt;
+  FX.update(dt);
+  if (G.news) G.news.age += dt;
+  if (G.state !== "play") return;
+
+  G.simT += dt;
+  Eco.update(dt);
+  G.haggleCd = Math.max(0, G.haggleCd - dt);
+  updateFlare(dt);
+  const wasDusk = phase() === "dusk";
+  if (G.flare.t <= 0) {
+    G.dayTime = Math.min(G.dayTime + dt, G.repair.active ? DAY_LEN : DAY_LEN + 1);
+    const drain = (phase() === "dusk" ? 2.2 : 0.8) * dt;
+    G.fuel = Math.max(0, G.fuel - drain);
+  }
+  if (!wasDusk && phase() === "dusk") onDusk();
+  if (G.fuel <= 0) { loseGame("lantern"); return; }
+  updateRaiders(dt);
+  updateDie(dt); updatePour(dt); updateRepair(dt);
+  /* Warden walks to wherever the current job needs him */
+  const tx = G.wState === "pour" ? 114 : G.wState === "bolt" ? 138 : POS.warden.x;
+  G.wx += clamp(tx - G.wx, -70 * dt, 70 * dt);
+  /* Barnaby confiscation visit */
+  if (G.barn) {
+    const B = G.barn; B.t += dt;
+    const target = POS.crate.x + 22;
+    if (B.phase === "in") { B.x += clamp(target - B.x, -180 * dt, 180 * dt); if (Math.abs(B.x - target) < 1) { B.phase = "grab"; B.t = 0; } }
+    else if (B.phase === "grab") {
+      if (!B.took && B.t > 0.2) { B.took = true; if (G.stock.planks > 0) { G.stock.planks--; floater("-1 PLANK", B.x + 4, POS.barnaby.y - 6, "R"); Snd.fx.steal(); uiDirty.market = true; uiDirty.sheet = true; } }
+      if (B.t > 0.7) B.phase = "out";
+    } else { B.x += 180 * dt; if (B.x > 340) G.barn = null; }
+  }
+  if (G.dayTime >= DAY_LEN && !G.repair.active && G.flare.t <= 0) endDay();
+}
+
+/* =====================================================================
+   WORLD RENDERING: everything lands on the locked 320x180 offscreen canvas
+   ===================================================================== */
+const [WORLD, WG] = mkCanvas(WORLD_W, WORLD_H);
+const [OUT, OG] = mkCanvas(WORLD_W, WORLD_H);
+const BG = bakeBackground();
+const rect = (g, x, y, w, h, ch) => { g.fillStyle = PAL[ch]; g.fillRect(rnd(x), rnd(y), w, h); };
+const dot = (g, x, y, ch) => { g.fillStyle = PAL[ch]; g.fillRect(rnd(x), rnd(y), 1, 1); };
+
+/* Bayer dithered darkness for dusk, cached as 16 patterns of #181d2c */
+const darkPat = [];
+function darkness(g, amount) {
+  const lv = clamp(Math.round(amount * 16), 0, 15);
+  if (lv <= 0) return;
+  if (!darkPat[lv]) {
+    const [tc, tg] = mkCanvas(4, 4);
+    tg.fillStyle = PAL.O;
+    for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) if (bayerAt(x, y) < lv / 16) tg.fillRect(x, y, 1, 1);
+    darkPat[lv] = g.createPattern(tc, "repeat");
+  }
+  g.fillStyle = darkPat[lv];
+  g.fillRect(0, HORIZON - 30, WORLD_W, WORLD_H - HORIZON + 30);
+}
+
+const FIREFLIES = [];
+{
+  const r = mulberry32(4242);
+  for (let i = 0; i < 16; i++) FIREFLIES.push({ bx: 30 + r() * 260, by: 90 + r() * 70, ph: r() * 6.28, sp: 0.3 + r() * 0.5 });
+}
+
+/* steam sources, ticked from the main loop */
+const steamClock = { k: 0, w: 0 };
+function sceneTick(dt) {
+  if (!G) return;
+  steamClock.k -= dt; steamClock.w -= dt;
+  if (steamClock.k <= 0) {
+    steamClock.k = 0.1 + crand() * 0.05;
+    FX.steam(POS.kettle.x + 5, POS.kettle.y - 1, "K");
+    FX.steam(POS.kettle.x + 6, POS.kettle.y - 1, "G");
+  }
+  if (steamClock.w <= 0) {
+    steamClock.w = G.coffeeBonus > 0 ? 0.16 : 0.34;
+    const wardenFlip = G.state === "victory";
+    const mx = rnd(G.wx) + (wardenFlip ? 3 : 12);
+    FX.steam(mx, POS.warden.y + 9, "K");
+    FX.steam(mx + 1, POS.warden.y + 9, "G");
+  }
+}
+
+/* ---------- structures ---------- */
+function drawStallFront(g) {
+  /* parts counter in front of Ditche */
+  rect(g, 14, 141, 46, 13, "D"); rect(g, 14, 141, 46, 1, "B"); rect(g, 14, 142, 46, 1, "W"); rect(g, 14, 153, 46, 1, "O");
+  for (let x = 20; x < 58; x += 8) rect(g, x, 143, 1, 10, "O");
+  /* planks stack, rivet pile, coffee sacks on the counter */
+  rect(g, 17, 137, 14, 2, "W"); rect(g, 18, 135, 13, 2, "D"); rect(g, 17, 139, 14, 2, "D"); rect(g, 17, 137, 1, 2, "L");
+  dot(g, 36, 140, "L"); dot(g, 38, 139, "A"); dot(g, 40, 140, "L"); dot(g, 37, 138, "B"); dot(g, 39, 138, "L"); rect(g, 35, 140, 7, 1, "B");
+  rect(g, 47, 136, 8, 5, "C"); rect(g, 47, 136, 8, 1, "K"); rect(g, 47, 140, 8, 1, "D");
+}
+function drawDeskFront(g) {
+  rect(g, 66, 141, 36, 13, "D"); rect(g, 66, 141, 36, 1, "B"); rect(g, 66, 142, 36, 1, "W"); rect(g, 66, 153, 36, 1, "O");
+  for (let x = 74; x < 100; x += 10) rect(g, x, 143, 1, 10, "O");
+  /* three ink pads, a paper stack, and a stamp */
+  rect(g, 70, 139, 5, 2, "R"); rect(g, 77, 139, 5, 2, "M"); rect(g, 84, 139, 5, 2, "S");
+  rect(g, 70, 138, 5, 1, "O"); rect(g, 77, 138, 5, 1, "O"); rect(g, 84, 138, 5, 1, "O");
+  rect(g, 92, 137, 7, 4, "K"); rect(g, 92, 140, 7, 1, "G"); rect(g, 92, 137, 7, 1, "L");
+  rect(g, 80, 134, 2, 4, "D"); rect(g, 79, 133, 4, 1, "B");
+}
+function drawBridge(g) {
+  const done = G.stages >= 2;
+  rect(g, 239, 148, 3, 10, "D"); rect(g, 278, 148, 3, 10, "D"); rect(g, 258, 150, 3, 8, "D");
+  const plank = (x0, x1) => {
+    rect(g, x0, 142, x1 - x0, 11, "W"); rect(g, x0, 142, x1 - x0, 1, "B");
+    for (let x = x0 + 4; x < x1; x += 4) rect(g, x, 143, 1, 10, "D");
+    rect(g, x0, 153, x1 - x0, 2, "D"); rect(g, x0, 155, x1 - x0, 1, "O");
+  };
+  if (done) {
+    plank(240, 280);
+    rect(g, 240, 130, 3, 13, "D"); rect(g, 258, 130, 3, 13, "D"); rect(g, 277, 130, 3, 13, "D");
+    rect(g, 240, 130, 1, 13, "W"); rect(g, 258, 130, 1, 13, "W"); rect(g, 277, 130, 1, 13, "W");
+    rect(g, 240, 134, 40, 2, "W"); rect(g, 240, 136, 40, 1, "O"); rect(g, 240, 134, 40, 1, "B");
+  } else {
+    plank(240, 251); plank(269, 280);
+    /* a broken plank dangling into the creek */
+    for (let i = 0; i < 9; i++) { dot(g, 251 + i, 143 + Math.floor(i * 0.9), "W"); dot(g, 251 + i, 144 + Math.floor(i * 0.9), "D"); }
+    dot(g, 262, 152, "O");
+    rect(g, 240, 132, 3, 11, "D"); rect(g, 278, 136, 3, 7, "D"); dot(g, 279, 135, "D");
+  }
+}
+function drawGate(g) {
+  const done = G.stages >= 3;
+  const lh = done ? 56 : 30, rh = done ? 56 : 44;
+  rect(g, 284, 150 - lh, 4, lh, "D"); rect(g, 284, 150 - lh, 1, lh, "W"); rect(g, 287, 150 - lh, 1, lh, "O");
+  rect(g, 304, 150 - rh, 4, rh, "D"); rect(g, 304, 150 - rh, 1, rh, "W"); rect(g, 307, 150 - rh, 1, rh, "O");
+  rect(g, 282, 148, 8, 3, "O"); rect(g, 302, 148, 8, 3, "O");
+  dot(g, 285, 150 - lh - 1, "D"); dot(g, 287, 150 - lh - 2, "D"); dot(g, 305, 150 - rh - 1, "D");
+  if (done) {
+    rect(g, 280, 92, 32, 4, "W"); rect(g, 280, 92, 32, 1, "B"); rect(g, 280, 96, 32, 1, "O");
+    rect(g, 288, 98, 16, 9, "D"); rect(g, 288, 98, 16, 1, "W"); rect(g, 288, 107, 16, 1, "O");
+    g.drawImage(textCanvas("EXIT", "L", false), 292, 100);
+    /* small gate lantern */
+    rect(g, 295, 108, 2, 2, "O"); rect(g, 294, 110, 4, 4, "A"); rect(g, 295, 111, 2, 2, "L"); rect(g, 294, 114, 4, 1, "B");
+    /* open doors */
+    rect(g, 288, 100 + 8, 2, 40, "W"); rect(g, 302, 108, 2, 40, "W");
+  } else {
+    rect(g, 290, 146, 18, 3, "D"); rect(g, 290, 146, 18, 1, "W"); dot(g, 289, 147, "O"); dot(g, 308, 145, "D");
+    rect(g, 286, 123, 10, 2, "D"); dot(g, 296, 124, "D");
+  }
+}
+function drawCrate(g) {
+  const c = POS.crate;
+  rect(g, c.x, c.y, c.w, c.h, "W");
+  rect(g, c.x, c.y, c.w, 1, "B"); rect(g, c.x, c.y + c.h - 1, c.w, 1, "O");
+  rect(g, c.x, c.y, 1, c.h, "L"); rect(g, c.x + c.w - 1, c.y, 1, c.h, "O");
+  rect(g, c.x + 2, c.y + 1, 1, c.h - 2, "D"); rect(g, c.x + c.w - 4, c.y + 1, 1, c.h - 2, "D");
+  rect(g, c.x + 1, c.y + 6, c.w - 2, 1, "D");
+  /* loose planks and rivet glints scale with stock */
+  const np = Math.min(6, G.stock.planks), nr = Math.min(8, G.stock.rivets);
+  for (let i = 0; i < np; i++) { rect(g, c.x + 1 + (i % 2) * 2, c.y - 2 - i * 2, 14, 2, i % 2 ? "W" : "D"); rect(g, c.x + 1 + (i % 2) * 2, c.y - 2 - i * 2, 1, 2, "L"); }
+  for (let i = 0; i < nr; i++) dot(g, c.x + 16 + (i % 3), c.y - 1 - Math.floor(i / 3), i % 2 ? "L" : "A");
+  T(g, "P" + G.stock.planks + " R" + G.stock.rivets, c.x + 1, c.y + c.h + 2, "K");
+}
+function drawWaypost(g) {
+  const w = POS.waypost;
+  /* a bobbing brass arrow points at the post when dusk work is ready */
+  if (G.state === "play" && phase() === "dusk" && G.stages < 3 && !G.repair.active) {
+    const bob = Math.floor(G.clock * 3) % 2;
+    const ax = w.x + 4, ay = w.y - 9 + bob;
+    rect(g, ax, ay, 4, 2, "A"); rect(g, ax + 1, ay + 2, 2, 1, "A"); rect(g, ax + 1, ay + 3, 2, 1, "L");
+  }
+  if (G.stages === 0) { g.drawImage(SPR.waypostBroken.n, w.x, w.y); }
+  else {
+    g.drawImage(SPR.waypostSignpost.n, w.x, w.y);
+    const t = G.clock - (G.signAt === undefined ? -99 : G.signAt);
+    const tip = t < 0.45 ? (Math.floor(t * 14) % 2 ? 2 : 0) : 1;
+    /* shift the arrow tip (columns 8 to 11 of rows 2 and 3) when Stage 1 finishes */
+    g.drawImage(SPR.waypostSignpost.n, 8, 2, 4, 2, w.x + 8 + tip, w.y + 2, 4, 2);
+  }
+}
+function drawLantern(g, t) {
+  const sway = Math.sin(t * 0.9) * 1.7;
+  const lx = LANTERN_C.x - 6 + rnd(sway), ly = 52;
+  for (let i = 0; i < 21; i++) {
+    const off = rnd(sway * Math.pow(i / 21, 1.5));
+    dot(g, 164 + off, 31 + i, i % 2 ? "G" : "S");
+  }
+  g.drawImage(SPR.wayfinderLantern.n, lx, ly);
+  /* alternate the K core pixels with L on slow beats */
+  if (Math.floor(t / 1.1) % 2) { g.fillStyle = PAL.L; g.fillRect(lx + 5, ly + 5, 2, 2); }
+  if (G.fuel < 22 && Math.floor(t * 7) % 3 === 0) { g.fillStyle = PAL.B; g.fillRect(lx + 5, ly + 5, 2, 2); }
+}
+
+/* ---------- characters and critters ---------- */
+function flags(i) {
+  const t = G.clock + i * 1.7;
+  return { beat: Math.floor(t * 1.1) & 1, blink: (t % (3.3 + i * 0.45)) < 0.13 };
+}
+function drawRaider(g, r) {
+  const def = RAIDER_DEF[r.type];
+  const flip = r.x + def.w / 2 > LANTERN_C.x;
+  const x = rnd(r.x + (r.stun > 0 ? (Math.floor(G.clock * 40) % 2 ? 1 : -1) : 0)), y = rnd(r.y);
+  contactShadow(g, x + def.w / 2, y + def.h - 1, def.w / 2 - 1);
+  if (r.type === "barnaby") drawChar(g, "barnaby", x, y, { flip, ...flags(3) });
+  else if (r.type === "squirrel") drawSmall(g, "squirrel", x, y + (Math.floor(G.clock * 8 + r.ph) % 2 && r.state !== "shooed" ? -1 : 0), flip);
+  else drawSmall(g, ("ghost"), x, y + ((Math.floor(G.clock * 2.2 + r.ph) & 1) ? 1 : 0), flip);
+  if (r.loot && r.loot !== "fuel") {
+    if (r.loot === "planks") { rect(g, x + 2, y - 3, 7, 2, "W"); rect(g, x + 2, y - 3, 1, 2, "L"); } else { dot(g, x + 4, y - 2, "L"); dot(g, x + 5, y - 2, "A"); }
+  }
+  if (r.sayT > 0 && r.speech) {
+    const w = textW(r.speech) + 6;
+    drawWin(g, x + def.w / 2 - w / 2, y - 14, w, 11);
+    TC(g, r.speech, x + def.w / 2, y - 11, "K", false);
+  }
+}
+function drawHammer(g) {
+  if (G.hammerT <= 0) return;
+  const up = G.hammerT > 0.09;
+  const x = rnd(G.wx) + 14, y = POS.warden.y + (up ? -2 : 10);
+  rect(g, x, y, 5, 3, "G"); rect(g, x, y, 5, 1, "K"); rect(g, x, y + 2, 5, 1, "S");
+  rect(g, x + 2, y + 3, 1, up ? 7 : 5, "D");
+}
+function drawScene(g) {
+  const t = G.clock;
+  const ents = [];
+  const vic = G.state === "victory";
+  const e = vic ? G.ending.t : 0;
+  const wf = flags(0), df = flags(1), sf = flags(2), bf = flags(3);
+  const walk = (delay, from, to, dur) => (e < delay ? from : lerp(from, to, clamp((e - delay) / dur, 0, 1)));
+  const bob = (moving) => (moving ? (Math.floor(t * 6) & 1) : 0);
+  /* Warden */
+  {
+    let x = G.wx, mov = false;
+    if (vic) { x = walk(1.2, POS.warden.x, 330, 8); mov = e > 1.2 && x < 329; }
+    ents.push({ y: 154, f() { contactShadow(g, rnd(x) + 8, 153, 6); drawChar(g, "warden", x, POS.warden.y, { flip: vic ? false : G.wState === "bolt" ? false : false, beat: mov ? bob(true) : wf.beat, blink: wf.blink }); drawHammer(g); } });
+  }
+  /* Ditche */
+  {
+    let x = POS.ditche.x, mov = false;
+    if (vic) { x = walk(1.6, POS.ditche.x, 330, 9); mov = e > 1.6 && x < 329; }
+    ents.push({ y: 154, f() { contactShadow(g, rnd(x) + 8, 153, 6); drawChar(g, "ditche", x, POS.ditche.y, { beat: mov ? bob(true) : df.beat, blink: df.blink }); } });
+  }
+  /* Sarual */
+  {
+    let x = POS.sarual.x, mov = false;
+    if (vic) { x = walk(2.0, POS.sarual.x, 330, 9.5); mov = e > 2.0 && x < 329; }
+    ents.push({ y: 154, f() { contactShadow(g, rnd(x) + 8, 153, 6); drawChar(g, "sarual", x, POS.sarual.y, { beat: mov ? bob(true) : sf.beat, blink: sf.blink }); } });
+  }
+  /* Barnaby at his creek bank post, a visiting confiscator, or waving off the ending */
+  {
+    const visitor = G.barn;
+    const show = vic || visitor || phase() === "market" || G.state === "cut" || G.state === "title" || G.state === "intro";
+    if (show) {
+      const x = visitor ? visitor.x : POS.barnaby.x;
+      ents.push({ y: 154, f() { contactShadow(g, rnd(x) + 8, 153, 6); drawChar(g, "barnaby", x, POS.barnaby.y, { flip: true, beat: visitor ? bob(true) : bf.beat, blink: bf.blink }); } });
+    }
+  }
+  /* waypost, crate, raiders */
+  ents.push({ y: 150, f() { contactShadow(g, POS.waypost.x + 6, 149, 6); drawWaypost(g); } });
+  ents.push({ y: 158, f() { contactShadow(g, POS.crate.x + 10, 157, 11); drawCrate(g); } });
+  for (const r of G.raiders) ents.push({ y: r.y + RAIDER_DEF[r.type].h, f() { drawRaider(g, r); } });
+  ents.push({ y: 155, f() { drawStallFront(g); drawDeskFront(g); } });
+  ents.sort((a, b) => a.y - b.y);
+  for (const en of ents) en.f();
+  /* the kettle sits on its table, drawn with the entities so steam rises over it */
+  g.drawImage(SPR.coffeeKettle.n, POS.kettle.x, POS.kettle.y);
+}
+
+/* ---------- in-canvas tactile mechanics ---------- */
+function drawTimingBar(g) {
+  const R = G.repair;
+  if (!R.active) return;
+  const done = R.finish > 0;
+  drawWin(g, BAR.x - 6, BAR.y - 15, BAR.w + 12, 38);
+  T(g, "BOLT " + Math.min(3, R.tries + (done ? 0 : 1)) + "/3  " + STAGE_NAMES[R.stage].toUpperCase(), BAR.x - 2, BAR.y - 11, "K");
+  rect(g, BAR.x, BAR.y, BAR.w, BAR.h, "K");
+  rect(g, BAR.x + 1, BAR.y + 1, BAR.w - 2, BAR.h - 2, "O");
+  rect(g, BAR.inner, BAR.y + 1, BAR.innerW, BAR.h - 2, "S");
+  rect(g, BAR.inner + R.zoneX, BAR.y + 1, R.zoneW, BAR.h - 2, "L");
+  rect(g, BAR.inner + R.zoneX, BAR.y + 1, 1, BAR.h - 2, "A"); rect(g, BAR.inner + R.zoneX + R.zoneW - 1, BAR.y + 1, 1, BAR.h - 2, "A");
+  if (!done) {
+    rect(g, BAR.inner + R.x - 1, BAR.y - 1, 5, BAR.h + 2, "O");
+    rect(g, BAR.inner + R.x, BAR.y, 3, BAR.h, "K");
+  }
+  for (let i = 0; i < 3; i++) {
+    const m = R.marks[i];
+    rect(g, BAR.x + 20 + i * 9, BAR.y + 11, 7, 6, "O");
+    rect(g, BAR.x + 21 + i * 9, BAR.y + 12, 5, 4, m === undefined ? "G" : m ? "L" : "R");
+  }
+  if (R.tries === 0) TC(g, "SPACE OR CLICK THE POST", BAR.x + BAR.w / 2, BAR.y + 25, "L");
+  else if (R.saved > 0) T(g, "SAVED " + R.saved, BAR.x + 46, BAR.y + 12, "L");
+}
+function drawDie(g) {
+  const D = G.die;
+  if (!D) return;
+  const frame = D.phase === "fly" ? DIE_FRAMES[Math.floor(D.t * 16) % DIE_FRAMES.length] : DIE_FRAMES[0];
+  const x = rnd(D.x), y = rnd(D.y);
+  contactShadow(g, x + 11, 172, 8 - Math.min(5, Math.max(0, Math.floor((172 - y) / 12))));
+  g.drawImage(frame, x, y);
+  const str = String(D.face);
+  g.drawImage(textCanvas(str, "O", false), x + 11 - Math.floor(textW(str) / 2), y + 8);
+  if (D.phase !== "fly" && D.result === "NATURAL 20") { dot(g, x + 1, y + 2, "L"); dot(g, x + 20, y + 3, "L"); dot(g, x + 10, y - 2, "L"); dot(g, x + 10, y + 22, "A"); }
+  if (D.phase !== "fly" && D.result === "NATURAL 1") { dot(g, x - 1, y - 1, "R"); dot(g, x + 22, y - 1, "R"); dot(g, x + 22, y + 22, "R"); dot(g, x - 1, y + 22, "R"); }
+  /* live check formula */
+  const wx = 62, wy = 6, ww = 196;
+  drawWin(g, wx, wy, ww, 34);
+  TC(g, "HAGGLE: " + ITEM_BY[D.k].name.toUpperCase(), wx + ww / 2, wy + 5, "L");
+  TC(g, "D20 + CHARM " + G.stats.charm + " + COFFEE " + G.coffeeBonus + " VS DC " + D.dc, wx + ww / 2, wy + 13, "K");
+  if (D.phase === "fly") TC(g, "ROLLING...", wx + ww / 2, wy + 22, "G");
+  else {
+    const total = D.nat + G.stats.charm + G.coffeeBonus;
+    const ok = D.result === "NATURAL 20" || D.result === "SUCCESS";
+    TC(g, D.nat + " + " + G.stats.charm + " + " + G.coffeeBonus + " = " + total + "  " + D.result, wx + ww / 2, wy + 22, ok ? "L" : "R");
+  }
+}
+function drawPourGauge(g) {
+  const P = G.pour;
+  if (P.state === "idle") return;
+  const gx = rnd(G.wx) - 12, gy = 88, gh = 44, gw = 8;
+  drawWin(g, gx - 5, gy - 14, gw + 36, gh + 24);
+  T(g, "POUR", gx - 1, gy - 10, "L");
+  rect(g, gx - 1, gy - 1, gw + 2, gh + 2, "K");
+  rect(g, gx, gy, gw, gh, "O");
+  const full = gh - 6;                                   /* the rim sits 6px below the top */
+  const fy = (lv) => gy + gh - 1 - Math.round(lv * full);
+  rect(g, gx + 1, fy(P.hi), gw - 2, fy(P.lo) - fy(P.hi), "S");
+  rect(g, gx + 1, fy(P.hi), gw - 2, 1, "L"); rect(g, gx + 1, fy(P.lo), gw - 2, 1, "L");
+  const lvl = Math.min(1.12, P.level);
+  const top = fy(lvl);
+  rect(g, gx + 1, top, gw - 2, gy + gh - 1 - top, "C");
+  if (lvl > 0) rect(g, gx + 1, top, gw - 2, 1, "K");
+  rect(g, gx - 3, fy(1), gw + 6, 1, "R");
+  T(g, "RIM", gx + gw + 3, fy(1) - 2, "R");
+  T(g, "BAND", gx + gw + 3, fy((P.lo + P.hi) / 2) - 2, "L");
+  if (P.state === "ready") T(g, "HOLD", gx + gw + 3, gy + gh - 8, "K");
+  if (P.state === "result") TC(g, P.msg, gx + 16, gy + gh + 4, P.msg.indexOf("PERFECT") === 0 ? "L" : "R");
+  /* the stream from the kettle spout down into the mug */
+  if (P.state === "filling") {
+    const sx = POS.kettle.x, sy = POS.kettle.y + 5, my = POS.warden.y + 11;
+    const endY = P.level > 1 ? 156 : my;
+    for (let y = sy; y < endY; y++) if (((y + Math.floor(G.clock * 40)) % 3) !== 0) dot(g, sx, y, "C");
+    dot(g, sx, sy, "K");
+  }
+}
+function drawFloaters(g) {
+  for (const f of G.floaters) {
+    const a = f.age / f.life;
+    if (a > 0.7 && bayerAt(rnd(f.x), rnd(f.y)) < (a - 0.7) / 0.3) continue;
+    TC(g, f.text, f.x, f.y - f.age * 14, f.col);
+  }
+}
+function drawBanner(g) {
+  const b = G.banner;
+  if (!b) return;
+  const a = b.age / b.life;
+  const w = textW(b.text) * 2 + 2;
+  const cx = 160, y = 42;
+  rect(g, 0, y - 4, WORLD_W, 24, "O");
+  rect(g, 0, y - 4, WORLD_W, 1, b.col); rect(g, 0, y + 19, WORLD_W, 1, b.col);
+  const shown = a < 0.12 ? Math.floor((a / 0.12) * b.text.length) : b.text.length;
+  const txt = b.text.slice(0, shown);
+  TS(g, txt, cx - w / 2, y + 2, b.col, 2);
+}
+function drawNewsToast(g) {
+  const n = G.news;
+  if (!n || n.age > 5 || G.die) return;
+  const arrow = n.dir > 0 ? "{" : "}";
+  const s = n.region + ": " + ITEM_BY[n.item].name.toUpperCase() + " " + arrow;
+  const w = textW(s) + 8;
+  drawWin(g, 160 - w / 2, 3, w, 12);
+  TC(g, s, 160, 6, n.dir > 0 ? "L" : "A");
+}
+function drawSentence(g) {
+  if (!G.hover || G.state !== "play") return;
+  const s = G.hover.label;
+  const w = textW(s) + 8;
+  rect(g, 2, 168, w, 10, "O"); rect(g, 2, 168, w, 1, "G");
+  T(g, s, 6, 171, "K", false);
+}
+function drawFlareHud(g) {
+  const F = G.flare;
+  if (F.t <= 0) return;
+  const s = "CLOCK FROZEN " + Math.ceil(F.t) + "S";
+  drawWin(g, 160 - (textW(s) + 10) / 2, 18, textW(s) + 10, 12);
+  TC(g, s, 160, 21, "L");
+}
+
+/* a small pixel compass whose needle locks on the kettle once the True-ish North Pointer is crafted */
+function drawPointer(g) {
+  if (!G.crafted.pointer) return;
+  const cx = 18, cy = 160;
+  drawWin(g, cx - 12, cy - 12, 24, 24);
+  const a = Math.atan2(POS.kettle.y + 6 - cy, POS.kettle.x + 6 - cx) + Math.sin(G.clock * 2) * 0.05;
+  for (let i = 1; i < 9; i++) dot(g, cx + Math.cos(a) * i, cy + Math.sin(a) * i, i > 6 ? "R" : "L");
+  for (let i = 1; i < 5; i++) dot(g, cx - Math.cos(a) * i, cy - Math.sin(a) * i, "G");
+  dot(g, cx, cy, "K");
+}
+
+/* ---------- full frame ---------- */
+function renderWorld() {
+  const g = WG, t = G.clock;
+  const night = (G.state === "victory") ? 0.04 : (G.state === "title" || G.state === "intro") ? 0.3 : nightLevel();
+  g.drawImage(skyFor(night), 0, 0);
+  drawStars(g, t, night);
+  g.drawImage(BG, 0, 0);
+  /* creek shimmer */
+  for (let i = 0; i < 26; i++) {
+    const y = HORIZON + 6 + ((i * 11 + Math.floor(t * 5 + i * 3)) % 70);
+    const x = 247 + ((i * 7) % 22) + Math.floor(Math.sin(t * 0.8 + i) * 2) - Math.floor((y - HORIZON) * 0.08) + Math.floor((y - HORIZON) * 0.06);
+    if (y > 136 && y < 158 && x > 238 && x < 282 && G.stages >= 2) continue;
+    dot(g, x, y, i % 3 ? "G" : "K");
+  }
+  /* puddle reflects flickering lantern pixels */
+  for (let k = 0; k < 5; k++) {
+    const h = hash2(k, Math.floor(t * 7));
+    if (h > 0.45) dot(g, 46 + Math.floor(hash2(k + 9, Math.floor(t * 7)) * 14), 166 + (k % 3), h > 0.8 ? "L" : "A");
+  }
+  drawBridge(g); drawGate(g);
+  updateFog(t, night);
+  g.drawImage(fogCanvas, 0, FOG_Y0);
+  darkness(g, clamp((night - 0.36) * 0.55, 0, 0.42));
+  const boost = G.flare.t > 0 ? clamp(Math.min(G.flare.el / 0.3, G.flare.t / 1.0, 1), 0, 1) : 0;
+  const lowFuel = G.fuel < 22 ? 0.6 + 0.4 * Math.sin(t * 17) : 1;
+  g.save();
+  drawLightRings(g, LANTERN_C.x, LANTERN_C.y, t, boost);
+  g.restore();
+  drawLantern(g, t);
+  drawScene(g);
+  /* fireflies */
+  if (night > 0.2) {
+    for (const f of FIREFLIES) {
+      const x = f.bx + Math.sin(t * f.sp + f.ph) * 22, y = f.by + Math.sin(t * f.sp * 1.4 + f.ph * 1.3) * 11;
+      if (Math.sin(t * 2.2 + f.ph) > -0.25) { dot(g, x, y, "L"); if (Math.sin(t * 2.2 + f.ph) > 0.6) { dot(g, x + 1, y, "A"); dot(g, x - 1, y, "A"); } }
+    }
+  }
+  /* victory snow and a decorated pine */
+  if (G.state === "victory") drawEnding(g, t);
+  FX.drawParts(g);
+  FX.drawRings(g);
+  /* mechanics and labels */
+  if (G.state !== "victory") {
+    drawPointer(g);
+    drawTimingBar(g);
+    drawPourGauge(g);
+    drawDie(g);
+    drawFloaters(g);
+    drawFlareHud(g);
+    drawNewsToast(g);
+    drawBanner(g);
+    drawSentence(g);
+  }
+  if (G.flare.t > 0 && G.flare.el < 0.45) FX.flash(g, 0.7 * (1 - G.flare.el / 0.45));
+  void lowFuel;
+}
+function drawEnding(g, t) {
+  const e = G.ending.t;
+  /* the Christmas pine at left with twinkling lights */
+  const tx = 24, ty = 92;
+  for (let r = 0; r < 52; r++) {
+    const hw = 2 + Math.floor(r * 0.28 + (r % 9 > 6 ? 1 : 0));
+    rect(g, tx - hw, ty + r, hw * 2 + 1, 1, r % 9 < 3 ? "M" : "T");
+    dot(g, tx + hw, ty + r, "M");
+  }
+  rect(g, tx - 2, ty + 52, 5, 8, "D");
+  for (let i = 0; i < 18; i++) {
+    const r = Math.floor(hash2(i, 3) * 48) + 4, hw = 2 + Math.floor(r * 0.28);
+    const x = tx - hw + Math.floor(hash2(i, 9) * (hw * 2 + 1));
+    if (Math.floor(t * 2 + i) % 3 !== 0) dot(g, x, ty + r, ["R", "L", "A", "K"][i % 4]);
+  }
+  rect(g, tx - 1, ty - 3, 3, 3, "L"); dot(g, tx, ty - 4, "L"); dot(g, tx - 2, ty - 2, "A"); dot(g, tx + 2, ty - 2, "A");
+  /* snow: dithered flakes drifting down */
+  for (let i = 0; i < 70; i++) {
+    const x = (hash2(i, 1) * 330 + Math.sin(t * 0.7 + i) * 6) % 320;
+    const y = (hash2(i, 2) * 190 + t * (10 + hash2(i, 5) * 12)) % 180;
+    dot(g, x, y, i % 4 ? "K" : "G");
+  }
+  /* banner ribbon */
+  if (e > 6) {
+    const s = CHRISTMAS_BANNER, shown = Math.min(s.length, Math.floor((e - 6) * 16));
+    rect(g, 0, 22, WORLD_W, 22, "O"); rect(g, 0, 22, WORLD_W, 1, "L"); rect(g, 0, 43, WORLD_W, 1, "L");
+    for (let x = 0; x < WORLD_W; x += 8) { dot(g, x, 24, "R"); dot(g, x + 4, 24, "M"); dot(g, x, 41, "M"); dot(g, x + 4, 41, "R"); }
+    TC(g, s.slice(0, 22).slice(0, Math.min(22, shown)), 160, 28, "L");
+    if (shown > 22) TC(g, s.slice(22, shown), 160, 36, "K");
+  }
+}
+function presentFrame() {
+  let src = WORLD;
+  if (G.shake.t > 0 && G.shake.amp > 0) {
+    const a = G.shake.amp;
+    const sx = Math.floor(crand() * (a * 2 + 1)) - a, sy = Math.floor(crand() * (a * 2 + 1)) - a;
+    OG.fillStyle = PAL.O; OG.fillRect(0, 0, WORLD_W, WORLD_H);
+    OG.drawImage(WORLD, sx, sy);
+    src = OUT;
+  }
+  const pulse = G.flare.t > 0 ? clamp(Math.min(G.flare.el / 0.25, G.flare.t / 0.8, 1), 0, 1) : 0;
+  Display.present(src, G.clock, pulse);
+}
+
+/* ---------- hover and click targets ---------- */
+const VERB_TEXT = { talk: "TALK TO", haggle: "HAGGLE WITH", inspect: "INSPECT", combine: "COMBINE" };
+function hitTest(wx, wy) {
+  const r = raiderAt(wx, wy);
+  if (r) return { kind: "raider", r, label: "SHOO " + (r.type === "barnaby" ? "BARNABY" : r.type.toUpperCase()) };
+  const inR = (x, y, w, h) => wx >= x && wx < x + w && wy >= y && wy < y + h;
+  if (inR(POS.kettle.x - 2, POS.kettle.y - 2, 16, 16)) return { kind: "obj", key: "kettle", label: "POUR FROM THE KETTLE" };
+  if (inR(rnd(G.wx), POS.warden.y, 16, 24)) return { kind: "obj", key: "warden", label: VERB_TEXT[G.verb] + " WARDEN" };
+  if (inR(POS.ditche.x, POS.ditche.y, 16, 24)) return { kind: "obj", key: "ditche", label: VERB_TEXT[G.verb] + " DITCHE" };
+  if (inR(POS.sarual.x, POS.sarual.y, 16, 24)) return { kind: "obj", key: "sarual", label: VERB_TEXT[G.verb] + " SARUAL" };
+  if (phase() === "market" && inR(POS.barnaby.x, POS.barnaby.y, 16, 24)) return { kind: "obj", key: "barnaby", label: VERB_TEXT[G.verb] + " BARNABY" };
+  if (inR(150, 46, 28, 24)) return { kind: "obj", key: "lantern", label: "INSPECT THE WAYFINDER LANTERN" };
+  if (inR(POS.waypost.x - 4, POS.waypost.y - 4, 20, 18)) return { kind: "post", key: "waypost", label: G.repair.active ? "BOLT THE WAYPOST" : "INSPECT THE WAYPOST" };
+  if (G.repair.active && inR(BAR.x - 8, BAR.y - 16, BAR.w + 16, 40)) return { kind: "post", key: "waypost", label: "BOLT THE WAYPOST" };
+  if (inR(POS.crate.x, POS.crate.y - 14, POS.crate.w, POS.crate.h + 14)) return { kind: "obj", key: "crate", label: "INSPECT THE LOOSE CRATE" };
+  if (inR(240, 130, 42, 28)) return { kind: "obj", key: "creek", label: "INSPECT THE CREEK BRIDGE" };
+  if (inR(280, 90, 32, 62)) return { kind: "obj", key: "gate", label: "INSPECT THE RIDGE GATE" };
+  return null;
+}
+
+/* =====================================================================
+   UI: overlays, market rows, stats, input, debug console, main loop
+   ===================================================================== */
+const UI = { resume: null, fps: 60, acc: 0, sparkAcc: 0, selectedCombine: [null, null], hoverUV: null, pourMouse: false };
+const cacheTxt = (el, s) => { if (el._t !== s) { el._t = s; el.textContent = s; } };
+const cacheHtml = (el, s) => { if (el._h !== s) { el._h = s; el.innerHTML = s; } };
+
+function portraitTo(who) {
+  const s = SPR[who] || SPR.warden;
+  const c = $("portrait").getContext("2d");
+  c.imageSmoothingEnabled = false;
+  c.clearRect(0, 0, 16, 24);
+  c.drawImage(s.n, 0, 0);
+}
+function renderDlg() {
+  const box = $("dlgLog");
+  box.textContent = "";
+  for (const l of Dlg.lines) {
+    const p = document.createElement("p");
+    const w = document.createElement("span"); w.className = "who"; w.textContent = SPEAKER_NAME[l.who] || "CROSSROADS";
+    const s = document.createElement("span"); if (l.act) s.className = "act"; s.textContent = l.text;
+    p.appendChild(w); p.appendChild(s); box.appendChild(p);
+  }
+  Dlg.dirty = false;
+}
+
+/* ---------- overlays ---------- */
+function showOverlay(html, cls) {
+  $("overlay").className = "show" + (cls ? " " + cls : "");
+  $("modal").innerHTML = html;
+}
+function hideOverlay() { $("overlay").className = ""; $("modal").textContent = ""; }
+function pauseForModal() { if (G.state === "play") { UI.resume = "play"; G.state = "modal"; } }
+function resumeFromModal() { if (G.state === "modal") G.state = UI.resume || "play"; UI.resume = null; }
+function bindBtn(id, fn) { const b = $(id); if (b) b.addEventListener("click", () => { Snd.init(); Snd.fx.select(); fn(); }); }
+
+function showTitle() {
+  showOverlay(
+    "<h2>WRONG TURN AT ROARING PINES</h2>" +
+    "<p>Warden took a wrong turn and stumbled into a bustling, shady forest crossroads market. This is explicitly not camping. Everyone insists it is a brisk logistics and toll situation.</p>" +
+    "<ul><li>Trade Timber Planks, Brass Rivets, Smoked Trout, and Dark Roast Coffee. Watch the news and the sparklines.</li>" +
+    "<li>Pour coffee at the kettle, haggle with a D20, combine absurd satchel items, and level up Charm, Logistics, and Grit.</li>" +
+    "<li>At dusk, bolt the Waypost with the rivet timing bar, keep the lantern fueled, and shoo the thieves.</li>" +
+    "<li>Repair all 3 Waypost stages by the end of Day 3 dusk to escape.</li></ul>" +
+    "<p class=\"hint\">Press the backquote key for the secret console. Space bolts and pours. F fires the WAYFINDER FLARE.</p>" +
+    "<div class=\"btns\"><button class=\"cmd\" id=\"bStart\" type=\"button\">Begin Detour</button><button class=\"cmd\" id=\"bHelp\" type=\"button\">How To Play</button></div>");
+  bindBtn("bStart", () => newRun());
+  bindBtn("bHelp", () => showHelp(true));
+}
+function showHelp(fromTitle) {
+  if (!fromTitle) pauseForModal();
+  showOverlay(
+    "<h2>HOW TO PLAY</h2>" +
+    "<ul><li><b>Market phase (50s):</b> buy low, sell high. Click an item row to select it. Pour coffee at the kettle first: it gives +2 to every haggle today and removes Ditche's no coffee penalty.</li>" +
+    "<li><b>Haggle:</b> rolls a D20 plus Charm plus the coffee bonus against a target DC. A natural 20 gives 30 percent off and a free kettle refill. A natural 1 lets Barnaby confiscate a plank.</li>" +
+    "<li><b>Talk To, Inspect:</b> pick the verb, then click a character or object, or use the target chips. With coffee poured, Ditche and Sarual share price tips.</li>" +
+    "<li><b>Combine:</b> pair satchel items. Try the compass, the mug, and the toll form.</li>" +
+    "<li><b>Dusk rush (25s):</b> the market closes. Press Repair Waypost, then hit Space or click the post when the marker crosses the gold zone. Each sweet hit saves a Brass Rivet. Click thieves to shoo them.</li>" +
+    "<li><b>Lantern:</b> drains faster at dusk. Burn a Timber Plank to add 25 percent fuel. If it hits 0 percent, you lose.</li>" +
+    "<li><b>Limit Break:</b> trades, haggles, and bolts fill the gauge. Press F for WAYFINDER FLARE: the clock freezes for 8 seconds, pests scatter, and the next price spike is revealed.</li>" +
+    "<li><b>Keys:</b> Space, F, 1 to 4 select an item, B buy, S sell, M music, C CRT shader, backquote console.</li></ul>" +
+    "<div class=\"btns\"><button class=\"cmd\" id=\"bBack\" type=\"button\">" + (fromTitle ? "Back" : "Close") + "</button></div>");
+  bindBtn("bBack", () => { if (fromTitle) showTitle(); else { hideOverlay(); resumeFromModal(); } });
+}
+function showDayIntro() {
+  const d = G.day;
+  const flavor = d === 1
+    ? "Warden took a wrong turn and found a market. Pour a cup, trade smart, and bolt the Trailhead Signpost at dusk."
+    : d === 2 ? "Day two. The pines still insist this is a toll situation. " + G.stages + " of 3 Waypost stages are repaired."
+    : "Final day. " + G.stages + " of 3 stages are repaired. Finish the Ridge Gate before the dusk bell, or Sarual files a slip.";
+  showOverlay(
+    "<h2>DAY " + d + " OF 3</h2><p>" + flavor + "</p>" +
+    "<p class=\"hint\">Gold " + G.gold + ". Lantern " + Math.round(G.fuel) + " percent. " + (d > 1 ? "Dawn dew tops up the lantern." : "Not camping.") + "</p>" +
+    "<div class=\"btns\"><button class=\"cmd\" id=\"bGo\" type=\"button\">Begin Day " + d + "</button></div>");
+  bindBtn("bGo", () => startDay(false));
+}
+function showSummary() {
+  showOverlay(
+    "<h2>DAY " + G.day + " COMPLETE</h2>" +
+    "<p>Gold " + G.gold + ". Lantern " + Math.round(G.fuel) + " percent. Waypost stages repaired: " + G.stages + " of 3.</p>" +
+    "<p><b>DITCHE:</b> The light fades, darling. Pack the collection. Tomorrow the runway reopens, and so does the coffee.</p>" +
+    "<div class=\"btns\"><button class=\"cmd\" id=\"bNext\" type=\"button\">Next Day</button></div>");
+  bindBtn("bNext", () => { G.day++; G.state = "intro"; showDayIntro(); });
+}
+function showLoss(reason) {
+  const lantern = reason === "lantern";
+  showOverlay(
+    "<h2>" + (lantern ? "LANTERN OUT" : "DAY 3 DUSK EXPIRED") + "</h2>" +
+    "<p><b>" + (lantern ? "DITCHE" : "SARUAL") + ":</b> " +
+    (lantern ? "Pitch dark in the pines, Warden. Even the coffee kettle gave up." : "Shift ended before Stage 3 cleared inspection, Warden. Filing an overnight detour slip, strictly not camping.") + "</p>" +
+    "<div class=\"btns\"><button class=\"cmd\" id=\"bRetry\" type=\"button\">Retry Day</button><button class=\"cmd\" id=\"bNew\" type=\"button\">New Run</button></div>");
+  bindBtn("bRetry", () => retryDay());
+  bindBtn("bNew", () => newRun());
+}
+function showVictory() {
+  showOverlay(
+    "<h2>YOU ESCAPED THE PINES</h2>" +
+    "<div class=\"banner\">" + CHRISTMAS_BANNER + "</div>" +
+    "<p>" + DEDICATION + "</p><p class=\"hint\">" + DEDICATION_FROM + "</p>" +
+    "<p class=\"hint\">Day " + G.day + " of 3. Gold " + G.gold + ". Trades made: " + G.totalTrades + ". Seed " + RNG.seed + ".</p>" +
+    "<div class=\"btns\"><button class=\"cmd\" id=\"bAgain\" type=\"button\">New Run</button></div>", "victory");
+  bindBtn("bAgain", () => { Snd.duck(1); newRun(); });
+}
+function showCombine() {
+  pauseForModal();
+  UI.selectedCombine = [null, null];
+  const keys = Object.keys(PUZZLE).filter(k => G.sat[k]);
+  showOverlay(
+    "<h2>COMBINE</h2><p>Pick two satchel items. Some things just belong together.</p>" +
+    "<div class=\"slotrow\"><div class=\"slot\" id=\"slotA\"></div><b>+</b><div class=\"slot\" id=\"slotB\"></div></div>" +
+    "<div id=\"cgrid\" class=\"chips\" style=\"display:flex;flex-wrap:wrap;gap:6px\"></div>" +
+    "<div class=\"btns\"><button class=\"cmd\" id=\"cDo\" type=\"button\" disabled>Combine</button><button class=\"cmd\" id=\"cX\" type=\"button\">Close</button></div>");
+  const grid = $("cgrid");
+  keys.forEach(k => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "sat"; b.dataset.k = k;
+    b.appendChild(iconEl(k));
+    b.appendChild(document.createTextNode(PUZZLE[k].name));
+    b.addEventListener("click", () => {
+      Snd.fx.blip();
+      const s = UI.selectedCombine;
+      if (s[0] === k) s[0] = null; else if (s[1] === k) s[1] = null; else if (!s[0]) s[0] = k; else if (!s[1]) s[1] = k; else s[1] = k;
+      refreshCombine();
+    });
+    grid.appendChild(b);
+  });
+  bindBtn("cX", () => { hideOverlay(); resumeFromModal(); });
+  bindBtn("cDo", () => {
+    const [a, b] = UI.selectedCombine;
+    if (!a || !b) return;
+    const ok = tryCombine(a, b);
+    hideOverlay(); resumeFromModal();
+    if (!ok) { /* failed pairs keep every item */ }
+  });
+  refreshCombine();
+}
+function refreshCombine() {
+  const s = UI.selectedCombine;
+  [["slotA", s[0]], ["slotB", s[1]]].forEach(([id, k]) => {
+    const el = $(id);
+    el.textContent = "";
+    el.className = "slot" + (k ? " full" : "");
+    if (k) { el.appendChild(iconEl(k)); el.appendChild(document.createTextNode(PUZZLE[k].name)); } else el.textContent = "(empty)";
+  });
+  $("cDo").disabled = !(s[0] && s[1]);
+}
+
+/* ---------- market rows, stats, satchel ---------- */
+const rowEls = {};
+function buildMarket() {
+  const host = $("rows");
+  host.textContent = "";
+  ITEMS.forEach(it => {
+    const row = document.createElement("div");
+    row.className = "mrow"; row.dataset.k = it.k;
+    row.innerHTML = "<div class=\"r1\"><span class=\"nm\"></span><span class=\"tag\"></span><span class=\"have\"></span></div>" +
+      "<div class=\"r2\"><canvas class=\"spark\" width=\"104\" height=\"26\"></canvas><div class=\"pr\"><span class=\"buy\"></span><span class=\"sell\"></span><span class=\"up\"></span></div><div class=\"bt\"><button type=\"button\" class=\"cmd sm bb\">Buy</button><button type=\"button\" class=\"cmd sm sb\">Sell</button></div></div>";
+    row.querySelector(".nm").appendChild(iconEl(it.k));
+    row.querySelector(".nm").appendChild(document.createTextNode(" " + it.name));
+    row.addEventListener("click", () => { G.selected = it.k; Snd.fx.blip(); uiDirty.market = true; refreshMarket(true); });
+    row.querySelector(".bb").addEventListener("click", ev => { ev.stopPropagation(); Snd.init(); G.selected = it.k; buyItem(it.k); refreshMarket(true); });
+    row.querySelector(".sb").addEventListener("click", ev => { ev.stopPropagation(); Snd.init(); G.selected = it.k; sellItem(it.k); refreshMarket(true); });
+    host.appendChild(row);
+    rowEls[it.k] = { row, tag: row.querySelector(".tag"), have: row.querySelector(".have"), buy: row.querySelector(".buy"), sell: row.querySelector(".sell"), up: row.querySelector(".up"), spark: row.querySelector(".spark"), bb: row.querySelector(".bb"), sb: row.querySelector(".sb") };
+  });
+}
+function drawSpark(k) {
+  const cv = rowEls[k].spark, g = cv.getContext("2d");
+  g.imageSmoothingEnabled = false;
+  const W = cv.width, H = cv.height, it = Eco.items[k], h = it.hist.slice();
+  h.push(it.p);
+  g.fillStyle = PAL.O; g.fillRect(0, 0, W, H);
+  const lo = Math.min(it.base * 0.6, ...h) * 0.95, hi = Math.max(it.base * 1.5, ...h) * 1.02;
+  const Y = v => clamp(Math.round((H - 3) - ((v - lo) / (hi - lo)) * (H - 6)), 1, H - 2);
+  g.fillStyle = PAL.S;
+  for (let x = 0; x < W; x += 3) g.fillRect(x, Y(it.base), 1, 1);
+  const n = h.length, plotW = W - 14;
+  let px = -1, py = -1;
+  g.fillStyle = PAL.L;
+  for (let i = 0; i < n; i++) {
+    const x = Math.round((i / Math.max(1, n - 1)) * plotW), y = Y(h[i]);
+    if (px >= 0) { const a = Math.min(py, y), b = Math.max(py, y); g.fillRect(x, a, 1, b - a + 1); }
+    g.fillRect(x, y, 1, 1);
+    px = x; py = y;
+  }
+  g.fillStyle = PAL.A; g.fillRect(px - 1, py - 1, 3, 3);
+  const nx = Eco.next;
+  if (nx && nx.revealed && nx.tpl.item === k) {
+    const dir = nx.dir, col = dir > 0 ? PAL.L : PAL.A, ax = W - 7;
+    g.fillStyle = col;
+    for (let y = 3; y < H - 3; y += 3) g.fillRect(ax + 3, y, 1, 1);
+    const cy = dir > 0 ? 3 : H - 4;
+    for (let r = 0; r < 4; r++) { const half = dir > 0 ? r : 3 - r; g.fillRect(ax + 3 - half, cy + (dir > 0 ? r : -(3 - r)) + (dir > 0 ? 0 : 0), half * 2 + 1, 1); }
+  }
+}
+function refreshMarket(force) {
+  const open = marketOpen();
+  for (const it of ITEMS) {
+    const e = rowEls[it.k];
+    e.row.classList.toggle("sel", G.selected === it.k);
+    cacheTxt(e.have, "x" + G.stock[it.k]);
+    const bq = buyQuote(it.k), sq = sellQuote(it.k), p = Eco.items[it.k].p;
+    cacheTxt(e.buy, "BUY " + bq + "G");
+    cacheTxt(e.sell, "SELL " + sq + "G");
+    const pct = Math.round((p / it.base - 1) * 100);
+    cacheTxt(e.up, "MKT " + Math.round(p) + "G (" + (pct >= 0 ? "+" : "") + pct + "%)");
+    e.bb.disabled = !open; e.sb.disabled = !open;
+    const d = dealFor(it.k);
+    const nx = Eco.next;
+    let tag = "", bad = false;
+    if (d) { tag = (d.pct > 0 ? "DEAL " + Math.round(d.pct * 100) + "% x" : "SURCHARGE x") + d.units; bad = d.pct < 0; }
+    else if (nx && nx.revealed && nx.tpl.item === it.k) tag = (nx.dir > 0 ? "&#9650; SPIKE SOON" : "&#9660; DIP SOON");
+    cacheHtml(e.tag, tag);
+    e.tag.style.display = tag ? "inline-block" : "none";
+    e.tag.classList.toggle("bad", bad);
+  }
+  cacheTxt($("mktHint"), open ? "Select an item, then Haggle. Prices follow supply, demand, and the news." : (G.state === "play" ? "Stalls closed for dusk. Bolt the Waypost and shoo critters." : "Market paused."));
+}
+function refreshNews() {
+  const n = G.news;
+  cacheHtml($("news"), n ? "<b>" + n.region + "</b> " + n.text : "<b>CROSSROADS WIRE</b> Quiet so far. The pines are listening.");
+}
+const STAT_DEF = [
+  ["charm", "CHARM", () => "Haggle +" + G.stats.charm],
+  ["logi", "LOGISTICS", () => { const c = repairCost() || { p: 0, r: 0 }; return "Next repair " + c.p + "P " + c.r + "R"; }],
+  ["grit", "GRIT", () => "Shoo clicks: crit " + raiderHp("squirrel") + ", big " + raiderHp("barnaby")]
+];
+function buildStats() {
+  const host = $("stats");
+  host.textContent = "";
+  STAT_DEF.forEach(([k, name]) => {
+    const r = document.createElement("div");
+    r.className = "stat"; r.dataset.k = k;
+    r.innerHTML = "<b>" + name + "</b><div><div class=\"pips\"></div><small></small></div><button type=\"button\" class=\"cmd sm\">LV UP</button>";
+    r.querySelector("button").addEventListener("click", () => { Snd.init(); levelUp(k); refreshSheet(); });
+    host.appendChild(r);
+  });
+}
+function refreshSheet() {
+  STAT_DEF.forEach(([k, , fx]) => {
+    const r = $("stats").querySelector("[data-k=" + k + "]");
+    const pips = r.querySelector(".pips");
+    if (pips._v !== G.stats[k]) {
+      pips._v = G.stats[k]; pips.textContent = "";
+      for (let i = 0; i < 6; i++) { const s = document.createElement("span"); if (i < G.stats[k]) s.className = "f"; pips.appendChild(s); }
+    }
+    cacheTxt(r.querySelector("small"), "LV " + G.stats[k] + ". " + fx());
+    r.querySelector("button").disabled = G.xp < statCost || G.stats[k] >= 6;
+  });
+  cacheTxt($("xpTxt"), "XP " + G.xp);
+  cacheTxt($("xpNote"), G.xp >= statCost ? "LEVEL UP READY" : (statCost - G.xp) + " XP to next level");
+  const sat = $("satchel");
+  const sig = Object.keys(PUZZLE).filter(k => G.sat[k]).join(",");
+  if (sat._sig !== sig) {
+    sat._sig = sig; sat.textContent = "";
+    Object.keys(PUZZLE).filter(k => G.sat[k]).forEach(k => {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "sat"; b.title = PUZZLE[k].desc;
+      b.appendChild(iconEl(k)); b.appendChild(document.createTextNode(PUZZLE[k].name));
+      b.addEventListener("click", () => { Snd.init(); inspect(k); });
+      sat.appendChild(b);
+    });
+  }
+  const buffs = [];
+  if (G.coffeeBonus > 0) buffs.push("COFFEE +" + G.coffeeBonus + " HAGGLE");
+  if (G.ditcheDisc > 0) buffs.push("CREW RATE -20%");
+  if (G.crafted.pointer) buffs.push("TRUE-ISH NORTH");
+  if (G.crafted.permit) buffs.push("SHORTCUT PERMIT");
+  for (const k in G.deals) { const d = dealFor(k); if (d && d.pct > 0) buffs.push(ITEM_BY[k].name.toUpperCase() + " " + Math.round(d.pct * 100) + "% OFF"); }
+  cacheHtml($("buffs"), buffs.length ? buffs.map(b => "<span class=\"buff\">" + b + "</span>").join("") : "<span class=\"hint\">None yet. Pour a cup at the kettle.</span>");
+}
+
+/* ---------- verbs, chips, actions ---------- */
+function setVerb(v) {
+  if (v === "haggle") { startHaggle(); return; }
+  if (v === "combine") { showCombine(); return; }
+  G.verb = v;
+  buildTargets();
+  document.querySelectorAll(".verb").forEach(b => b.classList.toggle("on", b.dataset.v === v));
+}
+function buildTargets() {
+  const host = $("targets");
+  host.textContent = "";
+  const add = (label, fn) => { const b = document.createElement("button"); b.type = "button"; b.className = "chip"; b.textContent = label; b.addEventListener("click", () => { Snd.init(); fn(); }); host.appendChild(b); };
+  const lbl = document.createElement("span"); lbl.className = "lbl";
+  lbl.textContent = G.verb === "talk" ? "Talk to:" : "Inspect:"; host.appendChild(lbl);
+  if (G.verb === "talk") { add("Ditche", () => talkTo("ditche")); add("Sarual", () => talkTo("sarual")); add("Barnaby", () => talkTo("barnaby")); add("Warden", () => talkTo("warden")); }
+  else {
+    add("Kettle", () => inspect("kettle")); add("Lantern", () => inspect("lantern")); add("Waypost", () => inspect("waypost")); add("Crate", () => inspect("crate"));
+    add("Ditche", () => inspect("ditche")); add("Sarual", () => inspect("sarual")); add("Barnaby", () => inspect("barnaby")); add("Warden", () => inspect("warden"));
+    add("Selected item", () => inspect(G.selected));
+  }
+}
+function applyVerbTo(key) {
+  if (G.verb === "talk" && (key === "ditche" || key === "sarual" || key === "barnaby" || key === "warden")) { talkTo(key); return; }
+  inspect(key);
+}
+function refreshActions() {
+  const playing = G.state === "play";
+  const dusk = playing && phase() === "dusk";
+  const c = repairCost();
+  const rb = $("btnRepair");
+  if (G.repair.active) { cacheTxt(rb, "Strike (Space)"); rb.disabled = false; }
+  else if (!c) { cacheTxt(rb, "Waypost complete"); rb.disabled = true; }
+  else { cacheTxt(rb, "Repair Stage " + (G.stages + 1) + ": " + c.p + "P " + c.r + "R"); rb.disabled = !dusk; }
+  $("btnRefuel").disabled = !playing || G.stock.planks <= 0 || G.fuel >= 99.5;
+  cacheTxt($("btnRefuel"), "Refuel Lantern (+25%)");
+  $("btnPour").disabled = !playing || G.coffeeBonus > 0 && G.pour.state === "idle";
+  cacheTxt($("btnPour"), G.kettle.cups <= 0 ? "Brew Kettle (1 coffee)" : G.pour.state === "ready" ? "Cancel Pour" : "Pour Coffee (" + G.kettle.cups + ")");
+  const vh = $("verbHint");
+  cacheTxt(vh, !playing ? "" : dusk ? "Dusk rush: repair, refuel, and shoo thieves." : "Market open: pour coffee first, then haggle and trade.");
+}
+function refreshHud() {
+  cacheTxt($("hDay"), G.day + "/3");
+  const dusk = G.dayTime >= MARKET_LEN;
+  cacheTxt($("hPhase"), G.flare.t > 0 ? "FLARE" : dusk ? "DUSK RUSH" : "MARKET");
+  const left = Math.max(0, Math.ceil(DAY_LEN - G.dayTime));
+  cacheTxt($("hTime"), Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0"));
+  const tf = $("hTimeFill"); const w = clamp(G.dayTime / DAY_LEN, 0, 1) * 100 + "%"; if (tf._w !== w) { tf._w = w; tf.style.width = w; }
+  cacheTxt($("hGold"), String(G.gold));
+  const fw = clamp(G.fuel, 0, 100) + "%"; const f = $("hFuel"); if (f._w !== fw) { f._w = fw; f.style.width = fw; }
+  $("hFuelBar").classList.toggle("low", G.fuel < 25);
+  cacheTxt($("hFuelN"), Math.round(G.fuel) + "%");
+  const lw = G.limit + "%"; const l = $("hLimit"); if (l._w !== lw) { l._w = lw; l.style.width = lw; }
+  cacheTxt($("hLimitN"), Math.round(G.limit) + "%");
+  const fb = $("btnFlare");
+  const ready = G.limit >= 100 && G.state === "play" && G.flare.t <= 0;
+  fb.disabled = !ready; fb.classList.toggle("ready", ready);
+}
+function uiTick(dt) {
+  UI.acc += dt; UI.sparkAcc += dt;
+  if (Dlg.dirty) renderDlg();
+  if (UI.acc >= 0.1 || uiDirty.all) {
+    UI.acc = 0;
+    refreshHud(); refreshMarket(); refreshActions();
+    if (uiDirty.news || uiDirty.all) refreshNews();
+    refreshSheet();
+    uiDirty.all = false; uiDirty.news = false; uiDirty.market = false; uiDirty.sheet = false; uiDirty.buffs = false;
+  }
+  if (UI.sparkAcc >= 0.25) { UI.sparkAcc = 0; for (const it of ITEMS) drawSpark(it.k); }
+  if (dbgOn) dbgRefresh();
+}
+
+/* ---------- layout: integer scaled stage ---------- */
+function layout() {
+  const wrap = $("stagewrap"), stage = $("stage");
+  const wide = window.innerWidth > 1000 && window.innerHeight >= 540;
+  const dpr = window.devicePixelRatio || 1;
+  const availW = Math.max(160, stage.clientWidth - 8);
+  let availH = 99999;
+  if (wide) {
+    const gaps = 8 * 4 + 16;
+    availH = Math.max(180, window.innerHeight - gaps - $("top").offsetHeight - $("hud").offsetHeight - $("bottom").offsetHeight - 8);
+  }
+  const s = Math.min(availW / WORLD_W, availH / WORLD_H);
+  /* integer scale in device pixels, so every world pixel is the same size on screen */
+  const kd = s * dpr >= 1 ? Math.floor(s * dpr) : s * dpr;
+  const k = kd / dpr;
+  const cssW = Math.round(WORLD_W * k), cssH = Math.round(WORLD_H * k);
+  wrap.style.width = (cssW + 8) + "px"; wrap.style.height = (cssH + 8) + "px";
+  const b = Math.max(1, Math.round(kd));
+  Display.setSize(WORLD_W * b, WORLD_H * b);
+}
+window.addEventListener("resize", layout);
+if (window.ResizeObserver) {
+  let roQueued = false;
+  const ro = new ResizeObserver(() => { if (roQueued) return; roQueued = true; requestAnimationFrame(() => { roQueued = false; layout(); }); });
+  ro.observe($("bottom")); ro.observe($("hud")); ro.observe($("top")); ro.observe($("stage"));
+}
+function onDisplayChange() {
+  const b = $("btnCrt");
+  if (!Display.hasGL) { b.textContent = "CRT: N/A"; b.disabled = true; b.title = "WebGL is unavailable, using raw 2D"; return; }
+  b.textContent = Display.mode === "crt" ? "CRT: SHADER" : "CRT: RAW";
+}
+function toggleCrt() {
+  if (!Display.hasGL) { Snd.fx.error(); return false; }
+  Display.toggle(); onDisplayChange(); Snd.fx.select(); layout();
+  return true;
+}
+
+/* ---------- pointer and keyboard ---------- */
+function pointerWorld(ev) {
+  const r = $("screen").getBoundingClientRect();
+  const u = (ev.clientX - r.left) / r.width, v = (ev.clientY - r.top) / r.height;
+  return Display.toWorld(clamp(u, 0, 1), clamp(v, 0, 1));
+}
+function stageDown(ev) {
+  Snd.init();
+  if (document.activeElement && document.activeElement !== document.body && document.activeElement.tagName !== "INPUT") document.activeElement.blur();
+  if (Dlg.cut) { Dlg.advance(); ev.preventDefault(); return; }
+  if (!G || G.state !== "play") return;
+  const [wx, wy] = pointerWorld(ev);
+  if (G.pour.state === "ready") { pourDown(); UI.pourMouse = true; return; }
+  const h = hitTest(wx, wy);
+  if (!h) return;
+  if (h.kind === "raider") { shoo(h.r); return; }
+  if (h.kind === "post") { if (G.repair.active) strike(); else inspect("waypost"); return; }
+  if (h.key === "kettle") { openPour(); return; }
+  if (G.verb === "haggle") { startHaggle(); return; }
+  applyVerbTo(h.key);
+}
+function stageMove(ev) {
+  if (!G || G.state !== "play") { if (G) G.hover = null; return; }
+  const [wx, wy] = pointerWorld(ev);
+  const h = hitTest(wx, wy);
+  G.hover = h;
+  $("stagewrap").style.cursor = h ? "pointer" : "default";
+}
+$("stagewrap").addEventListener("pointerdown", stageDown);
+$("stagewrap").addEventListener("pointermove", stageMove);
+$("stagewrap").addEventListener("pointerleave", () => { if (G) G.hover = null; });
+window.addEventListener("pointerup", () => { if (UI.pourMouse) { UI.pourMouse = false; pourUp(); } });
+$("dlg").addEventListener("pointerdown", () => { if (Dlg.cut) Dlg.advance(); });
+
+let dbgOn = false;
+window.addEventListener("keydown", ev => {
+  const inInput = ev.target && ev.target.tagName === "INPUT";
+  if (ev.code === "Backquote") { ev.preventDefault(); toggleDbg(); return; }
+  if (inInput) { if (ev.code === "Escape") { toggleDbg(); } return; }
+  Snd.init();
+  if (ev.code === "Space") {
+    ev.preventDefault();
+    if (ev.repeat) return;
+    if (Dlg.cut) { Dlg.advance(); return; }
+    if (G.state !== "play") return;
+    if (G.pour.state === "ready") { pourDown(); return; }
+    if (G.repair.active) strike();
+    return;
+  }
+  if (ev.code === "Enter" && Dlg.cut) { ev.preventDefault(); Dlg.advance(); return; }
+  if (ev.code === "Escape") { if (G.state === "modal") { hideOverlay(); resumeFromModal(); } else if (G.pour.state === "ready") openPour(); return; }
+  if (G.state !== "play") return;
+  if (ev.code === "KeyF") triggerFlare(false);
+  else if (ev.code === "KeyM") { $("btnMusic").click(); }
+  else if (ev.code === "KeyC") toggleCrt();
+  else if (ev.code === "KeyB") { buyItem(G.selected); refreshMarket(true); }
+  else if (ev.code === "KeyS") { sellItem(G.selected); refreshMarket(true); }
+  else if (/^Digit[1-4]$/.test(ev.code)) { G.selected = ITEMS[+ev.code.slice(5) - 1].k; Snd.fx.blip(); refreshMarket(true); }
+});
+window.addEventListener("keyup", ev => {
+  if (ev.target && ev.target.tagName === "INPUT") return;
+  if (ev.code === "Space") { ev.preventDefault(); if (G.pour.state === "filling") pourUp(); }
+});
+document.querySelectorAll(".verb").forEach(b => b.addEventListener("click", () => { Snd.init(); Snd.fx.select(); setVerb(b.dataset.v); }));
+$("btnPour").addEventListener("click", () => { Snd.init(); openPour(); });
+$("btnRefuel").addEventListener("click", () => { Snd.init(); refuel(); });
+$("btnRepair").addEventListener("click", () => { Snd.init(); if (G.repair.active) strike(); else startRepair(); });
+$("btnFlare").addEventListener("click", () => { Snd.init(); triggerFlare(false); });
+$("btnSfx").addEventListener("click", () => { Snd.init(); Snd.setSfx(!Snd.st.sfx); $("btnSfx").textContent = "SFX: " + (Snd.st.sfx ? "ON" : "OFF"); Snd.fx.blip(); });
+$("btnMusic").addEventListener("click", () => { Snd.init(); Snd.setMusic(!Snd.st.music); $("btnMusic").textContent = "MUSIC: " + (Snd.st.music ? "ON" : "OFF"); });
+$("btnCrt").addEventListener("click", () => { Snd.init(); toggleCrt(); });
+$("btnHelp").addEventListener("click", () => { Snd.init(); if (G.state === "play") showHelp(false); else showHelp(G.state === "title"); });
+
+/* =====================================================================
+   BACKQUOTE DEBUG CONSOLE
+   ===================================================================== */
+const dbgLog = $("dbgLog");
+function dbgPrint(text, cls) {
+  const d = document.createElement("div");
+  if (cls) d.className = cls;
+  d.textContent = text;
+  dbgLog.appendChild(d);
+  dbgLog.scrollTop = dbgLog.scrollHeight;
+}
+function dbgBoot() {
+  dbgPrint("[boot] Wrong Turn at Roaring Pines debug console online", "w");
+  dbgPrint("[boot] kettle temperature 94.5 C");
+  dbgPrint("[boot] campingDetected = false");
+  dbgPrint("[boot] Dark Roast Coffee elasticity 0.92 (inelastic demand)");
+  dbgPrint("[boot] holiday note: " + CHRISTMAS_BANNER);
+  dbgPrint("[boot] display pass: " + (Display.hasGL ? "WebGL CRT shader ready" : "raw 2D only (" + Display.info.reason + ")"));
+  dbgPrint("[boot] type help for commands");
+}
+function toggleDbg() {
+  dbgOn = !dbgOn;
+  $("dbg").classList.toggle("show", dbgOn);
+  if (dbgOn) { dbgRefresh(); setTimeout(() => $("dbgInput").focus(), 0); } else $("dbgInput").blur();
+}
+function dbgRefresh() {
+  if (!G) return;
+  const el = Object.values(Eco.items).map(i => i.k + " " + i.eps.toFixed(2)).join("  ");
+  const n = Eco.next;
+  cacheTxt($("dbgStats"), "");
+  const stats = $("dbgStats");
+  const line = "FPS " + UI.fps + "   SEED " + RNG.seed + (RNG.locked ? " (locked)" : "") + "   DISPLAY " + (Display.mode === "crt" ? "CRT SHADER" : "RAW 2D") + "   FX " + FX.count +
+    "   ELASTICITY " + el + (n ? "   NEXT SHOCK " + n.tpl.item + (n.dir > 0 ? " UP" : " DOWN") + " in " + Math.max(0, n.at - Eco.t).toFixed(1) + "s" : "");
+  cacheTxt(stats, line);
+  const st = aiStates();
+  cacheHtml($("dbgStates"), st.map(([w, l]) => "<div>" + w.toUpperCase() + ": " + l + "</div>").join(""));
+}
+function dbgCmd(raw) {
+  const line = raw.trim();
+  if (!line) return;
+  dbgPrint("> " + line);
+  const [cmd, ...args] = line.toLowerCase().split(/\s+/);
+  if (/camp|tent|marshmallow/.test(line.toLowerCase())) { dbgPrint("Warden: We are not camping. campingDetected = false."); return; }
+  switch (cmd) {
+    case "help":
+      dbgPrint("Sarual: stamped in triplicate. Commands: help, status, coffee, states, seed [lock|unlock|number], flare, dedication, crt [on|off|status]");
+      break;
+    case "status": {
+      dbgPrint("Warden: Day " + G.day + " of 3, " + (G.state === "play" ? phase() : G.state) + ", clock " + G.dayTime.toFixed(1) + " of " + DAY_LEN + " seconds.");
+      dbgPrint("Warden: gold " + G.gold + ", lantern " + G.fuel.toFixed(1) + " percent, limit " + Math.round(G.limit) + " percent, XP " + G.xp + ".");
+      dbgPrint("Warden: charm " + G.stats.charm + ", logistics " + G.stats.logi + ", grit " + G.stats.grit + ", Waypost stages " + G.stages + " of 3.");
+      dbgPrint("Ditche: stock planks " + G.stock.planks + ", rivets " + G.stock.rivets + ", trout " + G.stock.trout + ", coffee " + G.stock.coffee + ".");
+      dbgPrint("Sarual: campingDetected = false. Permit " + (G.crafted.permit ? "stamped" : "pending") + ".");
+      break;
+    }
+    case "coffee": {
+      const c = Eco.items.coffee;
+      dbgPrint("Ditche: kettle temperature 94.5 C, " + G.kettle.cups + " cups, haggle bonus +" + G.coffeeBonus + ".");
+      dbgPrint("Ditche: Dark Roast Coffee " + Math.round(c.p) + " gold, elasticity " + c.eps.toFixed(2) + ". Inelastic, darling. People pay.");
+      break;
+    }
+    case "states":
+      aiStates().forEach(([w, l]) => dbgPrint(w.toUpperCase() + ": " + l));
+      dbgPrint("Sarual: known labels: " + STATE_LABELS_ALL.join(", "));
+      break;
+    case "seed": {
+      const a = args[0];
+      if (a === "lock") { RNG.locked = true; dbgPrint("Barnaby: seed " + RNG.seed + " locked. New Run keeps it, matey."); }
+      else if (a === "unlock") { RNG.locked = false; dbgPrint("Barnaby: seed unlocked. New Run rolls a fresh one."); }
+      else if (a && /^\d+$/.test(a)) { RNG.init(parseInt(a, 10)); RNG.locked = true; dbgPrint("Barnaby: seed set to " + RNG.seed + " and locked for New Run."); }
+      else dbgPrint("Barnaby: seed " + RNG.seed + ", " + (RNG.locked ? "locked" : "unlocked") + ". Use seed lock, seed unlock, or seed 12345.");
+      break;
+    }
+    case "flare":
+      if (G.state === "play" && G.flare.t <= 0) { triggerFlare(true); dbgPrint("Sarual: WAYFINDER FLARE stamped and fired. The clock is frozen for " + FLARE_FREEZE + " seconds."); }
+      else dbgPrint("Sarual: the flare needs an active day with no flare already burning, Warden.");
+      break;
+    case "dedication":
+      dbgPrint("Warden: " + DEDICATION);
+      dbgPrint("Ditche: " + DEDICATION_FROM);
+      dbgPrint("Barnaby: " + CHRISTMAS_BANNER);
+      break;
+    case "crt": {
+      const a = args[0];
+      if (!Display.hasGL) { dbgPrint("Sarual: WebGL is unavailable (" + Display.info.reason + "). Staying on raw 2D, integer scaled."); break; }
+      if (a === "on") Display.setMode("crt");
+      else if (a === "off") Display.setMode("raw");
+      else if (a !== "status") Display.toggle();
+      onDisplayChange(); layout();
+      dbgPrint("Ditche: display pass is " + (Display.mode === "crt" ? "CRT shader, curvature and bloom on" : "raw 2D, integer scaled") + ".");
+      break;
+    }
+    default:
+      dbgPrint("Sarual: unknown command '" + cmd + "'. Try help.");
+  }
+}
+$("dbgInput").addEventListener("keydown", ev => {
+  if (ev.code === "Enter") { dbgCmd(ev.target.value); ev.target.value = ""; }
+});
+
+/* =====================================================================
+   BOOT AND MAIN LOOP
+   ===================================================================== */
+function frame(now) {
+  const dt = Math.min(0.05, (now - frame.last) / 1000);
+  frame.last = now;
+  UI.fpsAcc = (UI.fpsAcc || 0) + dt; UI.fpsN = (UI.fpsN || 0) + 1;
+  if (UI.fpsAcc >= 0.5) { UI.fps = Math.round(UI.fpsN / UI.fpsAcc); UI.fpsAcc = 0; UI.fpsN = 0; }
+  update(dt);
+  sceneTick(dt);
+  renderWorld();
+  presentFrame();
+  uiTick(dt);
+  requestAnimationFrame(frame);
+}
+frame.last = performance.now();
+
+G = freshGame();
+Eco.init();
+buildMarket(); buildStats(); buildTargets();
+document.querySelectorAll(".verb").forEach(b => b.classList.toggle("on", b.dataset.v === G.verb));
+onDisplayChange();
+layout();
+portraitTo("warden");
+dbgBoot();
+showTitle();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
