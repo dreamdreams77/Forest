@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Wrong Turn at Roaring Pines</title>
+<meta name="description" content="A single-file pixel art trading and repair game at a forest crossroads market. Explicitly not camping.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Crect width='8' height='8' fill='%23181d2c'/%3E%3Crect x='3' width='2' height='1' fill='%2369758c'/%3E%3Crect x='2' y='1' width='4' height='1' fill='%23b86b28'/%3E%3Crect x='2' y='2' width='4' height='4' fill='%23e89c3a'/%3E%3Crect x='3' y='3' width='2' height='2' fill='%23ffd97d'/%3E%3Crect x='2' y='6' width='4' height='1' fill='%23b86b28'/%3E%3C/svg%3E">
 <style>
 :root{
   --ink:#181d2c; --parch:#f0e4cc; --gold:#ffd97d; --amber:#e89c3a; --brass:#b86b28;
@@ -49,6 +51,12 @@ button{font-family:inherit;font-size:inherit;color:inherit;cursor:pointer}
 /* ---------- top bar and HUD ---------- */
 #top{grid-area:top;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:4px 9px}
 #top h1{margin:0;font-size:16px;letter-spacing:3px;color:var(--gold)}
+#goal{flex:1 1 200px;min-width:0;font-size:12px;color:var(--parch);text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:2px 8px;background:var(--ink);border:2px solid var(--slate2);border-radius:3px;min-height:22px}
+#goal b{color:var(--gold)}
+#goal:empty{visibility:hidden}
+@media (max-width:1000px){#goal{white-space:normal;order:3;flex-basis:100%}}
+button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.flare.ready,#dlg.cut #dlgHint{animation:none}}
 #toggles{display:flex;gap:6px;flex-wrap:wrap}
 #hud{grid-area:hud;display:flex;gap:10px 14px;align-items:center;flex-wrap:wrap;padding:5px 9px}
 .hf{display:flex;align-items:center;gap:6px;white-space:nowrap}
@@ -150,10 +158,12 @@ canvas.ic{width:24px;height:24px;image-rendering:pixelated;flex:0 0 auto}
 <div id="app">
   <header id="top" class="win">
     <h1>WRONG TURN AT ROARING PINES</h1>
+    <div id="goal" aria-live="polite"></div>
     <div id="toggles">
       <button class="mini" id="btnSfx" type="button">SFX: ON</button>
       <button class="mini" id="btnMusic" type="button">MUSIC: ON</button>
       <button class="mini" id="btnCrt" type="button">CRT: SHADER</button>
+      <button class="mini" id="btnPause" type="button">PAUSE</button>
       <button class="mini" id="btnHelp" type="button">HELP</button>
     </div>
   </header>
@@ -185,7 +195,7 @@ canvas.ic{width:24px;height:24px;image-rendering:pixelated;flex:0 0 auto}
   <section id="bottom">
     <div id="dlg" class="win">
       <div id="portraitBox"><canvas id="portrait" width="16" height="24"></canvas></div>
-      <div id="dlgBody"><div id="dlgLog"></div></div>
+      <div id="dlgBody"><div id="dlgLog" aria-live="polite"></div></div>
       <div id="dlgHint">CLICK OR PRESS SPACE</div>
     </div>
     <div id="verbs" class="win">
@@ -225,7 +235,8 @@ canvas.ic{width:24px;height:24px;image-rendering:pixelated;flex:0 0 auto}
   </aside>
 </div>
 
-<div id="overlay"><div class="modal win" id="modal"></div></div>
+<noscript>This game needs JavaScript. It is a brisk logistics situation, not a camping trip.</noscript>
+<div id="overlay"><div class="modal win" id="modal" role="dialog" aria-modal="true" aria-label="Game menu"></div></div>
 
 <!--
   Display pass (WebGL CRT) and pixel VFX helpers are adapted from MIT licensed projects:
@@ -504,6 +515,11 @@ const RNG = {
   }
 };
 RNG.init((Date.now() ^ 0x9E3779B9) >>> 0);
+/* Tiny localStorage wrapper. Storage can be missing or throw (private mode, sandboxed frames), so every call is guarded. */
+const Store = {
+  get(k, d) { try { const v = localStorage.getItem("wtrp." + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem("wtrp." + k, JSON.stringify(v)); } catch (e) { /* storage unavailable, keep playing */ } }
+};
 /* Cosmetic RNG: particles and blinks never disturb the seeded stream. */
 const crand = mulberry32((Date.now() * 7919) >>> 0);
 
@@ -566,11 +582,11 @@ function textW(str) { return str.length * 4 - 1; }
    ===================================================================== */
 const Snd = (() => {
   let ctx = null, master = null, sfxBus = null, musBus = null, noiseBuf = null;
-  const st = { sfx: true, music: true, duck: 1 };
+  const st = { sfx: true, music: true, duck: 1, paused: false };
   let hiss = null, musicTimer = null, nextT = 0, step = 0;
   const mf = m => 440 * Math.pow(2, (m - 69) / 12);
   function init() {
-    if (ctx) { if (ctx.state === "suspended") ctx.resume(); return; }
+    if (ctx) { if (ctx.state === "suspended" && !st.paused) ctx.resume(); return; }
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
     ctx = new AC();
@@ -696,7 +712,9 @@ const Snd = (() => {
     st, fx, init,
     setSfx(on) { st.sfx = on; if (sfxBus) sfxBus.gain.value = on ? 0.9 : 0; if (!on) fx.hissStop(); },
     setMusic(on) { st.music = on; if (musBus) musBus.gain.value = on ? 0.5 * st.duck : 0; },
-    duck(v) { st.duck = v; if (musBus && st.music) musBus.gain.value = 0.5 * v; }
+    duck(v) { st.duck = v; if (musBus && st.music) musBus.gain.value = 0.5 * v; },
+    pause() { st.paused = true; fx.hissStop(); if (ctx && ctx.state === "running") ctx.suspend(); },
+    resume() { st.paused = false; if (ctx && ctx.state === "suspended") ctx.resume(); }
   };
 })();
 
@@ -1618,7 +1636,7 @@ function freshGame() {
     repair: { active: false }, raiders: [], raidTimer: 1.5, hitStop: 0, shake: { amp: 0, t: 0 },
     floaters: [], banner: null, news: null, wx: POS.warden.x, wState: "idle", hammerT: 0,
     barn: null, lossReason: "", snapshot: null, haggleCd: 0, signTip: 0, stageFx: 0, ending: null, hover: null,
-    gaugeFull: false, startGold: 65, totalTrades: 0
+    gaugeFull: false, startGold: 65, totalTrades: 0, nat20s: 0, shoos: 0, fuelWarn: 0
   };
 }
 const phase = () => (G.dayTime < MARKET_LEN ? "market" : "dusk");
@@ -1700,7 +1718,8 @@ const say = (who, text, act, prio) => Dlg.say(who, text, act, prio);
    ===================================================================== */
 function floater(text, x, y, col) { G.floaters.push({ text, x, y, col: col || "L", age: 0, life: 1.3 }); }
 function showBanner(text, col) { G.banner = { text, col: col || "L", age: 0, life: 2.4 }; }
-function shake(amp, t) { G.shake.amp = Math.max(G.shake.amp, amp); G.shake.t = Math.max(G.shake.t, t); }
+const REDUCED_MOTION = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+function shake(amp, t) { if (REDUCED_MOTION) return; G.shake.amp = Math.max(G.shake.amp, amp); G.shake.t = Math.max(G.shake.t, t); }
 function gainXp(n, x, y) { G.xp += n; floater("+" + n + " XP", x == null ? 160 : x, y == null ? 100 : y, "K"); uiDirty.sheet = true; }
 function gainLimit(n) {
   const was = G.limit;
@@ -1821,6 +1840,7 @@ function resolveHaggle() {
   if (nat === 20) {
     D.result = "NATURAL 20";
     G.deals[k] = { pct: 0.3, units: 4, until: G.simT + 30 };
+    G.nat20s++;
     G.kettle.cups = 4;
     FX.sparkBurst(cx, cy, 28, 1.3);
     FX.sparkBurst(cx, cy, 12, 0.7);
@@ -2174,7 +2194,7 @@ function shoo(r) {
   FX.sparkBurst(r.x + def.w / 2, r.y + def.h / 2, 4, 0.45);
   if (G.stats.grit >= 4) for (const o of G.raiders) if (o !== r && o.state === "in") o.stun = 0.5;
   if (r.hp > 0) { r.stun = 0.3; r.x += (r.x < 200 ? -4 : 4); floater("HIT", r.x + 4, r.y - 4, "K"); return; }
-  r.state = "shooed";
+  r.state = "shooed"; G.shoos++;
   r.vx = (r.x < 160 ? -1 : 1) * 130; r.vy = -110;
   if (r.loot) {
     if (r.loot === "fuel") G.fuel = Math.min(100, G.fuel + 10); else G.stock[r.loot]++;
@@ -2324,6 +2344,7 @@ function takeSnapshot() {
 function startDay(isRetry) {
   Dlg.clear();
   G.dayTime = 0; G.flare = { t: 0, el: 0, ringT: 0 }; G.raiders = []; G.raidTimer = 1.5;
+  G.fuelWarn = G.fuel < 15 ? 2 : G.fuel < 30 ? 1 : 0;
   G.coffeeBonus = 0; G.tradeXpToday = 0; G.tradesToday = 0; G.tips = {}; G.deals = {};
   G.die = null; G.pour = { state: "idle", level: 0, lo: 0.6, hi: 0.76, t: 0, msg: "" }; G.repair = { active: false };
   G.barn = null; G.wx = POS.warden.x; G.wState = "idle"; G.floaters = []; G.banner = null; G.haggleCd = 0;
@@ -2341,6 +2362,17 @@ function startDay(isRetry) {
   say("warden", G.day === 1 ? "Market first, bolts at dusk. Not camping. Pour a cup at the kettle for the haggle bonus." : "Day " + G.day + ". " + (3 - G.stages) + " Waypost stage" + (3 - G.stages === 1 ? "" : "s") + " to go.");
   uiDirty.all = true;
   hideOverlay();
+}
+function lanternWarning(critical) {
+  showBanner(critical ? "LANTERN CRITICAL" : "LANTERN LOW", "A");
+  Snd.fx.bad();
+  if (critical) say("sarual", "Lantern under 15 percent. Filing a darkness advisory. Burn a plank, Warden, before I have to stamp the loss form.", false, true);
+  else say("barnaby", "Lantern be runnin' low, matey. A plank in the flame buys another 25 percent.");
+}
+function rateRun() {
+  const score = G.gold + (3 - G.day) * 60 + G.nat20s * 20 + G.shoos * 3 + Math.round(G.fuel / 5);
+  const title = score >= 200 ? "TRAIL LEGEND, NEVER LOST" : score >= 120 ? "CERTIFIED NOT CAMPER" : score >= 60 ? "ACCIDENTAL TOURIST" : "BARELY STAMPED";
+  return { score, title };
 }
 function onDusk() {
   showBanner("DUSK CLEARING RUSH", "A");
@@ -2442,6 +2474,9 @@ function update(rawDt) {
   }
   if (!wasDusk && phase() === "dusk") onDusk();
   if (G.fuel <= 0) { loseGame("lantern"); return; }
+  if (G.fuel < 15 && G.fuelWarn < 2) { G.fuelWarn = 2; lanternWarning(true); }
+  else if (G.fuel < 30 && G.fuelWarn < 1) { G.fuelWarn = 1; lanternWarning(false); }
+  else if (G.fuel >= 40) G.fuelWarn = 0;
   updateRaiders(dt);
   updateDie(dt); updatePour(dt); updateRepair(dt);
   /* Warden walks to wherever the current job needs him */
@@ -2967,10 +3002,35 @@ function renderDlg() {
 function showOverlay(html, cls) {
   $("overlay").className = "show" + (cls ? " " + cls : "");
   $("modal").innerHTML = html;
+  const first = $("modal").querySelector("button:not([disabled])");
+  if (first && !cls) first.focus({ preventScroll: true });
 }
 function hideOverlay() { $("overlay").className = ""; $("modal").textContent = ""; }
 function pauseForModal() { if (G.state === "play") { UI.resume = "play"; G.state = "modal"; } }
-function resumeFromModal() { if (G.state === "modal") G.state = UI.resume || "play"; UI.resume = null; }
+function resumeFromModal() {
+  if (G.state === "modal") G.state = UI.resume || "play";
+  UI.resume = null;
+  if (UI.paused) { UI.paused = false; $("btnPause").textContent = "PAUSE"; }
+  Snd.resume();
+}
+function closeModal() { hideOverlay(); resumeFromModal(); }
+function pauseGame(auto) {
+  if (!G || G.state !== "play") return;
+  if (G.pour.state === "filling") pourUp();
+  UI.pourMouse = false;
+  Snd.pause();
+  pauseForModal();
+  UI.paused = true;
+  $("btnPause").textContent = "RESUME";
+  showPauseOverlay(auto);
+}
+function showPauseOverlay(auto) {
+  showOverlay("<h2>PAUSED</h2><p>" + (auto ? "The pines paused the clock while you were away." : "The clock is stopped. Barnaby's lawyer is guarding the crate.") + "</p>" +
+    "<div class=\"btns\"><button class=\"cmd\" id=\"bResume\" type=\"button\">Resume</button><button class=\"cmd\" id=\"bPHelp\" type=\"button\">How To Play</button></div>");
+  bindBtn("bResume", closeModal);
+  bindBtn("bPHelp", () => showHelp(false, true));
+}
+function togglePause() { if (UI.paused) closeModal(); else pauseGame(false); }
 function bindBtn(id, fn) { const b = $(id); if (b) b.addEventListener("click", () => { Snd.init(); Snd.fx.select(); fn(); }); }
 
 function showTitle() {
@@ -2986,8 +3046,8 @@ function showTitle() {
   bindBtn("bStart", () => newRun());
   bindBtn("bHelp", () => showHelp(true));
 }
-function showHelp(fromTitle) {
-  if (!fromTitle) pauseForModal();
+function showHelp(fromTitle, fromPause) {
+  if (!fromTitle && !fromPause) pauseForModal();
   showOverlay(
     "<h2>HOW TO PLAY</h2>" +
     "<ul><li><b>Market phase (50s):</b> buy low, sell high. Click an item row to select it. Pour coffee at the kettle first: it gives +2 to every haggle today and removes Ditche's no coffee penalty.</li>" +
@@ -2997,9 +3057,9 @@ function showHelp(fromTitle) {
     "<li><b>Dusk rush (25s):</b> the market closes. Press Repair Waypost, then hit Space or click the post when the marker crosses the gold zone. Each sweet hit saves a Brass Rivet. Click thieves to shoo them.</li>" +
     "<li><b>Lantern:</b> drains faster at dusk. Burn a Timber Plank to add 25 percent fuel. If it hits 0 percent, you lose.</li>" +
     "<li><b>Limit Break:</b> trades, haggles, and bolts fill the gauge. Press F for WAYFINDER FLARE: the clock freezes for 8 seconds, pests scatter, and the next price spike is revealed.</li>" +
-    "<li><b>Keys:</b> Space, F, 1 to 4 select an item, B buy, S sell, M music, C CRT shader, backquote console.</li></ul>" +
+    "<li><b>Keys:</b> Space, F, 1 to 4 select an item, B buy, S sell, P pause, M music, C CRT shader, backquote console.</li></ul>" +
     "<div class=\"btns\"><button class=\"cmd\" id=\"bBack\" type=\"button\">" + (fromTitle ? "Back" : "Close") + "</button></div>");
-  bindBtn("bBack", () => { if (fromTitle) showTitle(); else { hideOverlay(); resumeFromModal(); } });
+  bindBtn("bBack", () => { if (fromTitle) showTitle(); else if (fromPause) showPauseOverlay(false); else closeModal(); });
 }
 function showDayIntro() {
   const d = G.day;
@@ -3017,6 +3077,7 @@ function showSummary() {
   showOverlay(
     "<h2>DAY " + G.day + " COMPLETE</h2>" +
     "<p>Gold " + G.gold + ". Lantern " + Math.round(G.fuel) + " percent. Waypost stages repaired: " + G.stages + " of 3.</p>" +
+    "<p class=\"hint\">Today: " + (G.gold - (G.snapshot ? G.snapshot.gold : G.gold) >= 0 ? "+" : "") + (G.gold - (G.snapshot ? G.snapshot.gold : G.gold)) + " gold, " + G.tradesToday + " trades, " + G.nat20s + " natural 20s so far, " + G.shoos + " critters shooed.</p>" +
     "<p><b>DITCHE:</b> The light fades, darling. Pack the collection. Tomorrow the runway reopens, and so does the coffee.</p>" +
     "<div class=\"btns\"><button class=\"cmd\" id=\"bNext\" type=\"button\">Next Day</button></div>");
   bindBtn("bNext", () => { G.day++; G.state = "intro"; showDayIntro(); });
@@ -3032,11 +3093,16 @@ function showLoss(reason) {
   bindBtn("bNew", () => newRun());
 }
 function showVictory() {
+  const rate = rateRun(), best = Store.get("best", null);
+  let bestNote;
+  if (!best || rate.score > best.score) { Store.set("best", { score: rate.score, title: rate.title }); bestNote = best ? "New personal best!" : "First escape on record."; }
+  else bestNote = "Personal best: " + best.score + " (" + best.title + ").";
   showOverlay(
     "<h2>YOU ESCAPED THE PINES</h2>" +
     "<div class=\"banner\">" + CHRISTMAS_BANNER + "</div>" +
     "<p>" + DEDICATION + "</p><p class=\"hint\">" + DEDICATION_FROM + "</p>" +
     "<p class=\"hint\">Day " + G.day + " of 3. Gold " + G.gold + ". Trades made: " + G.totalTrades + ". Seed " + RNG.seed + ".</p>" +
+    "<p><b>Rating: " + rate.title + "</b> (score " + rate.score + "). " + bestNote + "</p>" +
     "<div class=\"btns\"><button class=\"cmd\" id=\"bAgain\" type=\"button\">New Run</button></div>", "victory");
   bindBtn("bAgain", () => { Snd.duck(1); newRun(); });
 }
@@ -3234,7 +3300,26 @@ function applyVerbTo(key) {
   if (G.verb === "talk" && (key === "ditche" || key === "sarual" || key === "barnaby" || key === "warden")) { talkTo(key); return; }
   inspect(key);
 }
+function goalText() {
+  if (!G || G.state === "title" || G.state === "intro") return "";
+  if (G.state === "victory") return "<b>ESCAPED.</b> Merry Christmas.";
+  if (G.repair.active) return "<b>BOLTING:</b> Space or click when the marker is in the gold zone.";
+  if (G.pour.state === "ready") return "<b>POUR:</b> hold Space or the mouse, release inside the gold band.";
+  if (G.pour.state === "filling") return "<b>RELEASE</b> inside the gold band for the +2 haggle bonus.";
+  const c = repairCost();
+  if (!c) return "<b>WAYPOST 3/3.</b> The way out of the pines is open.";
+  const have = G.stock, sp = Math.max(0, c.p - have.planks), sr = Math.max(0, c.r - have.rivets);
+  const short = (sp ? sp + "P " : "") + (sr ? sr + "R" : "");
+  const tag = "<b>STAGE " + (G.stages + 1) + " OF 3:</b> need " + c.p + "P " + c.r + "R";
+  const dusk = phase() === "dusk";
+  if (G.fuel < 30 && have.planks > 0 && (sp + sr === 0 ? have.planks > c.p : true)) return "<b>LANTERN LOW.</b> Burn a plank for +25 percent fuel.";
+  if (dusk) return sp + sr === 0 ? "<b>DUSK:</b> press Repair, then strike in the gold zone." : tag + ", short " + short + ". Stalls are closed.";
+  if (G.coffeeBonus === 0 && (G.kettle.cups > 0 || have.coffee > 0)) return "<b>COFFEE:</b> click the kettle for a +2 haggle bonus.";
+  if (sp + sr > 0) return tag + ", short " + short + ". Haggle, then buy.";
+  return tag + ", ready. Keep a spare plank for the lantern.";
+}
 function refreshActions() {
+  cacheHtml($("goal"), goalText());
   const playing = G.state === "play";
   const dusk = playing && phase() === "dusk";
   const c = repairCost();
@@ -3313,7 +3398,7 @@ function onDisplayChange() {
 }
 function toggleCrt() {
   if (!Display.hasGL) { Snd.fx.error(); return false; }
-  Display.toggle(); onDisplayChange(); Snd.fx.select(); layout();
+  Display.toggle(); onDisplayChange(); Snd.fx.select(); layout(); saveSettings();
   return true;
 }
 
@@ -3357,6 +3442,12 @@ window.addEventListener("keydown", ev => {
   if (ev.code === "Backquote") { ev.preventDefault(); toggleDbg(); return; }
   if (inInput) { if (ev.code === "Escape") { toggleDbg(); } return; }
   Snd.init();
+  if ($("overlay").classList.contains("show")) {
+    /* menus use native button keys (Space and Enter). Only Escape and P are handled here. */
+    if ((ev.code === "Escape" || (ev.code === "KeyP" && UI.paused)) && G.state === "modal") { ev.preventDefault(); closeModal(); }
+    return;
+  }
+  if (ev.code === "KeyP") { togglePause(); return; }
   if (ev.code === "Space") {
     ev.preventDefault();
     if (ev.repeat) return;
@@ -3367,7 +3458,7 @@ window.addEventListener("keydown", ev => {
     return;
   }
   if (ev.code === "Enter" && Dlg.cut) { ev.preventDefault(); Dlg.advance(); return; }
-  if (ev.code === "Escape") { if (G.state === "modal") { hideOverlay(); resumeFromModal(); } else if (G.pour.state === "ready") openPour(); return; }
+  if (ev.code === "Escape") { if (G.pour.state === "ready") openPour(); return; }
   if (G.state !== "play") return;
   if (ev.code === "KeyF") triggerFlare(false);
   else if (ev.code === "KeyM") { $("btnMusic").click(); }
@@ -3378,6 +3469,7 @@ window.addEventListener("keydown", ev => {
 });
 window.addEventListener("keyup", ev => {
   if (ev.target && ev.target.tagName === "INPUT") return;
+  if ($("overlay").classList.contains("show")) return;
   if (ev.code === "Space") { ev.preventDefault(); if (G.pour.state === "filling") pourUp(); }
 });
 document.querySelectorAll(".verb").forEach(b => b.addEventListener("click", () => { Snd.init(); Snd.fx.select(); setVerb(b.dataset.v); }));
@@ -3385,8 +3477,16 @@ $("btnPour").addEventListener("click", () => { Snd.init(); openPour(); });
 $("btnRefuel").addEventListener("click", () => { Snd.init(); refuel(); });
 $("btnRepair").addEventListener("click", () => { Snd.init(); if (G.repair.active) strike(); else startRepair(); });
 $("btnFlare").addEventListener("click", () => { Snd.init(); triggerFlare(false); });
-$("btnSfx").addEventListener("click", () => { Snd.init(); Snd.setSfx(!Snd.st.sfx); $("btnSfx").textContent = "SFX: " + (Snd.st.sfx ? "ON" : "OFF"); Snd.fx.blip(); });
-$("btnMusic").addEventListener("click", () => { Snd.init(); Snd.setMusic(!Snd.st.music); $("btnMusic").textContent = "MUSIC: " + (Snd.st.music ? "ON" : "OFF"); });
+function saveSettings() { Store.set("settings", { sfx: Snd.st.sfx, music: Snd.st.music, crt: Display.mode, seedLock: RNG.locked, seed: RNG.seed }); }
+function syncToggleLabels() {
+  $("btnSfx").textContent = "SFX: " + (Snd.st.sfx ? "ON" : "OFF");
+  $("btnMusic").textContent = "MUSIC: " + (Snd.st.music ? "ON" : "OFF");
+}
+$("btnSfx").addEventListener("click", () => { Snd.init(); Snd.setSfx(!Snd.st.sfx); syncToggleLabels(); saveSettings(); Snd.fx.blip(); });
+$("btnMusic").addEventListener("click", () => { Snd.init(); Snd.setMusic(!Snd.st.music); syncToggleLabels(); saveSettings(); });
+$("btnPause").addEventListener("click", () => { Snd.init(); togglePause(); });
+document.addEventListener("visibilitychange", () => { if (document.hidden) pauseGame(true); });
+window.addEventListener("blur", () => pauseGame(true));
 $("btnCrt").addEventListener("click", () => { Snd.init(); toggleCrt(); });
 $("btnHelp").addEventListener("click", () => { Snd.init(); if (G.state === "play") showHelp(false); else showHelp(G.state === "title"); });
 
@@ -3457,9 +3557,9 @@ function dbgCmd(raw) {
       break;
     case "seed": {
       const a = args[0];
-      if (a === "lock") { RNG.locked = true; dbgPrint("Barnaby: seed " + RNG.seed + " locked. New Run keeps it, matey."); }
-      else if (a === "unlock") { RNG.locked = false; dbgPrint("Barnaby: seed unlocked. New Run rolls a fresh one."); }
-      else if (a && /^\d+$/.test(a)) { RNG.init(parseInt(a, 10)); RNG.locked = true; dbgPrint("Barnaby: seed set to " + RNG.seed + " and locked for New Run."); }
+      if (a === "lock") { RNG.locked = true; saveSettings(); dbgPrint("Barnaby: seed " + RNG.seed + " locked. New Run keeps it, matey."); }
+      else if (a === "unlock") { RNG.locked = false; saveSettings(); dbgPrint("Barnaby: seed unlocked. New Run rolls a fresh one."); }
+      else if (a && /^\d+$/.test(a)) { RNG.init(parseInt(a, 10)); RNG.locked = true; saveSettings(); dbgPrint("Barnaby: seed set to " + RNG.seed + " and locked for New Run."); }
       else dbgPrint("Barnaby: seed " + RNG.seed + ", " + (RNG.locked ? "locked" : "unlocked") + ". Use seed lock, seed unlock, or seed 12345.");
       break;
     }
@@ -3478,7 +3578,7 @@ function dbgCmd(raw) {
       if (a === "on") Display.setMode("crt");
       else if (a === "off") Display.setMode("raw");
       else if (a !== "status") Display.toggle();
-      onDisplayChange(); layout();
+      onDisplayChange(); layout(); saveSettings();
       dbgPrint("Ditche: display pass is " + (Display.mode === "crt" ? "CRT shader, curvature and bloom on" : "raw 2D, integer scaled") + ".");
       break;
     }
@@ -3507,10 +3607,19 @@ function frame(now) {
 }
 frame.last = performance.now();
 
+(function loadSettings() {
+  const s = Store.get("settings", null);
+  if (!s) return;
+  Snd.setSfx(s.sfx !== false); Snd.setMusic(s.music !== false);
+  if (s.seedLock && Number.isFinite(s.seed)) { RNG.init(s.seed); RNG.locked = true; }
+  UI.wantRaw = s.crt === "raw";
+})();
 G = freshGame();
 Eco.init();
 buildMarket(); buildStats(); buildTargets();
 document.querySelectorAll(".verb").forEach(b => b.classList.toggle("on", b.dataset.v === G.verb));
+if (UI.wantRaw && Display.hasGL) Display.setMode("raw");
+syncToggleLabels();
 onDisplayChange();
 layout();
 portraitTo("warden");
