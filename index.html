@@ -631,7 +631,7 @@ function textW(str) { return str.length * 4 - 1; }
 const Snd = (() => {
   let ctx = null, master = null, sfxBus = null, musBus = null, noiseBuf = null;
   const st = { sfx: true, music: true, duck: 1, paused: false };
-  let hiss = null, musicTimer = null, nextT = 0, step = 0;
+  let hiss = null, musicTimer = null, nextT = 0, step = 0, analyser = null, anaBuf = null;
   const mf = m => 440 * Math.pow(2, (m - 69) / 12);
   function init() {
     if (ctx) { if (ctx.state === "suspended" && !st.paused) ctx.resume(); return; }
@@ -639,6 +639,7 @@ const Snd = (() => {
     if (!AC) return;
     ctx = new AC();
     master = ctx.createGain(); master.gain.value = 0.9; master.connect(ctx.destination);
+    analyser = ctx.createAnalyser(); analyser.fftSize = 1024; anaBuf = new Float32Array(1024); master.connect(analyser);
     sfxBus = ctx.createGain(); sfxBus.gain.value = st.sfx ? 0.9 : 0; sfxBus.connect(master);
     musBus = ctx.createGain(); musBus.gain.value = st.music ? 0.5 * st.duck : 0; musBus.connect(master);
     noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
@@ -646,10 +647,11 @@ const Snd = (() => {
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     nextT = ctx.currentTime + 0.15;
     musicTimer = setInterval(musicTick, 90);
+    applyTrack(want);
   }
   function tone(o) {
     if (!ctx) return;
-    if (o.bus === musBus ? !st.music : !st.sfx) return;
+    if (o.mus ? !st.music : !st.sfx) return;
     const t0 = ctx.currentTime + (o.delay || 0);
     const osc = ctx.createOscillator(), g = ctx.createGain();
     osc.type = o.type || "square";
@@ -658,7 +660,7 @@ const Snd = (() => {
     g.gain.setValueAtTime(0.0001, t0);
     g.gain.exponentialRampToValueAtTime(o.vol || 0.12, t0 + (o.attack || 0.004));
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + o.dur);
-    osc.connect(g); g.connect(o.bus || sfxBus);
+    osc.connect(g); g.connect(o.bus || (o.mus ? musBus : sfxBus));
     osc.start(t0); osc.stop(t0 + o.dur + 0.05);
   }
   function noise(o) {
@@ -675,6 +677,11 @@ const Snd = (() => {
     if (!o.loop) src.stop(t0 + o.dur + 0.05);
     return { src, g, flt };
   }
+  /* a square plus an octave-down saw reads as a small brass section */
+  const brass = (fs, d, dur, vol) => fs.forEach(f => {
+    tone({ f, dur, vol, type: "square", delay: d, attack: 0.01 });
+    tone({ f: f / 2, dur, vol: vol * 0.7, type: "sawtooth", delay: d, attack: 0.01 });
+  });
   /* sound effects */
   const fx = {
     blip() { tone({ f: 880, f2: 1040, dur: 0.05, vol: 0.07 }); },
@@ -723,14 +730,56 @@ const Snd = (() => {
     shoo() { tone({ f: 600, f2: 1500, dur: 0.12, vol: 0.08, type: "square" }); noise({ freq: 3000, dur: 0.08, vol: 0.06 }); },
     steal() { tone({ f: 500, f2: 200, dur: 0.25, vol: 0.09, type: "sawtooth" }); },
     stamp() { tone({ f: 120, f2: 60, dur: 0.12, vol: 0.2, type: "sine" }); noise({ freq: 500, q: 1, dur: 0.07, vol: 0.14 }); },
-    lose() { [392, 330, 262, 196].forEach((f, i) => tone({ f, dur: 0.4, vol: 0.1, type: "triangle", delay: i * 0.28 })); },
+    /* game over jingle: a falling minor figure, then a low wobbling note */
+    lose() {
+      [392, 370, 349, 330].forEach((f, i) => tone({ f, dur: 0.22, vol: 0.09, type: "sawtooth", delay: i * 0.24 }));
+      [262, 247, 220, 196].forEach((f, i) => tone({ f, dur: 0.22, vol: 0.05, type: "square", delay: i * 0.24 }));
+      tone({ f: 196, f2: 58, dur: 1.5, vol: 0.1, type: "triangle", delay: 1.0 });
+      tone({ f: 98, f2: 49, dur: 1.6, vol: 0.12, type: "sine", delay: 1.0 });
+    },
+    /* victory fanfare: three pickups, a held chord, then the big finish */
+    fanfare(d0) {
+      const d = d0 || 0;
+      brass([392], d, 0.11, 0.07); brass([392], d + 0.13, 0.11, 0.07); brass([392], d + 0.26, 0.11, 0.07);
+      brass([523, 659, 784], d + 0.4, 0.55, 0.045);
+      brass([494], d + 1.0, 0.12, 0.06);
+      brass([587, 784, 988], d + 1.15, 1.1, 0.045);
+    },
+    stageClear() {
+      brass([523, 659], 0, 0.14, 0.05); brass([659, 784], 0.15, 0.14, 0.05); brass([784, 1047], 0.3, 0.45, 0.05);
+    },
+    /* boss fight */
+    bossIntro() {
+      noise({ freq: 160, q: 0.7, dur: 1.5, vol: 0.14 });
+      tone({ f: 64, f2: 38, dur: 1.6, vol: 0.16, type: "sawtooth", attack: 0.05 });
+      tone({ f: 98, dur: 1.8, vol: 0.1, type: "sine", delay: 0.1 }); tone({ f: 147, dur: 1.6, vol: 0.05, type: "sine", delay: 0.1 });
+      brass([82], 0.35, 0.5, 0.06); brass([87], 0.9, 0.9, 0.06);
+    },
+    bossHit() {
+      tone({ f: 180, f2: 90, dur: 0.18, vol: 0.2, type: "sine" });
+      tone({ f: 1400, dur: 0.3, vol: 0.05, type: "sine" });
+      noise({ freq: 2600, q: 1, dur: 0.12, vol: 0.12 });
+    },
+    bossPhase() {
+      tone({ f: 150, f2: 1100, dur: 0.9, vol: 0.1, type: "sawtooth" });
+      noise({ freq: 900, q: 0.8, dur: 0.7, vol: 0.1 });
+      brass([165, 247], 0.7, 0.6, 0.05);
+    },
+    bell(n) {
+      for (let i = 0; i < (n || 2); i++) [[196, 0.12], [392, 0.07], [588, 0.05], [1180, 0.025]].forEach(([f, v], k) => tone({ f, dur: 1.5 - k * 0.2, vol: v, type: "sine", delay: i * 0.8, attack: 0.003 }));
+    },
+    bossDown() {
+      noise({ freq: 300, q: 0.5, dur: 1.2, vol: 0.2 });
+      tone({ f: 300, f2: 40, dur: 1.1, vol: 0.15, type: "sawtooth" });
+      fx.fanfare(0.9);
+    },
     /* "We Wish You a Merry Christmas" in G, a public domain carol */
-    carol() {
+    carol(d0) {
       const seq = [[62, 1], [67, 1], [67, 0.5], [69, 0.5], [67, 0.5], [66, 0.5], [64, 1], [64, 1], [64, 1],
         [69, 1], [69, 0.5], [71, 0.5], [69, 0.5], [67, 0.5], [66, 1], [62, 1], [62, 1],
         [71, 1], [71, 0.5], [72, 0.5], [71, 0.5], [69, 0.5], [67, 1], [64, 1], [62, 0.5], [62, 0.5],
         [64, 1], [69, 1], [66, 1], [67, 3]];
-      let t = 0;
+      let t = d0 || 0;
       seq.forEach(([m, b]) => {
         tone({ f: mf(m), dur: b * 0.34, vol: 0.09, type: "triangle", delay: t, attack: 0.01 });
         tone({ f: mf(m - 12), dur: b * 0.34, vol: 0.04, type: "square", delay: t });
@@ -738,31 +787,194 @@ const Snd = (() => {
       });
     }
   };
-  /* gentle chiptune loop: Am F C G, arpeggio + bass + soft lead, scheduled with lookahead */
-  const CHORDS = [[57, 60, 64], [53, 57, 60], [60, 64, 67], [55, 59, 62]];
-  const BASS = [45, 41, 48, 43];
-  const LEAD = [[[0, 76], [2, 72], [4, 74], [6, 72]], [[0, 69], [2, 72], [4, 76], [6, 74]],
-    [[0, 72], [2, 76], [4, 79], [6, 76]], [[0, 74], [2, 71], [4, 67], [6, 71]]];
-  function musicTick() {
-    if (!ctx || !st.music) { if (ctx) nextT = Math.max(nextT, ctx.currentTime); return; }
-    const sd = 60 / 84 / 2;
-    while (nextT < ctx.currentTime + 0.35) {
-      const bar = Math.floor(step / 8) % 4, s = step % 8;
-      const ch = CHORDS[bar];
-      const arp = ch[[0, 1, 2, 1, 0, 1, 2, 1][s]] + 12;
-      tone({ f: mf(arp), dur: sd * 0.9, vol: 0.026, type: "square", bus: musBus, delay: nextT - ctx.currentTime });
-      if (s === 0 || s === 4) tone({ f: mf(BASS[bar] + (s === 4 ? 7 : 0)), dur: sd * 3.5, vol: 0.07, type: "triangle", bus: musBus, delay: nextT - ctx.currentTime });
-      LEAD[bar].forEach(([ls, m]) => { if (ls === s) tone({ f: mf(m), dur: sd * 1.8, vol: 0.04, type: "triangle", bus: musBus, delay: nextT - ctx.currentTime, attack: 0.02 }); });
-      nextT += sd; step++;
+  /* ---------- music: data driven tracks, one scheduler, crossfaded changes ----------
+     A track has a tempo, a chord and bass note per bar, an arpeggio, an optional
+     lead melody ([step, midi, length] on an 8 step bar) and optional drum patterns.
+     Intensity (0 to 2) adds layers and speed, which the boss fight and low lantern use. */
+  const TRACKS = {
+    title: {
+      bpm: 76, pad: 0.02, arp: { p: [0, 1, 2, 1, 0, 1, 2, 1], vol: 0.016, type: "sine", oct: 12 },
+      bass: { at: [0, 4], vol: 0.06, len: 3.5, type: "triangle", fifth: true }, lead: { vol: 0.045, type: "triangle" },
+      bars: [
+        { c: [60, 64, 67], b: 48, l: [[0, 76, 2], [2, 74, 1], [3, 72, 1], [4, 79, 4]] },
+        { c: [59, 62, 67], b: 43, l: [[0, 74, 2], [2, 71, 1], [3, 74, 1], [4, 79, 3]] },
+        { c: [57, 60, 64], b: 45, l: [[0, 76, 2], [2, 72, 2], [4, 69, 2], [6, 72, 2]] },
+        { c: [57, 60, 65], b: 41, l: [[0, 77, 2], [2, 76, 1], [3, 74, 1], [4, 72, 4]] },
+        { c: [60, 64, 67], b: 48, l: [[0, 76, 2], [2, 79, 2], [4, 84, 3], [7, 79, 1]] },
+        { c: [59, 62, 67], b: 43, l: [[0, 83, 2], [2, 79, 2], [4, 74, 4]] },
+        { c: [57, 60, 65], b: 41, l: [[0, 77, 2], [2, 81, 2], [4, 77, 2], [6, 74, 2]] },
+        { c: [59, 62, 67], b: 43, l: [[0, 79, 3], [3, 74, 1], [4, 71, 4]] }
+      ]
+    },
+    market: {
+      bpm: 84, arp: { p: [0, 1, 2, 1, 0, 1, 2, 1], vol: 0.026, type: "square", oct: 12 },
+      bass: { at: [0, 4], vol: 0.07, len: 3.5, type: "triangle", fifth: true }, lead: { vol: 0.04, type: "triangle" },
+      drums: { k: "........", s: "........", h: "..x...x." },
+      bars: [
+        { c: [57, 60, 64], b: 45, l: [[0, 76, 2], [2, 72, 2], [4, 74, 2], [6, 72, 2]] },
+        { c: [53, 57, 60], b: 41, l: [[0, 69, 2], [2, 72, 2], [4, 76, 2], [6, 74, 2]] },
+        { c: [60, 64, 67], b: 48, l: [[0, 72, 2], [2, 76, 2], [4, 79, 2], [6, 76, 2]] },
+        { c: [55, 59, 62], b: 43, l: [[0, 74, 2], [2, 71, 2], [4, 67, 2], [6, 71, 2]] }
+      ]
+    },
+    dusk: {
+      bpm: 112, up: 0.05, arp: { p: [0, 2, 1, 2, 0, 2, 1, 2], vol: 0.026, type: "square", oct: 12 }, arp2: 0.02,
+      bass: { at: [0, 2, 4, 6], vol: 0.065, len: 1.6, type: "triangle" }, lead: { vol: 0.036, type: "square" },
+      drums: { k: "x...x...", s: "....x...", h: "x.x.x.x.", k2: "x.x.x.x.", s2: "..x.x.x." },
+      bars: [
+        { c: [62, 65, 69], b: 50, l: [[0, 74, 1], [1, 77, 1], [2, 81, 2], [4, 79, 1], [5, 77, 1], [6, 74, 2]] },
+        { c: [58, 62, 65], b: 46, l: [[0, 74, 1], [1, 77, 1], [2, 82, 2], [4, 81, 1], [5, 77, 1], [6, 74, 2]] },
+        { c: [55, 58, 62], b: 43, l: [[0, 70, 1], [1, 74, 1], [2, 79, 2], [4, 77, 1], [5, 74, 1], [6, 70, 2]] },
+        { c: [57, 61, 64], b: 45, l: [[0, 73, 1], [1, 76, 1], [2, 81, 2], [4, 80, 2], [6, 81, 2]] }
+      ]
+    },
+    flare: {
+      bpm: 120, pad: 0.025, arp: { p: [0, 1, 2, 1, 2, 1, 2, 1], vol: 0.03, type: "sine", oct: 24 },
+      bass: { at: [0, 4], vol: 0.06, len: 3.5, type: "triangle" }, lead: { vol: 0.05, type: "triangle" },
+      drums: { k: "x...x...", s: "........", h: "x.x.x.x." },
+      bars: [
+        { c: [60, 64, 67], b: 48, l: [[0, 79, 2], [2, 84, 2], [4, 88, 4]] },
+        { c: [57, 60, 64], b: 45, l: [[0, 81, 2], [2, 84, 2], [4, 88, 2], [6, 91, 2]] },
+        { c: [53, 57, 60], b: 41, l: [[0, 84, 2], [2, 81, 2], [4, 77, 2], [6, 81, 2]] },
+        { c: [55, 59, 62], b: 43, l: [[0, 83, 2], [2, 86, 2], [4, 91, 4]] }
+      ]
+    },
+    boss: {
+      bpm: 144, up: 0.06, arp: { p: [0, 1, 2, 1, 0, 2, 1, 2], vol: 0.03, type: "square", oct: 12 }, arp2: 0.022,
+      bass: { at: [0, 1, 2, 3, 4, 5, 6, 7], vol: 0.04, len: 0.75, type: "sawtooth" }, lead: { vol: 0.04, type: "square" },
+      drums: { k: "x..x..x.", s: "....x...", h: "x.x.x.x.", k2: "x.x.x.x.", s2: "..x.x.x." },
+      bars: [
+        { c: [64, 67, 71], b: 52, l: [[0, 76, 1], [1, 79, 1], [2, 83, 2], [4, 81, 1], [5, 79, 1], [6, 76, 2]] },
+        { c: [60, 64, 67], b: 48, l: [[0, 76, 1], [1, 79, 1], [2, 84, 2], [4, 83, 1], [5, 79, 1], [6, 76, 2]] },
+        { c: [62, 66, 69], b: 50, l: [[0, 78, 1], [1, 81, 1], [2, 86, 2], [4, 85, 1], [5, 81, 1], [6, 78, 2]] },
+        { c: [59, 63, 66], b: 47, l: [[0, 75, 1], [1, 78, 1], [2, 83, 2], [4, 87, 2], [6, 86, 1], [7, 83, 1]] }
+      ]
+    },
+    victory: {
+      bpm: 76, pad: 0.026, arp: { p: [0, 1, 2, 1, 2, 1, 0, 1], vol: 0.02, type: "sine", oct: 12 },
+      bass: { at: [0, 4], vol: 0.05, len: 3.5, type: "triangle", fifth: true },
+      bars: [
+        { c: [55, 59, 62], b: 43, l: [] }, { c: [60, 64, 67], b: 48, l: [] },
+        { c: [62, 66, 69], b: 50, l: [] }, { c: [55, 59, 62], b: 43, l: [] }
+      ]
+    }
+  };
+  let want = "none", cur = "none", trk = null, curBus = null, inten = 0;
+  const stepDur = (tr, n) => 60 / tr.bpm / 2 / (1 + (tr.up || 0) * n);
+  function mnoise(o) {
+    const t0 = ctx.currentTime + (o.delay || 0);
+    const src = ctx.createBufferSource(); src.buffer = noiseBuf;
+    const flt = ctx.createBiquadFilter(); flt.type = o.ftype || "bandpass"; flt.frequency.value = o.freq; flt.Q.value = o.q || 1;
+    const g = ctx.createGain(); g.gain.setValueAtTime(o.vol, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + o.dur);
+    src.connect(flt); flt.connect(g); g.connect(o.bus || musBus);
+    src.start(t0, Math.random() * 0.5); src.stop(t0 + o.dur + 0.05);
+  }
+  function drum(kind, delay, bus) {
+    if (kind === "k") tone({ f: 150, f2: 42, dur: 0.13, vol: 0.17, type: "sine", delay, mus: true, bus, attack: 0.002 });
+    else if (kind === "s") { mnoise({ freq: 1900, q: 0.7, dur: 0.1, vol: 0.075, delay, bus }); tone({ f: 200, f2: 130, dur: 0.07, vol: 0.06, type: "triangle", delay, mus: true, bus }); }
+    else mnoise({ freq: 7800, ftype: "highpass", dur: 0.03, vol: 0.028, delay, bus });
+  }
+  function playStep(tr, bar, s, delay) {
+    const sd = stepDur(tr, inten), bus = curBus, base = { delay, mus: true, bus };
+    if (tr.pad && s === 0) bar.c.forEach(n => tone({ ...base, f: mf(n), dur: sd * 7.6, vol: tr.pad, type: "sine", attack: 0.25 }));
+    if (tr.arp) {
+      const i = tr.arp.p[s];
+      tone({ ...base, f: mf(bar.c[i] + tr.arp.oct), dur: sd * 0.9, vol: tr.arp.vol, type: tr.arp.type });
+      if (inten >= 1 && tr.arp2) tone({ ...base, f: mf(bar.c[(i + 1) % 3] + 24), dur: sd * 0.7, vol: tr.arp2, type: "sine" });
+    }
+    const bs = tr.bass;
+    if (bs && bs.at.includes(s)) tone({ ...base, f: mf(bar.b + (bs.fifth && s === 4 ? 7 : 0)), dur: sd * bs.len, vol: bs.vol, type: bs.type });
+    if (tr.lead) bar.l.forEach(([ls, m, len]) => { if (ls === s) tone({ ...base, f: mf(m), dur: sd * len * 0.92, vol: tr.lead.vol, type: tr.lead.type, attack: 0.012 }); });
+    const d = tr.drums;
+    if (d) {
+      const kp = inten >= 2 && d.k2 ? d.k2 : d.k, sp = inten >= 2 && d.s2 ? d.s2 : d.s;
+      if (kp[s] === "x") drum("k", delay, bus);
+      if (sp[s] === "x") drum("s", delay, bus);
+      if (d.h[s] === "x") drum("h", delay, bus);
     }
   }
+  function musicTick() {
+    if (!ctx) return;
+    if (!st.music || !trk) { nextT = Math.max(nextT, ctx.currentTime + 0.05); return; }
+    while (nextT < ctx.currentTime + 0.35) {
+      const bar = trk.bars[Math.floor(step / 8) % trk.bars.length];
+      playStep(trk, bar, step % 8, nextT - ctx.currentTime);
+      nextT += stepDur(trk, inten); step++;
+    }
+  }
+  function applyTrack(name) {
+    const t = ctx.currentTime;
+    if (curBus) {
+      const old = curBus;
+      try { old.gain.cancelScheduledValues(t); old.gain.setValueAtTime(old.gain.value, t); old.gain.linearRampToValueAtTime(0.0001, t + 0.4); } catch (e) { /* node already gone */ }
+      setTimeout(() => { try { old.disconnect(); } catch (e) { /* already disconnected */ } }, 900);
+      curBus = null;
+    }
+    cur = name; trk = TRACKS[name] || null; step = 0;
+    if (trk) { curBus = ctx.createGain(); curBus.gain.setValueAtTime(0.0001, t); curBus.gain.linearRampToValueAtTime(1, t + 0.3); curBus.connect(musBus); }
+    nextT = t + 0.08;
+  }
+  function validate() {
+    const bad = [];
+    for (const name in TRACKS) {
+      const tr = TRACKS[name];
+      if (!(tr.bpm >= 60 && tr.bpm <= 200)) bad.push(name + ": tempo");
+      if (tr.drums) for (const k of ["k", "s", "h"]) if (tr.drums[k].length !== 8) bad.push(name + ": drum " + k);
+      if (!tr.bars.length) bad.push(name + ": no bars");
+      tr.bars.forEach((b, i) => {
+        if (b.c.length !== 3 || b.c.some(n => !(n >= 36 && n <= 96))) bad.push(name + " bar " + i + ": chord");
+        if (!(b.b >= 28 && b.b <= 64)) bad.push(name + " bar " + i + ": bass");
+        b.l.forEach(([s, m, len]) => { if (!(s >= 0 && s < 8 && m >= 48 && m <= 100 && len > 0 && s + len <= 8)) bad.push(name + " bar " + i + ": lead " + s + " " + m); });
+      });
+    }
+    return bad;
+  }
+  /* short signature phrases for the cast, played as stingers on the music bus */
+  const MOTIF = {
+    ditche: { type: "triangle", vol: 0.15, n: [[64, 0, 0.1], [67, 0.12, 0.1], [71, 0.24, 0.1], [74, 0.36, 0.12], [79, 0.5, 0.5]] },
+    sarual: { type: "square", vol: 0.09, stamp: 0.34, n: [[67, 0, 0.06], [67, 0.09, 0.06], [62, 0.22, 0.08], [55, 0.34, 0.2]] },
+    barnaby: { type: "sawtooth", vol: 0.09, n: [[50, 0, 0.16], [54, 0.18, 0.09], [57, 0.28, 0.16], [54, 0.46, 0.09], [50, 0.56, 0.35]] }
+  };
+  /* text blips, one voice per speaker */
+  const VOICE = {
+    warden: { f: [260, 340], type: "square", dur: 0.03, vol: 0.04, glide: 1.04 },
+    ditche: { f: [380, 520], type: "triangle", dur: 0.045, vol: 0.07, glide: 1.12 },
+    sarual: { f: [200, 232], type: "square", dur: 0.022, vol: 0.045, glide: 0.95 },
+    barnaby: { f: [110, 150], type: "sawtooth", dur: 0.05, vol: 0.05, glide: 0.9 },
+    sys: { f: [900, 1000], type: "sine", dur: 0.02, vol: 0.03, glide: 1 }
+  };
   return {
     st, fx, init,
     setSfx(on) { st.sfx = on; if (sfxBus) sfxBus.gain.value = on ? 0.9 : 0; if (!on) fx.hissStop(); },
     setMusic(on) { st.music = on; if (musBus) musBus.gain.value = on ? 0.5 * st.duck : 0; },
     duck(v) { st.duck = v; if (musBus && st.music) musBus.gain.value = 0.5 * v; },
     pause() { st.paused = true; fx.hissStop(); if (ctx && ctx.state === "running") ctx.suspend(); },
-    resume() { st.paused = false; if (ctx && ctx.state === "suspended") ctx.resume(); }
+    resume() { st.paused = false; if (ctx && ctx.state === "suspended") ctx.resume(); },
+    track(name) { want = name; if (ctx && name !== cur) applyTrack(name); },
+    intensity(n) { inten = n; },
+    current() { return want; },
+    /* a quick loudness reading of whatever is playing, for the console and the self test */
+    level() {
+      if (!analyser) return { rms: 0, peak: 0 };
+      analyser.getFloatTimeDomainData(anaBuf);
+      let s = 0, p = 0;
+      for (let i = 0; i < anaBuf.length; i++) { const v = anaBuf[i]; s += v * v; if (Math.abs(v) > p) p = Math.abs(v); }
+      return { rms: Math.sqrt(s / anaBuf.length), peak: p };
+    },
+    motif(who) {
+      const m = MOTIF[who];
+      if (!m || !ctx) return;
+      m.n.forEach(([midi, t0, d]) => tone({ f: mf(midi), dur: d, vol: m.vol, type: m.type, delay: t0, attack: 0.008, mus: true }));
+      if (m.stamp) tone({ f: 120, f2: 60, dur: 0.12, vol: 0.25, type: "sine", delay: m.stamp, mus: true });
+    },
+    voice(who) {
+      if (!ctx) return;
+      const v = VOICE[who] || VOICE.sys, f = v.f[0] + Math.random() * (v.f[1] - v.f[0]);
+      tone({ f, f2: f * v.glide, dur: v.dur, vol: v.vol, type: v.type });
+    },
+    tracks: () => Object.keys(TRACKS),
+    validate,
+    debug: () => ({ want, cur, step, inten, ctx: !!ctx, state: ctx ? ctx.state : "none" })
   };
 })();
 
@@ -1688,7 +1900,7 @@ function freshGame() {
     mood: { v: 0, until: 0 }, favors: { waiver: 0, runway: 0, immunity: 0 },
     req: null, nextReqT: 11, reqToday: 0, reqDone: 0, reqFailed: 0, lastMission: "",
     evt: null, nextEvT: 12, evToday: { market: 0, dusk: 0 }, lastEvent: "", calm: 0, fogBank: 0, ghostFly: null,
-    plus: false, daily: "", perks: {}
+    plus: false, daily: "", perks: {}, boss: null
   };
 }
 const phase = () => (G.dayTime < MARKET_LEN ? "market" : "dusk");
@@ -1709,6 +1921,10 @@ const Dlg = {
     if (this.q.length > 7) this.q.shift();
     this.q.push({ who, text, act: !!act });
   },
+  /* one blip per three letters, in the speaker's own voice */
+  voice(a, b) {
+    for (let i = a; i < b; i++) if (this.cur.text[i] !== " " && ((this.vc = (this.vc || 0) + 1) % 3) === 0) Snd.voice(this.cur.who);
+  },
   sayAll(arr) { arr.forEach(([w, t, a]) => this.say(w, t, a)); },
   begin(l) {
     this.cur = l; this.typed = 0; this.hold = 1.5 + l.text.length * 0.022;
@@ -1721,7 +1937,7 @@ const Dlg = {
     if (this.cut) return;
     if (this.cur) {
       const n = Math.min(this.cur.text.length, this.typed + 70 * dt);
-      if (Math.floor(n) !== Math.floor(this.typed)) this.dirty = true;
+      if (Math.floor(n) !== Math.floor(this.typed)) { this.dirty = true; this.voice(Math.floor(this.typed), Math.floor(n)); }
       this.typed = n;
       this.lines[this.lines.length - 1].text = this.cur.text.slice(0, Math.floor(this.typed));
       if (this.typed >= this.cur.text.length) { this.hold -= dt; if (this.hold <= 0) this.cur = null; }
@@ -1744,7 +1960,7 @@ const Dlg = {
   cutUpdate(dt) {
     if (!this.cut || !this.cur) return;
     const n = Math.min(this.cur.text.length, this.typed + 80 * dt);
-    if (Math.floor(n) !== Math.floor(this.typed)) this.dirty = true;
+    if (Math.floor(n) !== Math.floor(this.typed)) { this.dirty = true; this.voice(Math.floor(this.typed), Math.floor(n)); }
     this.typed = n;
     this.lines[this.lines.length - 1].text = this.cur.text.slice(0, Math.floor(this.typed));
   },
@@ -2031,16 +2247,18 @@ function startRepair() {
   G.wState = "bolt";
   Snd.fx.select();
   say("warden", "Bolting the " + STAGE_NAMES[G.stages] + ". Press Space or click the post when the marker crosses the gold zone.");
+  if (G.stages === 2) bossStart();
   uiDirty.market = true; uiDirty.sheet = true;
 }
 function newZone() {
-  const R = G.repair;
+  const R = G.repair, foreman = hasPerk("foreman") ? 0.88 : 1;
   R.zoneX = RNG.int(6, 60 - R.zoneW - 4);
-  R.speed = (62 + 24 * R.tries) * (hasPerk("foreman") ? 0.88 : 1);
+  if (G.boss && R.stage === 2) R.speed = (78 + 14 * (R.tries % 3) + (G.boss.phase >= 2 ? 16 : 0) + (G.boss.enraged ? 14 : 0)) * foreman;
+  else R.speed = (62 + 24 * R.tries) * foreman;
 }
 function strike() {
   const R = G.repair;
-  if (!R.active || R.lock > 0 || R.finish > 0) return;
+  if (!R.active || R.lock > 0 || R.finish > 0 || (G.boss && G.boss.freeze > 0)) return;
   R.tries++; R.lock = 0.32;
   const mx = R.x + 1;
   const hit = mx >= R.zoneX - 1 && mx <= R.zoneX + R.zoneW;
@@ -2051,7 +2269,7 @@ function strike() {
     shake(2, 0.14); rumble(90, 0.5);
     Snd.fx.hammer();
     FX.sparkBurst(BAR.inner + R.x + 1, BAR.y + 4, 16, 1);
-    if (R.r - R.saved > 1) { R.saved++; G.stock.rivets++; floater("RIVET SAVED", 162, 98, "L"); uiDirty.market = true; uiDirty.sheet = true; }
+    if (R.hits <= 3 && R.r - R.saved > 1) { R.saved++; G.stock.rivets++; floater("RIVET SAVED", 162, 98, "L"); uiDirty.market = true; uiDirty.sheet = true; }
     else floater("SWEET HIT", 162, 98, "L");
     gainLimit(3);
   } else {
@@ -2059,7 +2277,10 @@ function strike() {
     Snd.fx.knock(); shake(1, 0.08);
     floater("MISS", 162, 98, "G");
   }
-  if (R.tries >= 3) R.finish = 0.7;
+  if (G.boss && R.stage === 2) {
+    bossDamage(hit);
+    if (G.boss.hp > 0) newZone();
+  } else if (R.tries >= 3) R.finish = 0.7;
   else newZone();
 }
 function updateRepair(dt) {
@@ -2067,6 +2288,7 @@ function updateRepair(dt) {
   if (!R.active) return;
   R.lock = Math.max(0, R.lock - dt);
   G.hammerT = Math.max(0, G.hammerT - dt);
+  if (G.boss && G.boss.freeze > 0) return;
   if (R.finish > 0) {
     R.finish -= dt;
     if (R.finish <= 0) completeStage();
@@ -2076,6 +2298,79 @@ function updateRepair(dt) {
   if (R.x >= 58) { R.x = 58; R.dir = -1; }
   if (R.x <= 0) { R.x = 0; R.dir = 1; }
 }
+/* =====================================================================
+   BOSS: THE RIDGE GATE (Stage 3). Same rivet bar, but a fight: the gate has
+   100 HP, a sweet hit takes 20 and a miss still chips 7. Halfway down it
+   enters phase two (faster marker, narrower zone, thieves speed up), and the
+   dusk bell enrages it. Rivet refunds still stop after the first three hits.
+   ===================================================================== */
+const BOSS = { hit: 20, miss: 7, phase2: 50, intro: 2.0, phaseFreeze: 1.1, downFinish: 1.5 };
+const bossHitsNeeded = () => Math.ceil(100 / BOSS.hit);
+const NUM_WORD = { 3: "Three", 4: "Four", 5: "Five", 6: "Six" };
+const bossActive = () => !!(G.boss && G.boss.hp > 0);
+const timeFrozen = () => G.flare.t > 0 || !!(G.boss && G.boss.freeze > 0);
+function bossStart() {
+  G.boss = { hp: 100, shown: 100, phase: 1, freeze: BOSS.intro, t: 0, enraged: false, flash: 0, card: "intro", cardT: 0, hits: 0, strikes: 0 };
+  G.repair.lock = BOSS.intro;
+  G.raidTimer = 1.4;
+  jot("c_gate");
+  Snd.fx.bossIntro(); shake(2, 0.5); rumble(500, 0.8);
+  say("sarual", "Final inspection. The Ridge Gate has opinions, Warden, and a clipboard.", false, true);
+  say("barnaby", NUM_WORD[bossHitsNeeded()] + " good hits fell her, matey. Strike the gold, and mind the thieves.");
+}
+function bossDamage(hit) {
+  const B = G.boss, dmg = hit ? BOSS.hit : BOSS.miss;
+  B.hp = Math.max(0, B.hp - dmg); B.flash = 0.25; B.strikes++;
+  if (hit) B.hits++;
+  floater("-" + dmg, 296, 96, hit ? "L" : "G");
+  Snd.fx.bossHit();
+  FX.sparkBurst(296, 118, hit ? 14 : 5, hit ? 1 : 0.5);
+  if (B.hp <= 0) bossDefeat();
+  else if (B.phase === 1 && B.hp <= BOSS.phase2) bossPhase2();
+}
+function bossPhase2() {
+  const B = G.boss;
+  B.phase = 2; B.freeze = BOSS.phaseFreeze; B.card = "phase"; B.cardT = 0;
+  G.repair.lock = Math.max(G.repair.lock, BOSS.phaseFreeze);
+  G.repair.zoneW = Math.max(8, G.repair.zoneW - 2);
+  Snd.fx.bossPhase(); shake(3, 0.4); rumble(300, 0.8);
+  say("sarual", "Phase two. The gate filed an appeal. Marker faster, zone narrower, pests called in.", false, true);
+  say("ditche", "Darling, it wears that padlock like a crown. Stay on the beat.");
+}
+function bossEnrage() {
+  const B = G.boss;
+  B.enraged = true;
+  showBanner("DUSK BELL: ENRAGED", "A");
+  Snd.fx.bell(2); shake(2, 0.4); rumble(250, 0.7);
+  say("sarual", "Dusk bell. Overtime is not authorized, Warden. The gate knows, and the lantern is burning faster.", false, true);
+}
+function bossDefeat() {
+  const B = G.boss;
+  B.hp = 0; B.card = "down"; B.cardT = 0;
+  G.repair.finish = BOSS.downFinish;
+  tallyShoo("gate");
+  Snd.fx.bossDown(); shake(4, 0.6); rumble(600, 1);
+  FX.sparkBurst(296, 108, 40, 1.4); FX.sparkBurst(296, 120, 20, 0.9);
+  FX.ring(296, 110, 70, 3, 1.5, 0.9);
+  G.hitStop = 0.12;
+}
+function updateBoss(dt) {
+  const B = G.boss;
+  if (!B) return;
+  B.t += dt; B.cardT += dt;
+  B.flash = Math.max(0, B.flash - dt);
+  B.shown += (B.hp - B.shown) * Math.min(1, dt * 5);
+  if (B.freeze > 0) B.freeze = Math.max(0, B.freeze - dt);
+  if (B.hp > 0 && !B.enraged && B.freeze <= 0 && G.dayTime >= DAY_LEN) bossEnrage();
+}
+/* thieves come faster as the gate gets angrier */
+function raidInterval() {
+  let t = G.plus ? PLUS.raidEvery : 4.5;
+  if (bossActive()) t = (G.boss.phase >= 2 ? 2.3 : 3.3) * (G.plus ? 0.88 : 1);
+  if (G.boss && G.boss.enraged) t *= 0.6;
+  return t;
+}
+
 function completeStage() {
   const R = G.repair, si = R.stage;
   G.repair = { active: false };
@@ -2083,7 +2378,9 @@ function completeStage() {
   G.wState = "idle";
   if (hasPerk("spare")) { G.stock.rivets++; floater("SPARE PART", 162, 98, "L"); uiDirty.sheet = true; uiDirty.market = true; }
   gainXp(10, 162, 120); gainLimit(10);
-  Snd.fx.good(); Snd.fx.stamp();
+  if (si < 2) Snd.fx.stageClear();
+  Snd.fx.stamp();
+  G.boss = null;
   FX.sparkBurst(162, 140, 18, 1.1);
   G.signAt = G.clock;
   if (si === 0) G.signTip = 1;
@@ -2211,14 +2508,14 @@ function stealFrom(r) {
   uiDirty.market = true; uiDirty.sheet = true;
 }
 function updateRaiders(dt) {
-  if (phase() === "dusk" && G.flare.t <= 0 && G.calm <= 0) {
+  if (phase() === "dusk" && !timeFrozen() && G.calm <= 0) {
     G.raidTimer -= dt;
-    if (G.raidTimer <= 0) { G.raidTimer = G.plus ? PLUS.raidEvery : 4.5; spawnRaider(); }
+    if (G.raidTimer <= 0) { G.raidTimer = raidInterval(); spawnRaider(); }
   }
   for (let i = G.raiders.length - 1; i >= 0; i--) {
     const r = G.raiders[i], def = RAIDER_DEF[r.type];
     r.t += dt; r.sayT = Math.max(0, r.sayT - dt);
-    const frozen = G.flare.t > 0 && r.state !== "shooed";
+    const frozen = timeFrozen() && r.state !== "shooed";
     if (frozen) continue;
     if (r.stun > 0) { r.stun -= dt; continue; }
     if (r.state === "in") {
@@ -2415,7 +2712,7 @@ function startDay(isRetry) {
   G.dayTime = 0; G.flare = { t: 0, el: 0, ringT: 0 }; G.raiders = []; G.raidTimer = 1.5;
   G.fuelWarn = G.fuel < 15 ? 2 : G.fuel < 30 ? 1 : 0;
   G.coffeeBonus = 0; G.tradeXpToday = 0; G.tradesToday = 0; G.tips = {}; G.deals = {};
-  G.die = null; G.pour = { state: "idle", level: 0, lo: 0.6, hi: 0.76, t: 0, msg: "" }; G.repair = { active: false };
+  G.die = null; G.pour = { state: "idle", level: 0, lo: 0.6, hi: 0.76, t: 0, msg: "" }; G.repair = { active: false }; G.boss = null;
   G.barn = null; G.wx = POS.warden.x; G.wState = "idle"; G.floaters = []; G.banner = null; G.haggleCd = 0;
   G.req = null; G.nextReqT = RNG.range(9, 14); G.reqToday = 0; G.evt = null; G.nextEvT = RNG.range(11, 17);
   G.evToday = { market: 0, dusk: 0 }; G.calm = 0; G.fogBank = 0; G.ghostFly = null; rollMood();
@@ -2429,6 +2726,7 @@ function startDay(isRetry) {
   Eco.schedule(true);
   G.news = null;
   takeSnapshot();
+  if (Save.write() && G.day > 1 && !isRetry) META.toast = { text: "AUTOSAVED: DAY " + G.day, age: 0 };
   G.state = "play";
   say("warden", G.day === 1 ? "Market first, bolts at dusk. Not camping. Pour a cup at the kettle for the haggle bonus." : "Day " + G.day + ". " + (3 - G.stages) + " Waypost stage" + (3 - G.stages === 1 ? "" : "s") + " to go.");
   uiDirty.all = true;
@@ -2464,6 +2762,7 @@ function endDay() {
 function loseGame(reason) {
   if (G.state === "loss") return;
   G.state = "loss"; G.lossReason = reason;
+  Save.markRetry();
   Snd.fx.hissStop(); Snd.fx.lose(); Dlg.clear();
   showLoss(reason);
 }
@@ -2501,7 +2800,8 @@ function startVictory() {
   G.state = "victory";
   G.ending = { t: 0 };
   Store.set("wins", winsCount() + 1);
-  Snd.duck(0.25); Snd.fx.carol();
+  Save.clear();
+  Snd.duck(0.3); Snd.fx.fanfare(); Snd.fx.carol(2.3);
   hideOverlay();
   setTimeout(() => { if (G && G.state === "victory") showVictory(); }, 9000);
 }
@@ -2554,10 +2854,11 @@ function update(rawDt) {
   Eco.update(dt);
   G.haggleCd = Math.max(0, G.haggleCd - dt);
   updateFlare(dt);
+  updateBoss(dt);
   const wasDusk = phase() === "dusk";
-  if (G.flare.t <= 0) {
+  if (!timeFrozen()) {
     G.dayTime = Math.min(G.dayTime + dt, G.repair.active ? DAY_LEN : DAY_LEN + 1);
-    const drain = (phase() === "dusk" ? 2.2 * (hasPerk("heart") ? 0.9 : 1) : 0.8) * dt * (G.calm > 0 ? 0.5 : 1) * (G.plus ? PLUS.drain : 1);
+    const drain = (phase() === "dusk" ? 2.2 * (hasPerk("heart") ? 0.9 : 1) : 0.8) * dt * (G.calm > 0 ? 0.5 : 1) * (G.plus ? PLUS.drain : 1) * (G.boss && G.boss.enraged ? 1.5 : 1);
     G.fuel = Math.max(0, G.fuel - drain);
   }
   if (!wasDusk && phase() === "dusk") onDusk();
@@ -2582,7 +2883,7 @@ function update(rawDt) {
       if (B.t > 0.7) B.phase = "out";
     } else { B.x += 180 * dt; if (B.x > 340) G.barn = null; }
   }
-  if (G.dayTime >= DAY_LEN && !G.repair.active && G.flare.t <= 0) endDay();
+  if (G.state === "play" && G.dayTime >= DAY_LEN && !G.repair.active && !timeFrozen()) endDay();
 }
 
 /* =====================================================================
@@ -2656,7 +2957,7 @@ function offerMission() {
   G.req = { m, state: "offer", t: 18 };
   G.reqToday++;
   showBanner("REQUEST FROM " + SPEAKER_NAME[m.giver], "A");
-  Snd.fx.level();
+  Snd.motif(m.giver);
   say(m.giver, m.text);
 }
 function acceptMission() {
@@ -2933,6 +3234,7 @@ const JOURNAL_TABS = ["PEOPLE", "CRITTERS", "GOODS", "RECIPES", "EVENTS", "SECRE
   add("c_squirrel", "CRITTERS", "Rivet Squirrel", "Fast, small, and obsessed with brass. Falls to one firm click once Grit is 2.", { spr: "squirrel" });
   add("c_ghost", "CRITTERS", "Margin Ghost", "Drifts in from above to judge the paperwork. Takes whatever it can reach, unfiled.", { spr: "ghost" });
   add("c_barnaby", "CRITTERS", "Salvage Barnaby", "After hours, a plank left unattended is salvage. It takes two clicks to change his mind.", { spr: "barnaby" });
+  add("c_gate", "CRITTERS", "The Ridge Gate", "The final boss of the clearing. Rusted hinges, a padlock for a heart, and a clipboard it will not explain.", {});
   ITEMS.forEach(it => add("i_" + it.k, "GOODS", it.name, it.desc, { icon: it.k }));
   ["compass", "acorn", "mug", "beans", "form", "scrap"].forEach(k => add("i_" + k, "GOODS", PUZZLE[k].name, PUZZLE[k].desc, { icon: k }));
   RECIPES.forEach(r => add("r_" + r.out, "RECIPES", PUZZLE[r.out].name, PUZZLE[r.a].name + " plus " + PUZZLE[r.b].name + ". " + PUZZLE[r.out].desc, { icon: r.out }));
@@ -2998,6 +3300,77 @@ function checkPerks(silent) {
     say("warden", "New perk, " + p.name + ". " + p.desc, false, true);
   }
 }
+
+
+/* =====================================================================
+   SAVE AND CONTINUE: one slot, written at every dawn. The save is the
+   morning snapshot plus the run counters, so a Continue always starts a
+   day clean. A win clears it, and a loss keeps it with a retry mark.
+   ===================================================================== */
+const Save = {
+  VERSION: 1,
+  write() {
+    if (!G || !G.snapshot) return false;
+    const c = { startGold: G.startGold, totalTrades: G.totalTrades, nat20s: G.nat20s, shoos: G.shoos, reqDone: G.reqDone, reqFailed: G.reqFailed };
+    Store.set("save", { v: this.VERSION, at: Date.now(), day: G.day, plus: !!G.plus, daily: G.daily || "", seed: RNG.seed, retry: false, snap: G.snapshot, c });
+    return true;
+  },
+  valid(d) {
+    try {
+      if (!d || d.v !== this.VERSION || !(d.day >= 1 && d.day <= 3) || !d.snap || !d.c) return false;
+      const s = d.snap, num = v => typeof v === "number" && isFinite(v);
+      if (![s.gold, s.fuel, s.limit, s.xp, s.stages].every(num) || s.gold < 0 || s.stages < 0 || s.stages > 2) return false;
+      if (!["charm", "logi", "grit"].every(k => num(s.stats[k]) && s.stats[k] >= 1 && s.stats[k] <= 6)) return false;
+      if (!ITEMS.every(it => num(s.stock[it.k]) && s.stock[it.k] >= 0)) return false;
+      if (!Object.keys(PUZZLE).every(k => typeof s.sat[k] === "boolean")) return false;
+      if (!["pointer", "roast", "permit"].every(k => typeof s.crafted[k] === "boolean")) return false;
+      if (!s.kettle || !num(s.kettle.cups) || !s.favors || !s.talkN) return false;
+      if (!s.eco || !num(s.eco.t) || !ITEMS.every(it => { const e = s.eco.items[it.k]; return e && num(e.p) && num(e.s) && num(e.d) && num(e.base) && num(e.eps); })) return false;
+      return ["startGold", "totalTrades", "nat20s", "shoos", "reqDone", "reqFailed"].every(k => num(d.c[k]));
+    } catch (e) { return false; }
+  },
+  peek() { const d = Store.get("save", null); return this.valid(d) ? d : null; },
+  clear() { Store.set("save", null); },
+  markRetry() {
+    const d = Store.get("save", null);
+    if (d && d.v === this.VERSION) { d.retry = true; Store.set("save", d); }
+  },
+  describe(d) {
+    const mode = d.plus ? ", Detour Plus" : d.daily ? ", Daily " + d.daily : "";
+    return "Day " + d.day + " of 3, " + d.snap.stages + " of 3 Waypost stages, " + d.snap.gold + " gold" + mode;
+  },
+  /* rebuilds a game from the slot and shows the day intro. Returns false if the slot is unusable. */
+  load() {
+    const d = this.peek();
+    if (!d) { this.clear(); return false; }
+    try {
+      if (d.daily) { if (!META.preLock) META.preLock = { locked: RNG.locked, seed: RNG.seed }; RNG.locked = false; }
+      else if (META.preLock) { RNG.locked = META.preLock.locked; RNG.seed = META.preLock.seed; META.preLock = null; }
+      /* the same day always replays the same way, however many times it is loaded */
+      RNG.init((d.seed ^ Math.imul(d.day, 2654435761)) >>> 0);
+      RNG.seed = d.seed >>> 0;
+      const s = JSON.parse(JSON.stringify(d.snap));
+      G = freshGame();
+      G.plus = !!d.plus; G.daily = d.daily || ""; G.day = d.day;
+      Object.assign(G, d.c);
+      G.gold = s.gold; G.stock = s.stock; G.limit = s.limit; G.xp = s.xp; G.stats = s.stats; G.stages = s.stages;
+      G.sat = s.sat; G.crafted = s.crafted; G.ditcheDisc = s.ditcheDisc || 0; G.kettle = s.kettle; G.talkN = s.talkN; G.signTip = s.signTip || 0; G.favors = s.favors;
+      G.fuel = d.retry ? Math.max(s.fuel, 75) : s.fuel;
+      G.snapshot = s;
+      G.perks = {}; checkPerks(true);
+      Eco.init(); Eco.restore(s.eco);
+      Dlg.clear(); FX.clear();
+      G.state = "intro";
+      showDayIntro(true);
+      uiDirty.all = true;
+      return true;
+    } catch (e) {
+      this.clear();
+      G = freshGame(); Eco.init();
+      return false;
+    }
+  }
+};
 
 /* ---------- Detour Plus, the harder run unlocked by a win ---------- */
 const PLUS = { gold: 50, extraRivets: 1, raidEvery: 3.9, drain: 1.08, scoreBonus: 40 };
@@ -3243,6 +3616,108 @@ function drawCrate(g) {
   for (let i = 0; i < nr; i++) dot(g, c.x + 16 + (i % 3), c.y - 1 - Math.floor(i / 3), i % 2 ? "L" : "A");
   T(g, "P" + G.stock.planks + " R" + G.stock.rivets, c.x + 1, c.y + c.h + 2, "K");
 }
+/* ---------- the Ridge Gate boss: body, health bar, and title cards ---------- */
+const GATE_CRACKS = [[5, 5, 6, 0.12], [20, 8, 7, 0.2], [9, 28, 5, 0.32], [22, 30, 6, 0.4], [3, 18, 5, 0.5], [14, 3, 5, 0.6], [24, 44, 7, 0.72], [7, 46, 7, 0.82]];
+/* drawn above the night shading so the boss always reads clearly */
+function drawBossGate(g) {
+  const B = G.boss, t = G.clock, y0 = 94, ht = 56;
+  const hot = B.phase >= 2 || B.enraged, hurt = 1 - clamp(B.shown / 100, 0, 1);
+  const shaking = B.flash > 0 || (B.card === "intro" && B.freeze > 0);
+  const x0 = 282 + (shaking ? (Math.floor(t * 36) % 2 ? 1 : -1) : 0);
+  const body = (x, w) => {
+    rect(g, x - 1, y0 + 2, w + 2, ht - 1, "O"); rect(g, x + 1, y0 - 1, w - 2, 2, "O");
+    rect(g, x, y0 + 1, w, ht - 2, "W"); rect(g, x + 2, y0, w - 4, 2, "W");
+    rect(g, x, y0 + 2, w, 1, "B");
+    for (let i = 7; i < w; i += 7) rect(g, x + i, y0 + 3, 1, ht - 5, "D");
+    rect(g, x + w - 2, y0 + 3, 2, ht - 4, "D");
+    rect(g, x, y0 + 12, w, 3, "G"); rect(g, x, y0 + 12, w, 1, "K");
+    rect(g, x, y0 + 40, w, 3, "G"); rect(g, x, y0 + 40, w, 1, "K");
+    for (let i = 2; i < w; i += 6) { dot(g, x + i, y0 + 13, "O"); dot(g, x + i, y0 + 41, "O"); }
+  };
+  if (B.hp <= 0) {
+    const open = Math.round(clamp(B.cardT / 1.0, 0, 1) * 10);
+    body(x0 - open, 14); body(x0 + 14 + open, 14);
+    return;
+  }
+  if (hot) {
+    const cx = x0 + 14, cy = y0 + 28, col = B.enraged ? (Math.floor(t * 6) % 2 ? "R" : "A") : "R";
+    for (let yy = cy - 42; yy <= cy + 42; yy++) for (let xx = cx - 36; xx <= cx + 33; xx++) {
+      if (xx < 0 || xx >= WORLD_W || yy < 0 || yy >= WORLD_H) continue;
+      const d = Math.hypot(xx - cx, (yy - cy) / 1.25);
+      if (d < 18 || d > 36) continue;
+      if (bayerAt(xx, yy) < 0.5 * (1 - (d - 18) / 18)) dot(g, xx, yy, col);
+    }
+  }
+  body(x0, 28);
+  /* eyes and brows */
+  const ec = B.enraged ? (Math.floor(t * 8) % 2 ? "R" : "L") : hot ? "R" : "A";
+  rect(g, x0 + 4, y0 + 17, 8, 5, "O"); rect(g, x0 + 16, y0 + 17, 8, 5, "O");
+  rect(g, x0 + 6, y0 + 18, 4, 3, ec); rect(g, x0 + 18, y0 + 18, 4, 3, ec);
+  dot(g, x0 + 7, y0 + 19, "L"); dot(g, x0 + 19, y0 + 19, "L");
+  if (hot) for (let i = 0; i < 8; i++) { dot(g, x0 + 4 + i, y0 + 14 + (i >> 1), "O"); dot(g, x0 + 23 - i, y0 + 14 + (i >> 1), "O"); }
+  else { rect(g, x0 + 4, y0 + 15, 8, 1, "O"); rect(g, x0 + 16, y0 + 15, 8, 1, "O"); }
+  /* the padlock is its heart */
+  rect(g, x0 + 11, y0 + 24, 6, 1, "G"); rect(g, x0 + 11, y0 + 24, 1, 4, "G"); rect(g, x0 + 16, y0 + 24, 1, 4, "G");
+  rect(g, x0 + 9, y0 + 27, 10, 9, "O"); rect(g, x0 + 10, y0 + 28, 8, 7, B.flash > 0 ? "K" : "L");
+  rect(g, x0 + 10, y0 + 28, 8, 1, "K"); dot(g, x0 + 13, y0 + 31, "O"); dot(g, x0 + 14, y0 + 31, "O"); dot(g, x0 + 14, y0 + 32, "O"); dot(g, x0 + 14, y0 + 33, "O");
+  /* a mail slot for a mouth, with paper teeth */
+  rect(g, x0 + 5, y0 + 46, 18, 4, "O");
+  for (let i = 0; i < 9; i++) dot(g, x0 + 6 + i * 2, y0 + 46 + (i % 2), "K");
+  for (const [cx, cy, len, th] of GATE_CRACKS) {
+    if (hurt < th) continue;
+    for (let i = 0; i < len; i++) dot(g, x0 + cx + (i % 3 === 1 ? 1 : 0), y0 + cy + i, hot && i % 2 ? "R" : "O");
+  }
+}
+function drawBossHud(g) {
+  const B = G.boss;
+  if (!B) return;
+  const w = 150, x = 85, y = 3;
+  drawWin(g, x - 3, y, w + 6, 17);
+  T(g, "RIDGE GATE", x + 2, y + 3, "K");
+  const lab = B.hp <= 0 ? "BREACHED" : B.enraged ? "ENRAGED" : "PHASE " + B.phase;
+  T(g, lab, x + w - 2 - textW(lab), y + 3, B.hp <= 0 ? "L" : B.enraged ? (Math.floor(G.clock * 6) % 2 ? "R" : "A") : "L");
+  const bx = x + 2, by = y + 10, bw = w - 4, bh = 5;
+  rect(g, bx - 1, by - 1, bw + 2, bh + 2, "O");
+  rect(g, bx, by, bw, bh, "S");
+  rect(g, bx, by, Math.round(bw * B.shown / 100), bh, "A");
+  rect(g, bx, by, Math.round(bw * B.hp / 100), bh, B.flash > 0 ? "K" : "R");
+  rect(g, bx + Math.floor(bw * BOSS.phase2 / 100), by - 1, 1, bh + 2, "K");
+}
+function drawBossCard(g) {
+  const B = G.boss;
+  if (!B) return;
+  const el = B.cardT;
+  if (B.card === "intro" && B.freeze > 0) {
+    const k = clamp(el / 0.25, 0, 1) * (1 - clamp((el - (BOSS.intro - 0.35)) / 0.35, 0, 1));
+    const bh = Math.round(20 * k);
+    if (bh > 0) {
+      rect(g, 0, 0, WORLD_W, bh, "O"); rect(g, 0, bh - 1, WORLD_W, 1, "R");
+      rect(g, 0, WORLD_H - bh, WORLD_W, bh, "O"); rect(g, 0, WORLD_H - bh, WORLD_W, 1, "R");
+    }
+    if (k > 0.85) {
+      const s = "THE RIDGE GATE", w = (s.length * 4 + 1) * 2, slide = clamp((el - 0.2) / 0.4, 0, 1);
+      const x = rnd(lerp(-w, 160 - w / 2, 1 - Math.pow(1 - slide, 3))), y = 58;
+      drawWin(g, 160 - w / 2 - 8, y - 14, w + 16, 44);
+      TC(g, "FINAL BOSS", 160, y - 8, "A");
+      TS(g, s, x, y + 2, "L", 2);
+      if (slide >= 1) TC(g, NUM_WORD[bossHitsNeeded()] + " SWEET HITS BREAK IT", 160, y + 20, "K");
+    }
+  } else if (B.card === "phase" && el < BOSS.phaseFreeze + 0.5) {
+    const a = clamp(el / 0.15, 0, 1) * (1 - clamp((el - BOSS.phaseFreeze) / 0.5, 0, 1));
+    const bh = Math.round(24 * a);
+    if (bh > 0) {
+      rect(g, 0, 78 - bh / 2, WORLD_W, bh, "O"); rect(g, 0, rnd(78 - bh / 2), WORLD_W, 1, "R"); rect(g, 0, rnd(78 + bh / 2) - 1, WORLD_W, 1, "R");
+      if (a > 0.9) { TC(g, "PHASE 2", 160, 68, "L"); TC(g, "THE GATE FILES AN APPEAL", 160, 80, "K"); }
+    }
+  } else if (B.card === "down" && el < BOSS.downFinish) {
+    const s = "GATE BREACHED", w = (s.length * 4 + 1) * 2, a = clamp(el / 0.25, 0, 1);
+    if (a > 0.9) {
+      drawWin(g, 160 - w / 2 - 8, 56, w + 16, 36);
+      TS(g, s, 160 - w / 2, 62, Math.floor(G.clock * 10) % 2 ? "L" : "K", 2);
+      TC(g, "EXIT WAIVER PENDING", 160, 80, "K");
+    }
+  }
+}
 function drawWaypost(g) {
   const w = POS.waypost;
   /* a bobbing brass arrow points at the post when dusk work is ready */
@@ -3356,7 +3831,8 @@ function drawTimingBar(g) {
   if (!R.active) return;
   const done = R.finish > 0;
   drawWin(g, BAR.x - 6, BAR.y - 15, BAR.w + 12, 38);
-  T(g, "BOLT " + Math.min(3, R.tries + (done ? 0 : 1)) + "/3  " + STAGE_NAMES[R.stage].toUpperCase(), BAR.x - 2, BAR.y - 11, "K");
+  const boss = !!G.boss && R.stage === 2;
+  T(g, boss ? "STRIKE " + (R.tries + (done ? 0 : 1)) + "  RIDGE GATE" : "BOLT " + Math.min(3, R.tries + (done ? 0 : 1)) + "/3  " + STAGE_NAMES[R.stage].toUpperCase(), BAR.x - 2, BAR.y - 11, "K");
   rect(g, BAR.x, BAR.y, BAR.w, BAR.h, "K");
   rect(g, BAR.x + 1, BAR.y + 1, BAR.w - 2, BAR.h - 2, "O");
   rect(g, BAR.inner, BAR.y + 1, BAR.innerW, BAR.h - 2, "S");
@@ -3366,8 +3842,9 @@ function drawTimingBar(g) {
     rect(g, BAR.inner + R.x - 1, BAR.y - 1, 5, BAR.h + 2, "O");
     rect(g, BAR.inner + R.x, BAR.y, 3, BAR.h, "K");
   }
+  const shown = boss ? R.marks.slice(-3) : R.marks;
   for (let i = 0; i < 3; i++) {
-    const m = R.marks[i];
+    const m = shown[i];
     rect(g, BAR.x + 20 + i * 9, BAR.y + 11, 7, 6, "O");
     rect(g, BAR.x + 21 + i * 9, BAR.y + 12, 5, 4, m === undefined ? "G" : m ? "L" : "R");
   }
@@ -3447,7 +3924,7 @@ function drawBanner(g) {
 }
 function drawNewsToast(g) {
   const n = G.news;
-  if (!n || n.age > 5 || G.die) return;
+  if (!n || n.age > 5 || G.die || G.boss) return;
   const arrow = n.dir > 0 ? "{" : "}";
   const s = n.region + ": " + ITEM_BY[n.item].name.toUpperCase() + " " + arrow;
   const w = textW(s) + 8;
@@ -3465,8 +3942,9 @@ function drawFlareHud(g) {
   const F = G.flare;
   if (F.t <= 0) return;
   const s = "CLOCK FROZEN " + Math.ceil(F.t) + "S";
-  drawWin(g, 160 - (textW(s) + 10) / 2, 18, textW(s) + 10, 12);
-  TC(g, s, 160, 21, "L");
+  const fy = G.boss ? 23 : 18;
+  drawWin(g, 160 - (textW(s) + 10) / 2, fy, textW(s) + 10, 12);
+  TC(g, s, 160, fy + 3, "L");
 }
 
 /* a small pixel compass whose needle locks on the kettle once the True-ish North Pointer is crafted */
@@ -3696,6 +4174,7 @@ function renderWorld() {
   g.restore();
   fogBoost += ((G.fogBank > 0 ? 0.34 : 0) - fogBoost) * 0.04;
   drawLantern(g, t);
+  if (G.boss) drawBossGate(g);
   drawScene(g);
   if (G.state === "title") drawTitleCast(g, t);
   else if (G.state === "play" || G.state === "modal") drawDitcheTell(g, t);
@@ -3720,10 +4199,12 @@ function renderWorld() {
     drawDie(g);
     drawFloaters(g);
     drawFlareHud(g);
+    drawBossHud(g);
     drawStatusChips(g);
     drawNewsToast(g);
-    if (G.flare.t <= 0) drawBanner(g);
+    if (G.flare.t <= 0 && !(G.boss && G.boss.freeze > 0)) drawBanner(g);
     drawSummon(g);
+    drawBossCard(g);
     drawSentence(g);
   }
   if (G.flare.t > 0 && G.flare.el < 0.45) FX.flash(g, 0.7 * (1 - G.flare.el / 0.45));
@@ -3791,6 +4272,7 @@ function hitTest(wx, wy) {
   if (G.repair.active && inR(BAR.x - 8, BAR.y - 16, BAR.w + 16, 40)) return { kind: "post", key: "waypost", label: "BOLT THE WAYPOST" };
   if (inR(POS.crate.x, POS.crate.y - 14, POS.crate.w, POS.crate.h + 14)) return { kind: "obj", key: "crate", label: "INSPECT THE LOOSE CRATE" };
   if (inR(240, 130, 42, 28)) return { kind: "obj", key: "creek", label: "INSPECT THE CREEK BRIDGE" };
+  if (G.boss && G.repair.active && inR(280, 90, 32, 62)) return { kind: "post", key: "waypost", label: "STRIKE THE RIDGE GATE" };
   if (inR(280, 90, 32, 62)) return { kind: "obj", key: "gate", label: "INSPECT THE RIDGE GATE" };
   return null;
 }
@@ -3856,9 +4338,17 @@ function showPauseOverlay(auto) {
 function togglePause() { if (UI.paused) closeModal(); else pauseGame(false); }
 function bindBtn(id, fn) { const b = $(id); if (b) b.addEventListener("click", () => { Snd.init(); Snd.fx.select(); fn(); }); }
 
+function confirmNew(sv, go) {
+  showOverlay(
+    "<h2>START OVER?</h2><p>You have a saved detour: " + Save.describe(sv) + ". A new detour replaces it as soon as Day 1 begins.</p>" +
+    "<div class=\"btns\"><button class=\"cmd\" id=\"cKeep\" type=\"button\">Keep My Save</button><button class=\"cmd\" id=\"cNew\" type=\"button\">Start New</button></div>", "title");
+  bindBtn("cKeep", showTitle);
+  bindBtn("cNew", go);
+}
 function showTitle() {
-  const best = Store.get("best", null), bp = Store.get("bestPlus", null), db = dailyBest();
+  const best = Store.get("best", null), bp = Store.get("bestPlus", null), db = dailyBest(), sv = Save.peek();
   const notes = [];
+  if (sv) notes.push("Saved: " + Save.describe(sv) + ".");
   if (best) notes.push("Best escape: " + best.title + " (" + best.score + ").");
   if (bp) notes.push("Detour Plus best: " + bp.score + ".");
   if (db) notes.push("Today's daily best: " + db.score + ".");
@@ -3866,14 +4356,16 @@ function showTitle() {
     "<h2 class=\"sr\">WRONG TURN AT ROARING PINES</h2>" +
     "<p class=\"cast\"><b>Warden</b> is lost and explicitly not camping. <b>Ditche</b> brokers parts and wants good coffee. <b>Sarual</b> stamps moss waivers. <b>Barnaby</b>, a beaver in a waistcoat, upholds maritime tree law.</p>" +
     "<p class=\"hint\">Three days. Trade, read Ditche's mood before you haggle, take requests from the cast, survive the odd event, and bolt the Waypost by Day 3 dusk." + (notes.length ? " " + notes.join(" ") : "") + "</p>" +
-    "<div class=\"btns\"><button class=\"cmd\" id=\"bStart\" type=\"button\">Begin Detour</button>" +
+    "<div class=\"btns\">" + (sv ? "<button class=\"cmd\" id=\"bCont\" type=\"button\">Continue</button>" : "") + "<button class=\"cmd\" id=\"bStart\" type=\"button\">Begin Detour</button>" +
     "<button class=\"cmd\" id=\"bDaily\" type=\"button\">Daily Detour</button>" +
     (plusUnlocked() ? "<button class=\"cmd\" id=\"bPlus\" type=\"button\">Detour Plus</button>" : "") +
     "<button class=\"cmd\" id=\"bHall\" type=\"button\">Hall of Fame</button>" +
     "<button class=\"cmd\" id=\"bHelp\" type=\"button\">How To Play</button></div>", "title");
-  bindBtn("bStart", () => transition("DAY 1", "NOT CAMPING. DEFINITELY NOT.", () => newRun()));
-  bindBtn("bDaily", () => transition("DAILY DETOUR", dailyDate(), () => newRun({ daily: true })));
-  bindBtn("bPlus", () => transition("DETOUR PLUS", "STINGIER, FASTER, LOUDER", () => newRun({ plus: true })));
+  const fresh = (title, sub, opts) => () => { const go = () => transition(title, sub, () => newRun(opts)); if (sv) confirmNew(sv, go); else go(); };
+  bindBtn("bCont", () => transition("DAY " + sv.day + " OF 3", "WELCOME BACK", () => { if (!Save.load()) showTitle(); }));
+  bindBtn("bStart", fresh("DAY 1", "NOT CAMPING. DEFINITELY NOT."));
+  bindBtn("bDaily", fresh("DAILY DETOUR", dailyDate(), { daily: true }));
+  bindBtn("bPlus", fresh("DETOUR PLUS", "STINGIER, FASTER, LOUDER", { plus: true }));
   bindBtn("bHall", () => showHall(-1, showTitle));
   bindBtn("bHelp", () => showHelp(true));
 }
@@ -3892,13 +4384,15 @@ function showHelp(fromTitle, fromPause) {
     "<li><b>Talk To, Inspect:</b> pick the verb, then click a character or object, or use the target chips. With coffee poured, Ditche and Sarual share price tips.</li>" +
     "<li><b>Combine:</b> pair satchel items. Try the compass, the mug, and the toll form.</li>" +
     "<li><b>Dusk rush (25s):</b> the market closes. Press Repair Waypost, then hit Space or click the post when the marker crosses the gold zone. Each sweet hit saves a Brass Rivet. Click thieves to shoo them.</li>" +
+    "<li><b>The Ridge Gate:</b> Stage 3 is a boss fight. Sweet hits take 20 off its 100 HP and misses still chip 7. Halfway down it speeds up and calls more thieves, and the dusk bell enrages it, so start early and keep the lantern fed. Click the gate or the post to strike.</li>" +
+    "<li><b>Saving:</b> the game autosaves every dawn. Close the tab and press Continue on the title screen to resume from that morning.</li>" +
     "<li><b>Lantern:</b> drains faster at dusk. Burn a Timber Plank to add 25 percent fuel. If it hits 0 percent, you lose.</li>" +
     "<li><b>Limit Break:</b> trades, haggles, and bolts fill the gauge. Press F for WAYFINDER FLARE: the clock freezes for 8 seconds, pests scatter, and the next price spike is revealed.</li>" +
     "<li><b>Keys:</b> Space, F, 1 to 4 select an item, B buy, S sell, Y and N answer requests and events, J journal, P pause, M music, C CRT shader, backquote console.</li></ul>" +
     "<div class=\"btns\"><button class=\"cmd\" id=\"bBack\" type=\"button\">" + (fromTitle ? "Back" : "Close") + "</button></div>");
   bindBtn("bBack", () => { if (fromTitle) showTitle(); else if (fromPause) showPauseOverlay(false); else closeModal(); });
 }
-function showDayIntro() {
+function showDayIntro(cont) {
   const d = G.day;
   const flavor = d === 1
     ? "Warden took a wrong turn and found a market. Pour a cup, trade smart, and bolt the Trailhead Signpost at dusk."
@@ -3906,10 +4400,10 @@ function showDayIntro() {
     : "Final day. " + G.stages + " of 3 stages are repaired. Finish the Ridge Gate before the dusk bell, or Sarual files a slip.";
   showOverlay(
     "<h2>DAY " + d + " OF 3</h2><p>" + flavor + "</p>" +
-    "<p class=\"hint\">Gold " + G.gold + ". Lantern " + Math.round(G.fuel) + " percent. " + (d > 1 ? "Dawn dew tops up the lantern." : "Not camping.") + "</p>" +
+    "<p class=\"hint\">Gold " + G.gold + ". Lantern " + Math.round(G.fuel) + " percent. " + (cont ? "Picking up from your dawn save." : d > 1 ? "Dawn dew tops up the lantern." : "Not camping.") + "</p>" +
     (G.plus ? "<p class=\"hint\"><b>DETOUR PLUS:</b> stingier Ditche, faster thieves, a hungrier lantern, one extra rivet per stage, and 50 starting gold.</p>" : G.daily ? "<p class=\"hint\"><b>DAILY DETOUR " + G.daily + ":</b> everyone starts from the same seed today.</p>" : "") +
     "<div class=\"btns\"><button class=\"cmd\" id=\"bGo\" type=\"button\">Begin Day " + d + "</button></div>");
-  bindBtn("bGo", () => startDay(false));
+  bindBtn("bGo", () => startDay(!!cont));
 }
 function showSummary() {
   showOverlay(
@@ -3971,6 +4465,8 @@ function showEpilogue() {
     "<h2>EPILOGUE</h2><div class=\"epi\">" + ep.map(([w, t]) => "<p><b>" + SPEAKER_NAME[w] + ":</b> " + t + "</p>").join("") + "</div>" +
     (q ? "<p class=\"hint\">NEW HIGH SCORE: " + rate.score + ". Enter your initials. Up and down change a letter.</p><div class=\"inis\"><input class=\"ini\" maxlength=\"1\" aria-label=\"First initial\"><input class=\"ini\" maxlength=\"1\" aria-label=\"Second initial\"><input class=\"ini\" maxlength=\"1\" aria-label=\"Third initial\"></div>" : "") +
     "<div class=\"btns\">" + (q ? "<button class=\"cmd\" id=\"bSign\" type=\"button\">Sign the Hall of Fame</button>" : "<button class=\"cmd\" id=\"bHall2\" type=\"button\">Hall of Fame</button>") + "<button class=\"cmd\" id=\"bBack2\" type=\"button\">Back</button></div>", "victory");
+  Snd.duck(0.6);
+  ["ditche", "sarual", "barnaby"].forEach((w, i) => setTimeout(() => { if (G && $("modal").querySelector(".epi")) Snd.motif(w); }, 500 + i * 1500));
   bindBtn("bBack2", showVictory);
   bindBtn("bHall2", () => showHall(-1, showVictory));
   if (!q) return;
@@ -4061,7 +4557,7 @@ function renderJournal() {
     if (known) {
       const sm = document.createElement("small");
       const sh = META.j.shoos[e.id.slice(2)] || 0;
-      sm.textContent = e.cat === "CRITTERS" ? "Encounters " + n + ". Shooed " + sh + "." : e.cat === "EVENTS" ? "Seen " + n + (n === 1 ? " time." : " times.") : e.cat === "PEOPLE" ? "Met " + n + (n === 1 ? " time." : " times.") : "Noted " + n + (n === 1 ? " time." : " times.");
+      sm.textContent = e.cat === "CRITTERS" ? "Encounters " + n + ". " + (e.id === "c_gate" ? "Defeated " : "Shooed ") + sh + "." : e.cat === "EVENTS" ? "Seen " + n + (n === 1 ? " time." : " times.") : e.cat === "PEOPLE" ? "Met " + n + (n === 1 ? " time." : " times.") : "Noted " + n + (n === 1 ? " time." : " times.");
       body.appendChild(sm);
     }
     card.appendChild(body);
@@ -4477,6 +4973,7 @@ function stageMove(ev) {
   G.hover = h;
   $("stagewrap").style.cursor = h ? "pointer" : "default";
 }
+window.addEventListener("pointerdown", () => Snd.init(), true);
 $("stagewrap").addEventListener("pointerdown", stageDown);
 $("stagewrap").addEventListener("pointermove", stageMove);
 $("stagewrap").addEventListener("pointerleave", () => { if (G) G.hover = null; });
@@ -4574,7 +5071,7 @@ function dbgRefresh() {
   const n = Eco.next;
   cacheTxt($("dbgStats"), "");
   const stats = $("dbgStats");
-  const line = "FPS " + UI.fps + "   SEED " + RNG.seed + (RNG.locked ? " (locked)" : "") + "   DISPLAY " + (Display.mode === "crt" ? "CRT SHADER" : "RAW 2D") + "   FX " + FX.count +
+  const line = "FPS " + UI.fps + "   SEED " + RNG.seed + (RNG.locked ? " (locked)" : "") + "   DISPLAY " + (Display.mode === "crt" ? "CRT SHADER" : "RAW 2D") + "   MUSIC " + Snd.current().toUpperCase() + "   FX " + FX.count +
     "   ELASTICITY " + el + (n ? "   NEXT SHOCK " + n.tpl.item + (n.dir > 0 ? " UP" : " DOWN") + " in " + Math.max(0, n.at - Eco.t).toFixed(1) + "s" : "");
   cacheTxt(stats, line);
   const st = aiStates();
@@ -4646,6 +5143,22 @@ $("dbgInput").addEventListener("keydown", ev => {
 /* =====================================================================
    BOOT AND MAIN LOOP
    ===================================================================== */
+/* which track should be playing right now, and how hard */
+function musicFor() {
+  const s = G.state;
+  if (s === "victory") return "victory";
+  if (s === "loss") return "none";
+  if (s === "title" || s === "intro" || s === "summary") return "title";
+  if (s === "cut") return G.stages >= 3 ? "victory" : "title";
+  if (G.flare.t > 0) return "flare";
+  if (G.boss) return G.boss.hp > 0 ? "boss" : "victory";
+  return phase() === "dusk" ? "dusk" : "market";
+}
+function musicIntensity() {
+  if (G.boss && G.boss.hp > 0) return G.boss.enraged ? 2 : G.boss.phase >= 2 ? 1 : 0;
+  if (G.state === "play" && phase() === "dusk") return G.fuel < 15 ? 2 : G.fuel < 30 ? 1 : 0;
+  return 0;
+}
 function frame(now) {
   const dt = Math.min(0.05, (now - frame.last) / 1000);
   frame.last = now;
@@ -4653,6 +5166,7 @@ function frame(now) {
   if (UI.fpsAcc >= 0.5) { UI.fps = Math.round(UI.fpsN / UI.fpsAcc); UI.fpsAcc = 0; UI.fpsN = 0; }
   Pad.poll(dt);
   update(dt);
+  Snd.track(musicFor()); Snd.intensity(musicIntensity());
   sceneTick(dt);
   renderWorld();
   presentFrame();
@@ -4723,7 +5237,7 @@ function padMenuPress(n) {
     else { const b = $("modal").querySelector("button:not([disabled])"); if (b) b.click(); }
   } else if (n === "b" || n === "start") {
     if (G.state === "modal") { Snd.init(); closeModal(); return; }
-    const back = $("modal").querySelector("#bBack, #jBack, #bHallBack, #bBack2, #cX");
+    const back = $("modal").querySelector("#bBack, #jBack, #bHallBack, #bBack2, #cKeep, #cX");
     if (back) back.click();
   }
 }
@@ -4797,7 +5311,7 @@ function runSelfTest() {
   };
   const rngSave = { seed: RNG.seed, locked: RNG.locked }, j0 = JSON.stringify(META.j), konami0 = konamiAt;
   Store.mem = {};
-  const play = o => { G = freshGame(); Eco.init(); Dlg.clear(); FX.clear(); G.state = "play"; G.dayTime = 3; Object.assign(G, o || {}); return G; };
+  const play = o => { G = freshGame(); Eco.init(); Dlg.clear(); FX.clear(); hideOverlay(); G.state = "play"; G.dayTime = 3; Object.assign(G, o || {}); return G; };
   const noDash = s => !/[\u2013\u2014]/.test(s);
   const pureBW = () => {
     const d = WG.getImageData(0, 0, WORLD_W, WORLD_H).data;
@@ -4967,9 +5481,9 @@ function runSelfTest() {
   });
 
   /* ---- journal, hall of fame, epilogue ---- */
-  t("journal has 32 unique entries across all tabs", () => {
+  t("journal has 33 unique entries across all tabs", () => {
     const ids = new Set(JOURNAL.map(e => e.id));
-    return JOURNAL.length === 32 && ids.size === 32 && JOURNAL_TABS.every(tab => JOURNAL.some(e => e.cat === tab)) && JOURNAL.every(e => noDash(e.name + e.text));
+    return JOURNAL.length === 33 && ids.size === 33 && JOURNAL_TABS.every(tab => JOURNAL.some(e => e.cat === tab)) && JOURNAL.every(e => noDash(e.name + e.text));
   });
   t("discovering an entry counts it once and queues a toast", () => {
     META.j = { seen: {}, shoos: {} }; META.toast = null;
@@ -5019,6 +5533,124 @@ function runSelfTest() {
     updateWipe(0.6);
     delete window.__FORCEWIPE;
     return waiting && mid && WIPE === null;
+  });
+
+  /* ---- the Ridge Gate boss ---- */
+  const bossSetup = () => { play({ day: 3, stages: 2, dayTime: MARKET_LEN + 1 }); G.stock.planks = 20; G.stock.rivets = 20; startRepair(); return G.boss; };
+  const swing = hit => { const R = G.repair; if (G.boss) G.boss.freeze = 0; R.lock = 0; R.x = hit ? R.zoneX + 3 : (R.zoneX + 30) % 58; strike(); };
+  t("stage 3 starts the Ridge Gate boss and stages 1 and 2 do not", () => {
+    const B = bossSetup(), a = B && B.hp === 100 && B.freeze === BOSS.intro && G.repair.lock === BOSS.intro;
+    play({ stages: 1, dayTime: MARKET_LEN + 1 }); G.stock.planks = 20; G.stock.rivets = 20; startRepair();
+    return a && G.boss === null;
+  });
+  t("the intro freezes the clock and the lantern and ignores strikes", () => {
+    bossSetup(); const d0 = G.dayTime, f0 = G.fuel; update(0.5);
+    const frozen = G.dayTime === d0 && G.fuel === f0;
+    G.repair.lock = 0; const tr = G.repair.tries; strike();
+    return frozen && G.repair.tries === tr;
+  });
+  t("sweet hits take 20, misses 7, and phase two starts at half health", () => {
+    bossSetup(); G.boss.freeze = 0; swing(true); const h1 = G.boss.hp; swing(true); swing(true);
+    const B = G.boss, phase2 = B.phase === 2 && B.freeze === BOSS.phaseFreeze && G.repair.zoneW === 10 && B.hp === 40;
+    bossSetup(); G.boss.freeze = 0; swing(false);
+    return h1 === 80 && phase2 && G.boss.hp === 93 && bossHitsNeeded() === 5;
+  });
+  t("rivet refunds stop after the first three hits", () => {
+    bossSetup(); G.boss.freeze = 0; const R = G.repair;
+    for (let i = 0; i < 4; i++) swing(true);
+    return R.saved === 3 && G.boss.hp === 20;
+  });
+  t("the dusk bell enrages the gate: faster thieves, 1.5x lantern drain", () => {
+    bossSetup(); G.boss.freeze = 0; const i0 = raidInterval();
+    G.dayTime = MARKET_LEN + 2; G.fuel = 100; update(1); const d1 = 100 - G.fuel;
+    G.dayTime = DAY_LEN; updateBoss(0.01);
+    const en = G.boss.enraged && raidInterval() < i0;
+    G.dayTime = MARKET_LEN + 2; G.fuel = 100; update(1); const d2 = 100 - G.fuel;
+    return en && Math.abs(d2 / d1 - 1.5) < 0.05;
+  });
+  t("thieves speed up in phase two", () => { bossSetup(); G.boss.freeze = 0; const a = raidInterval(); G.boss.phase = 2; return raidInterval() < a; });
+  t("beating the gate after the dusk bell completes stage 3, it is not a loss", () => {
+    bossSetup(); G.boss.freeze = 0; G.dayTime = DAY_LEN;
+    for (let i = 0; i < 8 && G.boss && G.boss.hp > 0; i++) swing(true);
+    for (let i = 0; i < 40 && G.repair.active; i++) update(0.1);
+    return G.stages === 3 && G.state === "cut" && G.boss === null;
+  });
+  t("stages 1 and 2 still finish after exactly three strikes", () => {
+    play({ stages: 0, dayTime: MARKET_LEN + 1 }); G.stock.planks = 20; G.stock.rivets = 20; startRepair();
+    for (let i = 0; i < 3; i++) swing(true);
+    for (let i = 0; i < 20 && G.repair.active; i++) update(0.1);
+    return G.stages === 1;
+  });
+  t("no events or requests interrupt the boss fight", () => {
+    bossSetup(); G.boss.freeze = 0; G.nextEvT = 0; G.nextReqT = 0;
+    for (let i = 0; i < 50; i++) update(0.1);
+    return !G.evt && !G.req;
+  });
+
+  /* ---- music ---- */
+  t("music data is valid and every game state maps to a track", () => {
+    const names = Snd.tracks().join();
+    const at = (o, f) => { play(o); if (f) f(); return musicFor(); };
+    return Snd.validate().length === 0 && names === "title,market,dusk,flare,boss,victory" &&
+      at({ state: "title" }) === "title" && at({ dayTime: 3 }) === "market" && at({ dayTime: MARKET_LEN + 1 }) === "dusk" &&
+      at({ dayTime: MARKET_LEN + 1 }, () => { G.flare.t = 5; }) === "flare" && at({ state: "victory" }) === "victory" && at({ state: "loss" }) === "none" &&
+      at({ stages: 2, dayTime: MARKET_LEN + 1 }, () => { G.stock.planks = 20; G.stock.rivets = 20; startRepair(); }) === "boss";
+  });
+  t("music intensity rises with the boss phase, the bell, and a low lantern", () => {
+    bossSetup(); const a = musicIntensity(); G.boss.phase = 2; const b = musicIntensity(); G.boss.enraged = true; const c = musicIntensity();
+    play({ dayTime: MARKET_LEN + 1, fuel: 80 }); const d0 = musicIntensity(); G.fuel = 25; const d1 = musicIntensity(); G.fuel = 10; const d2 = musicIntensity();
+    return a === 0 && b === 1 && c === 2 && d0 === 0 && d1 === 1 && d2 === 2;
+  });
+  t("voices and motifs are safe to call without a running audio context", () => {
+    ["warden", "ditche", "sarual", "barnaby", "sys", "nobody"].forEach(w => Snd.voice(w));
+    ["ditche", "sarual", "barnaby", "warden"].forEach(w => Snd.motif(w));
+    ["fanfare", "stageClear", "lose", "bossIntro", "bossHit", "bossPhase", "bell", "bossDown"].forEach(f => Snd.fx[f]());
+    return true;
+  });
+
+  /* ---- save and continue ---- */
+  const dawnSave = o => { play(Object.assign({ day: 2, gold: 123, stages: 1, fuel: 61, totalTrades: 9, nat20s: 2, shoos: 4, reqDone: 3 }, o || {})); G.stock.planks = 7; G.stats.charm = 3; G.crafted.pointer = true; G.sat.pointer = true; takeSnapshot(); Save.write(); };
+  t("a saved dawn loads back exactly, with perks and counters", () => {
+    dawnSave();
+    const ok = Save.load();
+    return ok && G.state === "intro" && G.day === 2 && G.gold === 123 && G.stock.planks === 7 && G.stats.charm === 3 && G.stages === 1 && Math.round(G.fuel) === 61 &&
+      G.crafted.pointer && G.totalTrades === 9 && G.nat20s === 2 && G.shoos === 4 && G.reqDone === 3 && hasPerk("silver") && !!$("bGo");
+  });
+  t("loading the same save twice replays the same day", () => {
+    dawnSave(); Save.load(); const a = RNG.seed + "|" + Eco.items.planks.p + "|" + Eco.next.tpl.item + "|" + Eco.next.at;
+    Save.load(); const b = RNG.seed + "|" + Eco.items.planks.p + "|" + Eco.next.tpl.item + "|" + Eco.next.at;
+    return a === b;
+  });
+  t("Continue starts the day clean: no second dawn dew, same lantern", () => {
+    dawnSave(); Save.load(); startDay(true);
+    return G.state === "play" && Math.round(G.fuel) === 61 && G.day === 2;
+  });
+  t("autosave happens when a day begins", () => {
+    Store.set("save", null); newRun(); startDay(false);
+    const a = Save.peek(); G.gold = 99; takeSnapshot();
+    return !!a && a.day === 1 && a.snap.gold === 65;
+  });
+  t("damaged or foreign saves are refused and cleared", () => {
+    dawnSave(); const good = Store.get("save", null);
+    const bads = [d => { d.v = 99; }, d => { d.day = 4; }, d => { d.snap.stages = 3; }, d => { d.snap.gold = "x"; }, d => { delete d.snap.eco; }, d => { d.snap.stock.planks = -1; }, d => { d.c = null; }, d => { d.snap.stats.charm = 9; }, d => { d.snap.eco.items.planks.p = null; }];
+    const refused = bads.every(f => { const d = JSON.parse(JSON.stringify(good)); f(d); return !Save.valid(d); });
+    const bad = JSON.parse(JSON.stringify(good)); bad.v = 99; Store.set("save", bad);
+    return refused && Save.valid(good) && Save.load() === false && Store.get("save", null) === null;
+  });
+  t("a loss keeps the save with a retry mark, and a win clears it", () => {
+    dawnSave({ fuel: 30 }); loseGame("lantern");
+    const kept = !!Save.peek() && Save.peek().retry === true;
+    Save.load(); const boosted = G.fuel >= 75;
+    play(); startVictory();
+    return kept && boosted && Save.peek() === null;
+  });
+  t("the title offers Continue and asks before replacing a save", () => {
+    dawnSave(); showTitle();
+    const cont = !!$("bCont") && /Saved: Day 2 of 3/.test($("modal").textContent);
+    confirmNew(Save.peek(), () => {});
+    const ask = !!$("cKeep") && !!$("cNew") && /START OVER/.test($("modal").textContent);
+    Store.set("save", null); showTitle();
+    return cont && ask && !$("bCont") && noDash(Save.describe(Object.assign(Save.peek() || { day: 1, snap: { stages: 0, gold: 1 } }, {})));
   });
 
   /* ---- store, controller, page structure ---- */

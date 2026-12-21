@@ -14,12 +14,20 @@ Open `index.html` in any modern browser. The title screen introduces the cast; p
 - **Random events:** a Windfall Crate, a Lucky Squirrel, a ghost margin note that reveals the next price shock, a Lantern Gust, or a tipped kettle can drop in during the market. Choice events (the Peddler's Cart, a Toll Audit, a Stray Hiker) wait 20 seconds for an answer, then take their default. Dusk can bring a Stampede, a Moonlit Calm, or a Fog Bank.
 - **Dusk rush (25s):** the stalls close. Press Repair, then hit Space (or click the post) when the marker crosses the gold zone. Each sweet hit saves a Brass Rivet. Click thieves to shoo them. Keep the lantern fueled by burning planks.
 - **WAYFINDER FLARE:** trades, haggles and bolts fill the Limit Break gauge. At 100 percent, press F. The clock freezes for 8 seconds, pests scatter, and the next price spike is revealed.
-- **Win:** repair all three Waypost stages by the end of Day 3 dusk. **Lose:** the lantern hits 0 percent, or Day 3 ends first. Retry Day restores the morning snapshot.
+- **The Ridge Gate (Stage 3):** the last repair is a boss fight. Pressing Repair at Stage 3 brings in a boss card, a health bar and a gate with a face. The rivet bar is the same, but now every sweet hit takes 20 off the gate's 100 HP and even a miss chips 7. At half health it enters phase two: a faster marker, a narrower zone, and thieves arrive every 2.3 seconds instead of 3.3. If the dusk bell rings while it still stands, the gate is enraged, the lantern burns 50 percent faster, and thieves come faster still. Rivet refunds still stop after the first three hits. Click the gate or the post, or press Space, to strike.
+- **Win:** beat the Ridge Gate by the end of Day 3 dusk (a fight already under way finishes even after the bell). **Lose:** the lantern hits 0 percent, or Day 3 ends first. Retry Day restores the morning snapshot.
 - The strip in the top bar always tells you the next useful thing to do.
+
+### Save and Continue
+
+- The game autosaves at every dawn, when a day begins (a small AUTOSAVED toast confirms it from Day 2 on). Close the tab any time and press **Continue** on the title screen to pick up from that dawn. Progress made after the dawn save in the same day is not kept, which is the point: a Continue always starts a clean day.
+- There is one slot. Starting a new detour while a save exists asks first (Keep My Save or Start New), and the old save is only replaced when the new Day 1 begins.
+- Losing keeps the save with a retry mark, so Continue gives the same 75 percent lantern as Retry Day. Winning clears it. A damaged or foreign save is refused and cleared instead of crashing the game. Detour Plus and Daily Detour runs save their mode and seed.
+- Saves live in local storage next to your settings. Continuing the same save always replays the same day.
 
 ### Journal, perks and gear
 
-- **Journal (J or the Journal button):** a field notebook with six tabs: People, Critters, Goods, Recipes, Events and Secrets (32 entries in all). Entries fill in the first time you meet someone, trade a good, craft a recipe, shoo a critter, or live through a random event. Unmet entries show as silhouettes. It is saved in local storage, so it survives new runs and page reloads.
+- **Journal (J or the Journal button):** a field notebook with six tabs: People, Critters, Goods, Recipes, Events and Secrets (33 entries in all, including the Ridge Gate). Entries fill in the first time you meet someone, trade a good, craft a recipe, shoo a critter, or live through a random event. Unmet entries show as silhouettes. It is saved in local storage, so it survives new runs and page reloads.
 - **Perks:** each stat unlocks a perk at 3 and another at 5. Charm gives Silver Tongue (a natural 19 also wins) and Runway Regular (Ditche never looks stingy). Logistics gives Foreman's Eye (a slower bolt marker) and Spare Parts (every finished repair refunds a rivet). Grit gives Lantern Heart (less dusk drain) and Beaver Whisperer (Barnaby stops raiding). Earned perks show as badges on the character sheet.
 - **Gear slots:** the three crafted items (True-ish North Pointer, High-Altitude Roast, Shortcut Permit) sit in equipment slots on the sheet and show what they do once you build them.
 - **WAYFINDER FLARE** now plays a short battle style summon: letterbox bars, dithered light rays, and a sliding title card.
@@ -49,6 +57,17 @@ Open `index.html` in any modern browser. The title screen introduces the cast; p
 
 Settings (sound, music, display mode, seed lock), your best rating, journal, wins, hall of fame and daily bests are remembered in local storage when the browser allows it.
 
+## Music and sound
+
+All audio is synthesized at runtime with the Web Audio API. There are no audio files.
+
+- **The music follows the game:** a calm title and between-days theme, the market loop, a faster minor-key dusk track, a bright flare track, a driving boss track, and a warm victory pad under the carol. Tracks crossfade when the situation changes.
+- **Intensity layers:** the dusk track adds bell arpeggios when the lantern gets low and busier drums when it is critical. The boss track adds bell arpeggios in phase two, then speeds up with busier drums when the dusk bell enrages the gate.
+- **Fanfares and jingles:** stage clear, the victory fanfare ahead of the carol, a boss intro, hit, phase and defeat set, the dusk bell, and a short game over jingle.
+- **Cast themes:** Ditche, Sarual and Barnaby each have a short signature phrase that plays when they make a request and again over their epilogue lines.
+- **Text blips:** each speaker types in their own voice, so you can tell who is talking before you read the line.
+- The SFX and Music buttons (and the `M` key) mute each side separately, so blips follow SFX and themes follow Music. Pausing suspends the audio.
+
 ## Display
 
 The world is drawn on a locked 320x180 offscreen canvas with a 16 color palette, then presented at an integer scale. Two presentation paths share that canvas:
@@ -76,7 +95,7 @@ Any standard gamepad works. The first button press connects it (a small toast co
 
 ## Self test
 
-Open `index.html?selftest` (add `?selftest` to the address). The game runs about 50 checks on itself in the page and shows a PASS or FAIL list: canvas size, palette rules, sprite grids, pure black and white pixels in rendered frames, seeded RNG, starting prices and elasticity, repair costs, recipes and their exact lines, haggle math, mood shifts, perks, request and event caps over many simulated days, journal and hall of fame rules, Detour Plus, Daily Detour, the secret code, the screen wipe, and a fake gamepad. It runs in memory, never touches your saved data, and puts the title screen back when it finishes. The result is also in the tab title and in `window.__selftest`.
+Open `index.html?selftest` (add `?selftest` to the address). The game runs about 70 checks on itself in the page and shows a PASS or FAIL list: canvas size, palette rules, sprite grids, pure black and white pixels in rendered frames, seeded RNG, starting prices and elasticity, repair costs, recipes and their exact lines, haggle math, mood shifts, perks, request and event caps over many simulated days, journal and hall of fame rules, Detour Plus, Daily Detour, the secret code, the screen wipe, the Ridge Gate boss rules, music data and state mapping, save and load, and a fake gamepad. It runs in memory, never touches your saved data, and puts the title screen back when it finishes. The result is also in the tab title and in `window.__selftest`.
 
 ## How it is built
 
@@ -89,8 +108,8 @@ This is deliberately one file with no toolchain. Notes for anyone reading the so
 - **Economy:** four goods with mean reverting prices, per item elasticity, scheduled regional shocks, and sparklines of recent history.
 - **State machine:** title, intro, play, modal, cutscene, summary, loss and victory, with a small dialogue queue and a pause that suspends the clock.
 - **Display:** the 2D canvas is the source of truth. A single pass WebGL shader (NEAREST filtered texture) draws the CRT look on top, and the game falls back to plain 2D when WebGL is missing or lost.
-- **Audio:** every sound and the music loop are synthesized with the Web Audio API at runtime. There are no audio files.
-- **Persistence:** a thin `localStorage` wrapper with an in memory mode, which the self test uses.
+- **Audio:** every sound is synthesized with the Web Audio API at runtime. Music is data: each track is a tempo, a chord and bass per bar, an arpeggio, a lead melody and drum patterns, played by one lookahead scheduler with crossfades between tracks.
+- **Persistence:** a thin `localStorage` wrapper with an in memory mode, which the self test uses. The save slot is the morning snapshot plus run counters, validated field by field on load.
 - **Writing rule:** the project uses no em dashes or en dashes in code, comments, strings or docs, and the self test checks the page source for them.
 
 ## Debug console
