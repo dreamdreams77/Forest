@@ -4,11 +4,14 @@ A single-file browser game. Warden took a wrong turn, ended up at a forest cross
 
 ## Run it
 
-Open `index.html` in any modern browser. There is no server, no build step, and no external file or library. Everything (HTML, CSS, JavaScript, canvas art, procedural audio) lives in that one file.
+Open `index.html` in any modern browser. The title screen introduces the cast; press Begin Detour (or Enter) to start. There is no server, no build step, and no external file or library. Everything (HTML, CSS, JavaScript, canvas art, procedural audio) lives in that one file.
 
 ## How to play
 
 - **Market phase (50s):** buy low and sell high. Pour a coffee at the kettle first for a +2 haggle bonus all day. Haggle rolls a D20 plus Charm plus the coffee bonus against a target DC. A natural 20 gives 30 percent off and refills the kettle. A natural 1 lets Barnaby confiscate a plank.
+- **Ditche's tells:** the selected item row shows your haggle odds against the posted target. A small thought bubble over Ditche shows his hidden mood: musical notes mean generous (the real target is 2 lower), dots mean unreadable, and a red scribble means stingy (2 higher). His mood changes every 9 to 15 seconds, so wait for the notes. The roll window always shows the true target.
+- **Requests from the cast:** during the market, Ditche, Sarual, or Barnaby may ask for a few items (twice a day at most). Press Y or Accept, bring the goods before the timer ends, then Hand In for gold, XP, and a favor. Moss Waiver widens the next bolt zone, Runway Pass adds +3 to the next haggle, and Tree Law Shield blocks the next theft. N declines or abandons. Failing only earns snark.
+- **Random events:** a Windfall Crate, a Lucky Squirrel, a ghost margin note that reveals the next price shock, a Lantern Gust, or a tipped kettle can drop in during the market. Choice events (the Peddler's Cart, a Toll Audit, a Stray Hiker) wait 20 seconds for an answer, then take their default. Dusk can bring a Stampede, a Moonlit Calm, or a Fog Bank.
 - **Dusk rush (25s):** the stalls close. Press Repair, then hit Space (or click the post) when the marker crosses the gold zone. Each sweet hit saves a Brass Rivet. Click thieves to shoo them. Keep the lantern fueled by burning planks.
 - **WAYFINDER FLARE:** trades, haggles and bolts fill the Limit Break gauge. At 100 percent, press F. The clock freezes for 8 seconds, pests scatter, and the next price spike is revealed.
 - **Win:** repair all three Waypost stages by the end of Day 3 dusk. **Lose:** the lantern hits 0 percent, or Day 3 ends first. Retry Day restores the morning snapshot.
@@ -22,6 +25,7 @@ Open `index.html` in any modern browser. There is no server, no build step, and 
 | F | WAYFINDER FLARE |
 | 1 to 4 | Select an item |
 | B / S | Buy / sell the selected item |
+| Y / N | Accept or hand in, decline or abandon (requests and event choices) |
 | P | Pause (also pauses when the tab loses focus) |
 | M | Music on or off |
 | C | CRT shader on or off |
