@@ -190,6 +190,17 @@ canvas.ic{width:24px;height:24px;image-rendering:pixelated;flex:0 0 auto}
 #shareBox{display:block;width:100%;box-sizing:border-box;resize:none;background:var(--ink);color:var(--parch);border:2px solid var(--slate2);border-radius:4px;padding:6px 8px;font-family:inherit;font-size:calc(16px*min(var(--fs),1.1));line-height:1.35;overflow-wrap:anywhere}
 #vsIni:focus,#shareBox:focus{border-color:var(--gold);outline:none}
 #vsNote{min-height:1.4em}
+#sideList{display:grid;gap:6px;margin:6px 0}
+.side{display:flex;gap:10px;align-items:center;text-align:left;width:100%;font-family:inherit;font-size:calc(14px*var(--fs));line-height:1.35;color:var(--parch);background:rgba(24,29,44,.55);border:2px solid var(--slate2);border-radius:5px;padding:7px 9px;cursor:pointer;touch-action:manipulation}
+.side:hover,.side:focus-visible{border-color:var(--parch);outline:none}
+.side.on{border-color:var(--gold);background:var(--ink)}
+.side b{color:var(--gold)}
+.side i{font-style:normal}
+.side .up{color:var(--parch)}
+.side .dn{color:var(--amber)}
+.side .sf{flex:0 0 auto;display:flex}
+.side canvas{width:32px;height:30px;image-rendering:pixelated}
+.side .sf canvas+canvas{margin-left:-14px}
 .vsline{border:2px solid var(--slate2);border-radius:4px;padding:6px 8px;margin:6px 0}
 .vsline.won{border-color:var(--gold)}
 .epi p{margin:0 0 6px}
@@ -210,7 +221,8 @@ canvas.ic{width:24px;height:24px;image-rendering:pixelated;flex:0 0 auto}
 #overlay.title{background:rgba(24,29,44,.5);align-items:flex-end;padding-bottom:10px;pointer-events:none}
 #overlay.title .modal{pointer-events:auto;max-width:660px}
 #overlay.title .cast b{color:var(--gold)}
-.modal{max-width:560px;width:100%}
+.modal{max-width:560px;width:100%;margin:auto}
+#overlay.victory .modal,#overlay.title .modal{margin:auto auto 0}
 .modal h2{margin:0 0 6px;color:var(--gold);letter-spacing:2px;font-size:calc(18px*var(--fs))}
 .modal p{margin:0 0 8px}
 .modal .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
@@ -261,7 +273,13 @@ canvas.ic{width:24px;height:24px;image-rendering:pixelated;flex:0 0 auto}
   .bigtext #bottom>.win{height:auto;overflow:visible}
 }
 /* ---------- phones: the scene stays pinned while the controls scroll ---------- */
-@media (max-width:480px){.optrow{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:480px){
+  .optrow{grid-template-columns:minmax(0,1fr)}
+  #sideList{gap:4px}
+  .side{font-size:calc(12.5px*var(--fs));line-height:1.25;padding:4px 6px;gap:6px}
+  .side .sf{flex-direction:column}
+  .side .sf canvas+canvas{margin:-6px 0 0}
+}
 button{touch-action:manipulation}
 #quick{display:none}
 @media (max-width:700px),(max-width:1000px) and (pointer:coarse){
@@ -2329,7 +2347,7 @@ function freshGame() {
     mood: { v: 0, until: 0 }, favors: { waiver: 0, runway: 0, immunity: 0 },
     req: null, nextReqT: 11, reqToday: 0, reqDone: 0, reqFailed: 0, lastMission: "",
     evt: null, nextEvT: 12, evToday: { market: 0, dusk: 0 }, lastEvent: "", calm: 0, fogBank: 0, ghostFly: null,
-    plus: false, daily: "", vs: null, perks: {}, boss: null, cup: { step: 0, asked: false, poured: false }, opening: null,
+    plus: false, daily: "", vs: null, side: "", sideAll: false, sideSaid: null, perks: {}, boss: null, cup: { step: 0, asked: false, poured: false }, opening: null,
     qs: QS_DEFAULT(), fish: FISH_NEW(), bs: BS_NEW(), newBadges: [],
     diff: "standard", easiest: "standard", sandbox: false, weather: WEATHER_NEW(), court: COURT_NEW(), battle: null
   };
@@ -2447,7 +2465,7 @@ function buyQuote(k) {
   let p = Eco.items[k].p * 1.06;
   const d = dealFor(k);
   if (d) p *= 1 - d.pct;
-  p *= 1 - G.ditcheDisc;
+  p *= (1 - G.ditcheDisc) * sideBuyMul();
   return Math.max(1, Math.round(p));
 }
 function sellQuote(k) {
@@ -2496,6 +2514,7 @@ function haggleDC(k) { return haggleInfo(k).dcTrue; }
 function startHaggle() {
   if (G.state !== "play") return;
   if (!marketOpen()) return closedMsg();
+  if (haggleShut()) { say("ditche", "Not today, darling. You chose a desk. The posted price is the posted price."); Snd.fx.error(); return; }
   if (G.die || G.pour.state !== "idle" || G.repair.active || G.haggleCd > 0 || fishBusy()) { Snd.fx.error(); return; }
   const k = G.selected;
   jot("i_" + k);
@@ -2664,8 +2683,8 @@ function repairCost() {
   if (si >= 3) return null;
   let [p, r] = STAGE_COST[si];
   if (si === 2 && G.crafted.permit) r = Math.ceil(r / 2);
-  p = Math.max(1, p - (G.stats.logi - 1) - (sarualStamp() ? 1 : 0));
-  r = Math.max(1, r - Math.floor(G.stats.logi / 2)) + (G.plus ? PLUS.extraRivets : 0);
+  p = Math.max(1, p - (G.stats.logi - 1) - (sarualStamp() ? 1 : 0) - sidePlanksOff());
+  r = Math.max(1, r - Math.floor(G.stats.logi / 2) - sideRivetsOff()) + (G.plus ? PLUS.extraRivets : 0);
   return { p, r };
 }
 function startRepair() {
@@ -2677,7 +2696,9 @@ function startRepair() {
     say("ditche", "You need " + c.p + " Timber Planks and " + c.r + " Brass Rivets for the " + STAGE_NAMES[G.stages] + ". Come back with a fuller crate.");
     Snd.fx.error(); return;
   }
+  if (gateAsk()) return;
   G.stock.planks -= c.p; G.stock.rivets -= c.r;
+  sideToll();
   G.repair = { active: true, stage: G.stages, r: c.r, p: c.p, saved: 0, tries: 0, hits: 0, x: 0, dir: 1, speed: 66, zoneX: 0, zoneW: 12 + diffNow().bolt + (G.favors.waiver > 0 ? 6 : 0), marks: [], lock: 0, finish: 0 };
   if (G.favors.waiver > 0) { G.favors.waiver--; say("sarual", "Moss waiver applied. The sweet zone is six pixels kinder. Do not make me regret the stamp."); }
   newZone();
@@ -2742,7 +2763,7 @@ function updateRepair(dt) {
    dusk bell enrages it. Rivet refunds still stop after the first three hits.
    ===================================================================== */
 const BOSS = { hit: 20, miss: 7, phase2: 50, intro: 2.0, phaseFreeze: 1.1, downFinish: 1.5 };
-const bossHitsNeeded = () => Math.ceil(100 / BOSS.hit);
+const bossHitsNeeded = () => Math.ceil(gateHp() / BOSS.hit);
 const NUM_WORD = { 3: "Three", 4: "Four", 5: "Five", 6: "Six" };
 const bossActive = () => !!(G.boss && G.boss.hp > 0);
 const timeFrozen = () => G.flare.t > 0 || !!(G.boss && G.boss.freeze > 0);
@@ -2754,6 +2775,7 @@ function bossStart() {
   Snd.fx.bossIntro(); shake(2, 0.5); rumble(500, 0.8);
   say("sarual", "Final inspection. The Ridge Gate has opinions, Warden, and a clipboard.", false, true);
   say("barnaby", NUM_WORD[bossHitsNeeded()] + " good hits fell her, matey. Strike the gold, and mind the thieves.");
+  sideGateStart();
 }
 function bossDamage(hit) {
   const B = G.boss, dmg = hit ? BOSS.hit : BOSS.miss;
@@ -2798,14 +2820,15 @@ function updateBoss(dt) {
   B.flash = Math.max(0, B.flash - dt);
   B.shown += (B.hp - B.shown) * Math.min(1, dt * 5);
   if (B.freeze > 0) B.freeze = Math.max(0, B.freeze - dt);
-  if (B.hp > 0 && !B.enraged && B.freeze <= 0 && G.dayTime >= DAY_LEN) bossEnrage();
+  sideGateTick(dt);
+  if (B.hp > 0 && !B.enraged && B.freeze <= 0 && G.dayTime >= DAY_LEN && !sideOn("sarual", "all")) bossEnrage();
 }
 /* thieves come faster as the gate gets angrier */
 function raidInterval() {
   let t = (G.plus ? PLUS.raidEvery : 4.5) * skyNow().raid;
   if (bossActive()) t = (G.boss.phase >= 2 ? 2.3 : 3.3) * (G.plus ? 0.88 : 1);
   if (G.boss && G.boss.enraged) t *= 0.6;
-  return t * diffNow().raid;
+  return t * diffNow().raid * sideRaid();
 }
 
 function completeStage() {
@@ -2824,6 +2847,7 @@ function completeStage() {
   uiDirty.sheet = true; uiDirty.market = true;
   showBanner("STAGE " + (si + 1) + " REPAIRED", "L");
   const lines = stageScene(si);
+  if (si === 2 && G.side) lines.push(...SIDES[G.side].bye);
   if (si < 2) {
     const rebate = STAGE_REBATE[si];
     G.gold += rebate;
@@ -2907,7 +2931,7 @@ function raiderHp(type) {
 }
 function spawnRaider() {
   let type = RNG.pick(["squirrel", "squirrel", "squirrel", "squirrel", "barnaby", "ghost", "ghost"]);
-  if (type === "barnaby" && hasPerk("whisper")) type = "squirrel";
+  if (type === "barnaby" && (hasPerk("whisper") || sideOn("barnaby", "all"))) type = "squirrel";
   jot("c_" + type);
   const def = RAIDER_DEF[type];
   let x, y;
@@ -3016,6 +3040,7 @@ function tipText() {
 function talkTo(who) {
   const n = G.talkN[who]++;
   jot("p_" + who);
+  if (sideTalk(who)) return;
   const dusk = phase() === "dusk";
   if (who === "warden") {
     const L = [
@@ -3144,7 +3169,7 @@ function tryCombine(a, b) {
 function takeSnapshot() {
   G.snapshot = JSON.parse(JSON.stringify({
     gold: G.gold, stock: G.stock, fuel: G.fuel, limit: G.limit, xp: G.xp, stats: G.stats, stages: G.stages,
-    sat: G.sat, crafted: G.crafted, ditcheDisc: G.ditcheDisc, kettle: G.kettle, talkN: G.talkN, signTip: G.signTip, favors: G.favors, cup: G.cup, qs: G.qs, fish: { log: G.fish.log, pity: G.fish.pity, slips: G.fish.slips }, court: G.court
+    sat: G.sat, crafted: G.crafted, ditcheDisc: G.ditcheDisc, kettle: G.kettle, talkN: G.talkN, signTip: G.signTip, favors: G.favors, cup: G.cup, qs: G.qs, fish: { log: G.fish.log, pity: G.fish.pity, slips: G.fish.slips }, court: G.court, side: G.side, sideAll: G.sideAll
   }));
   G.snapshot.eco = Eco.snapshot();
 }
@@ -3170,6 +3195,7 @@ function startDay(isRetry) {
   G.news = null;
   takeSnapshot();
   if (Save.write() && G.day > 1 && !isRetry) META.toast = { text: "AUTOSAVED: DAY " + G.day, age: 0 };
+  sideMorning();
   G.state = "play";
   say("warden", G.day === 1 ? "Market first, bolts at dusk. Not camping. Pour a cup at the kettle for the haggle bonus." : "Day " + G.day + ". " + (3 - G.stages) + " Waypost stage" + (3 - G.stages === 1 ? "" : "s") + " to go.");
   uiDirty.all = true;
@@ -3182,7 +3208,7 @@ function lanternWarning(critical) {
   else say("barnaby", "Lantern be runnin' low, matey. A plank in the flame buys another 25 percent.");
 }
 function rateRun() {
-  const score = G.gold + (3 - G.day) * 60 + G.nat20s * 20 + G.shoos * 3 + G.reqDone * 5 + Math.round(G.fuel / 5) + (G.plus ? PLUS.scoreBonus : 0) + (cupReserve() ? CUP_BONUS_SCORE : 0) + (sarualStamp() ? CAST_BONUS_SCORE : 0) + (barnCharter() ? CAST_BONUS_SCORE : 0) + (fellowship() ? FELLOWSHIP_SCORE : 0) + G.court.wins * COURT_SCORE + diffEasiest().score;
+  const score = G.gold + (3 - G.day) * 60 + G.nat20s * 20 + G.shoos * 3 + G.reqDone * 5 + Math.round(G.fuel / 5) + (G.plus ? PLUS.scoreBonus : 0) + (cupReserve() ? CUP_BONUS_SCORE : 0) + (sarualStamp() ? CAST_BONUS_SCORE : 0) + (barnCharter() ? CAST_BONUS_SCORE : 0) + (fellowship() ? FELLOWSHIP_SCORE : 0) + G.court.wins * COURT_SCORE + diffEasiest().score + sideScore();
   const title = score >= 200 ? "TRAIL LEGEND, NEVER LOST" : score >= 120 ? "CERTIFIED NOT CAMPER" : score >= 60 ? "ACCIDENTAL TOURIST" : "BARELY STAMPED";
   return { score, title };
 }
@@ -3218,6 +3244,7 @@ function retryDay() {
   G.sat = s.sat; G.crafted = s.crafted; G.ditcheDisc = s.ditcheDisc; G.kettle = s.kettle; G.talkN = s.talkN; G.signTip = s.signTip; G.favors = s.favors;
   G.cup = s.cup || { step: 0, asked: false, poured: false };
   G.qs = restoreQs(s.qs); restoreFish(s.fish); G.court = restoreCourt(s.court);
+  G.side = SIDES[s.side] ? s.side : ""; G.sideAll = !!s.sideAll; G.sideSaid = null;
   G.bs.retries++;
   G.perks = {}; checkPerks(true);
   G.fuel = Math.max(s.fuel, 75);
@@ -3250,12 +3277,12 @@ function newRun(opts) {
 function startVictory() {
   if (G.sandbox) return;
   G.state = "victory";
-  G.ending = { t: 0 };
+  G.endingNew = endingMark(G.side);
+  G.ending = { t: 0, card: G.side ? ENDING_CARD : 9, shown: false };
   Store.set("wins", winsCount() + 1);
   Save.clear();
   Snd.duck(0.3); Snd.fx.fanfare(); Snd.fx.carol(2.3);
   hideOverlay();
-  setTimeout(() => { if (G && G.state === "victory") showVictory(); }, 9000);
 }
 
 /* =====================================================================
@@ -3294,7 +3321,7 @@ function update(rawDt) {
   if (G.shake.t > 0) { G.shake.t -= rawDt; if (G.shake.t <= 0) G.shake.amp = 0; }
   for (let i = G.floaters.length - 1; i >= 0; i--) { G.floaters[i].age += rawDt; if (G.floaters[i].age > G.floaters[i].life) G.floaters.splice(i, 1); }
   if (G.banner) { G.banner.age += rawDt; if (G.banner.age > G.banner.life) G.banner = null; }
-  if (G.ending) G.ending.t += rawDt;
+  if (G.ending) { G.ending.t += rawDt; if (G.state === "victory" && !G.sandbox && !G.ending.shown && G.ending.t >= G.ending.card) showVictory(); }
   Dlg.update(rawDt); Dlg.cutUpdate(rawDt);
   if (G.hitStop > 0) { G.hitStop -= rawDt; return; }
   const dt = rawDt;
@@ -3311,8 +3338,8 @@ function update(rawDt) {
   updateBoss(dt);
   const wasDusk = phase() === "dusk";
   if (!timeFrozen()) {
-    G.dayTime = Math.min(G.dayTime + dt * diffNow().clock, G.repair.active ? DAY_LEN : DAY_LEN + 1);
-    const drain = (phase() === "dusk" ? 2.2 * (hasPerk("heart") ? 0.9 : 1) : 0.8) * dt * (G.calm > 0 ? 0.5 : 1) * (G.plus ? PLUS.drain : 1) * (G.boss && G.boss.enraged ? 1.5 : 1) * skyNow().drain * diffNow().drain;
+    G.dayTime = Math.min(G.dayTime + dt * diffNow().clock * sideDuskClock(), G.repair.active ? DAY_LEN : DAY_LEN + 1);
+    const drain = (phase() === "dusk" ? 2.2 * (hasPerk("heart") ? 0.9 : 1) : 0.8) * dt * (G.calm > 0 ? 0.5 : 1) * (G.plus ? PLUS.drain : 1) * (G.boss && G.boss.enraged ? 1.5 : 1) * skyNow().drain * diffNow().drain * sideDrain();
     G.fuel = Math.max(0, G.fuel - drain);
   }
   if (!wasDusk && phase() === "dusk") onDusk();
@@ -3843,6 +3870,7 @@ const Save = {
       G.sat = s.sat; G.crafted = s.crafted; G.ditcheDisc = s.ditcheDisc || 0; G.kettle = s.kettle; G.talkN = s.talkN; G.signTip = s.signTip || 0; G.favors = s.favors;
       G.cup = s.cup ? { step: s.cup.step, asked: !!s.cup.asked, poured: !!s.cup.poured } : { step: 0, asked: false, poured: false };
       G.qs = restoreQs(s.qs); restoreFish(s.fish); G.court = restoreCourt(s.court);
+      G.side = SIDES[s.side] ? s.side : ""; G.sideAll = !!s.sideAll;
       G.bs = Object.assign(BS_NEW(), d.c.bs || {});
       G.fuel = d.retry ? Math.max(s.fuel, 75) : s.fuel;
       G.snapshot = s;
@@ -3882,7 +3910,7 @@ function dailyBest() {
   return d && d.date === dailyDate() ? d : null;
 }
 function shareText(rate) {
-  return "Wrong Turn at Roaring Pines" + (G.daily ? " Daily " + G.daily : G.plus ? " Detour Plus" : "") + ": " + rate.title + ", score " + rate.score + ", escaped on day " + G.day + " of 3.";
+  return "Wrong Turn at Roaring Pines" + (G.daily ? " Daily " + G.daily : G.plus ? " Detour Plus" : "") + ": " + rate.title + ", score " + rate.score + ", escaped on day " + G.day + " of 3" + (G.side ? SIDES[G.side].share : "") + ".";
 }
 
 /* ---------- hall of fame: arcade initials and a top ten ---------- */
@@ -3939,7 +3967,7 @@ function epilogue() {
   const out = [["ditche", d], ["sarual", s], ["barnaby", b]];
   if (fellowship()) out.push(["warden", "Ditche, Sarual and Barnaby. Three jobs each, one very odd family. For the record, not camping."]);
   if (chiefWarden()) out.push(["warden", "Every badge, every job, every fish. Chief Warden of Roaring Pines, and still not camping."]);
-  return out;
+  return G.side ? sideEpilogue(out) : out;
 }
 
 /* ---------- the secret code: a cast parade ---------- */
@@ -4733,6 +4761,8 @@ const BADGE_DEFS = [
   { id: "skies", name: "ALL WEATHER", desc: "Trade through rain, mist and a storm in one run.", ico: "scrap", test: () => !!(G.bs.skies && G.bs.skies.rain && G.bs.skies.mist && G.bs.skies.storm) },
   { id: "stormfish", name: "STORM ANGLER", desc: "Land a fish while a storm is overhead.", ico: "trout", secret: true, test: () => G.bs.stormFish >= 1 },
   { id: "stern", name: "STERN STUFF", desc: "Escape on Stern without easing off.", ico: "rivets", test: () => bWon() && G.easiest === "stern" },
+  { id: "sides", name: "PLUS ONE", desc: "Walk out of the pines with a friend.", ico: "mug", test: () => bWon() && sideOn("ditche", "sarual", "barnaby", "all") },
+  { id: "roads", name: "ALL ROADS OUT", desc: "See all five endings.", ico: "compass", test: () => bWon() && endingCount() >= SIDE_ORDER.length },
   { id: "notes", name: "COMPLETE FIELD NOTES", desc: "Fill every entry in the journal. Earns the Gold Edition.", ico: "beans", test: () => journalCount() >= JOURNAL.length }
 ];
 const BADGE_BY = {};
@@ -5359,6 +5389,343 @@ function courtClick(x, y) {
 }
 
 /* =====================================================================
+   THE LAST ASK: at dawn on Day 3, or at the first try at the Ridge Gate
+   if that comes sooner, the cast asks who the Warden walks out with. The
+   answer lives in G.side. It changes the last day, the gate fight, the
+   ending and the epilogue. Walking out alone changes no numbers except a
+   small score bonus, so the original game is always one of the answers.
+   Finishing all three questlines opens a fifth answer.
+   ===================================================================== */
+const SIDE = { parts: { planks: 1, rivets: 2 }, toll: 10, rivetsOff: 2, duskExtra: 10, lamp: 0.75, planksOff: 2, raid: 2, dearer: 1.1, gnaw: 20, toss: 6, tossEvery: 4.5, solo: 20 };
+const SIDE_ORDER = ["ditche", "sarual", "barnaby", "alone", "all"];
+const SIDES = {
+  ditche: {
+    name: "DITCHE", offer: "A seat on the parts cart", end: "THE OPEN ROAD", chip: "WITH DITCHE: TOLL " + SIDE.toll + "G", share: " with Ditche",
+    help: "One plank and two rivets on the counter at dawn on Day 3. At the gate, he throws rivets at the padlock.",
+    cost: "Sarual takes it badly. Every repair now has a toll of " + SIDE.toll + " gold.",
+    yes: [
+      ["warden", "Ditche. If the seat is still open, I will take the seat."],
+      ["ditche", "It was always your seat, darling. I had it reupholstered on the first day. Do not make it a moment."],
+      ["sarual", "A departure by cart. That is a vehicle, Warden, and vehicles pay a toll. Ten gold a repair. I am not upset. I am itemized."]
+    ],
+    dawn: ["ditche", "Parts are on the counter, darling. A plank and two rivets, no invoice. Tonight we make that gate regret its hinges."],
+    talk: {
+      ditche: "The cart is oiled, the kettle is strapped down, and I have packed exactly one map, for decoration.",
+      sarual: "Enjoy the cart, Warden. Ten gold. I have also itemized the wheels.",
+      barnaby: "A cart, matey. Wheels be the raft of the uninspired. No hard feelings, only firm ones."
+    },
+    bye: [
+      ["ditche", "The cart is packed and the kettle is warm. Up you get, Warden. The road is not going to be admired from here."],
+      ["sarual", "Final toll waived. Do not mention it. There is a form for mentioning it."],
+      ["barnaby", "Follow the creek till it leaves ye, matey. Then follow the smell of the coffee."]
+    ],
+    epi: {
+      ditche: "We sell rivets by the roadside now, darling. Business is terrible and the view is superb. The empty seat was never really for parts.",
+      warden: "We took a left at the fork. Ditche says there was no fork. We have been arguing about it for forty miles, and I have never been less lost."
+    },
+    deep: " The Reserve tin rides up front, between us, with its own seat belt."
+  },
+  sarual: {
+    name: "SARUAL", offer: "A desk in the corridor office", end: "THE CORNER DESK", chip: "WITH SARUAL: -2R, NO HAGGLING", share: " with Sarual",
+    help: "Every repair needs 2 fewer rivets. Dusk runs 10 seconds longer, the lantern burns slower in it, and the gate is never enraged.",
+    cost: "Ditche is wounded. No haggling for the rest of the run.",
+    yes: [
+      ["warden", "Sarual. Tell me about the chair."],
+      ["sarual", "It swivels. There is a drawer, a visor in your size, and a window that opens. I measured your head on the first day. For the file."],
+      ["ditche", "A desk. Darling. I offered you the horizon and you chose a drawer. I shall not be haggling today. I am in mourning."]
+    ],
+    dawn: ["sarual", "I have struck two rivets from every repair and extended dusk by ten seconds. The office lamp is yours tonight. Ditche is not haggling. Ditche is sighing."],
+    talk: {
+      ditche: "The price is the price, darling. Haggling is for people who did not choose a swivel chair.",
+      sarual: "Your nameplate arrived. It says SHORTCUTS. I requested that wording in triplicate.",
+      barnaby: "A desk be a raft that gave up, matey. But she be a fine clerk, and ye could do worse."
+    },
+    bye: [
+      ["sarual", "The office is through the gate and up one flight. Mind the third step. It is under review."],
+      ["ditche", "Fine. It is a very good desk. I looked at it. I may have polished it. We will not discuss this."],
+      ["barnaby", "Keep a window open to the creek, counsel. I be sendin' ye work."]
+    ],
+    epi: {
+      sarual: "The Department of Shortcuts opened on a Tuesday. It has one clerk, one window, and no backlog. I have started taking lunch.",
+      warden: "I stamp detours now. Nobody who comes to my window is lost. I have a form that says so, and I designed the form."
+    },
+    deep: " The Priority Stamp hangs between our desks, and we take turns."
+  },
+  barnaby: {
+    name: "BARNABY", offer: "A place on the raft", end: "DOWN THE CREEK", chip: "WITH BARNABY: -2P, GOODS +10%", share: " with Barnaby",
+    help: "Repairs need 2 fewer planks, half the thieves stay home, and he gnaws 20 HP off the gate.",
+    cost: "The stalls close ranks. Everything costs 10 percent more to buy.",
+    yes: [
+      ["warden", "Barnaby. How much of a raft is mostly a raft."],
+      ["barnaby", "Four fifths, matey! The last fifth be optimism. Welcome aboard. I be callin' off the salvage crews tonight, on me honor and me tail."],
+      ["ditche", "A raft. Then the prices are nautical today, darling. Ten percent, for the sails."],
+      ["sarual", "I am co-signing the ten percent. We have never agreed on anything before. It is unsettling."]
+    ],
+    dawn: ["barnaby", "The critters be on shore leave, half of 'em, and I be bringin' me own timber. Two planks off every repair, matey."],
+    talk: {
+      ditche: "Ten percent, darling. Call it a splash charge.",
+      sarual: "Rafts are not covered by Form 27-B. I checked. I kept checking. Wear something that floats.",
+      barnaby: "She floats, matey! I put her in the creek this mornin' and she only sank to the interestin' part."
+    },
+    bye: [
+      ["barnaby", "All aboard! The hinges were delicious, the tide be fair, and Tree Law has no jurisdiction past the bend."],
+      ["ditche", "Take the good mug, darling. If it sinks, it sinks with style."],
+      ["sarual", "Filed as a maritime departure. I have added a small drawing of a boat. It is not to scale."]
+    ],
+    epi: {
+      barnaby: "We be three bends past the last map, matey. Ye bail, I steer, and the law be whatever the creek says before breakfast.",
+      warden: "It is a raft. It is not a campsite. There is a lantern, a blanket and a fish on a plate, and it is absolutely not a campsite."
+    },
+    deep: " The charter be nailed to the mast, and the creek reads it every night."
+  },
+  alone: {
+    name: "NOBODY", offer: "You are not lost", end: "NOT CAMPING", chip: "WALKING ALONE", share: " alone",
+    help: "Nobody is offended, nothing changes, and it is worth " + SIDE.solo + " extra points.",
+    cost: "Nobody helps you at the gate.",
+    yes: [
+      ["warden", "Thank you. Truly. But I took this wrong turn by myself, and I intend to finish it by myself."],
+      ["ditche", "Independent. Infuriating. I would have charged you for the seat anyway, darling."],
+      ["sarual", "Noted under SOLO DEPARTURE. The box was already ticked. I know you a little."],
+      ["barnaby", "Aye. A captain with no ship. The bravest kind, or the wettest."]
+    ],
+    dawn: ["warden", "Just me, the mug and the map. The map is wrong. The mug is fine."],
+    talk: {
+      ditche: "No, no. Go and be mysterious. I have a cart to pack, slowly, where you can see it.",
+      sarual: "The vacancy remains open. I have not started crying on the form. It is condensation.",
+      barnaby: "The raft leaves at the bell, matey. I be waitin' a minute past it. Two at most."
+    },
+    bye: [
+      ["ditche", "Off you go, darling. Shoulders back. The road is a runway, and nobody else is on it."],
+      ["sarual", "Your file is closed, Warden. I have left the drawer unlocked."],
+      ["barnaby", "The creek remembers, matey. Come back lost any time."]
+    ],
+    epi: {
+      warden: "I found the highway by sunrise. I also found four rivets, a moss waiver and a smoked trout in my pockets, and I do not remember packing any of them."
+    },
+    deep: ""
+  },
+  all: {
+    name: "ALL THREE", offer: "The whole crossroads", end: "THE WHOLE CROSSROADS", chip: "WITH THE WHOLE CROSSROADS", share: " with the whole crossroads",
+    help: "Everybody helps at the gate: thrown rivets, no enrage, and 20 HP gnawed off.",
+    cost: "Nothing. You did every job they had, and they noticed.",
+    yes: [
+      ["warden", "I have a cart, a desk and a raft. Has anyone considered simply walking out of the gate together."],
+      ["ditche", "All of us. On foot. In these boots. Darling, yes."],
+      ["sarual", "There is no form for this. I am very calm about it. I am making a form."],
+      ["barnaby", "A crew! A proper crew! I be needin' a moment. It be somethin' in the sawdust."]
+    ],
+    dawn: ["ditche", "Last day at the stalls, all of us. Sell what you like, pour what you like, and nobody mention feelings before dusk."],
+    talk: {
+      ditche: "I have locked up this stall a hundred nights, darling. Tonight I believe I will simply leave it.",
+      sarual: "I have filed my own exit waiver. I stamped it myself. It felt wonderful and slightly illegal.",
+      barnaby: "I told the creek, matey. It took it well. It be keepin' the raft."
+    },
+    bye: [
+      ["ditche", "Kettle, goggles, best rivets. That is everything I own that matters, and it all fits in one hand."],
+      ["sarual", "Group departure, four persons, one waistcoat. APPROVED."],
+      ["barnaby", "Lead on, Warden. We be right behind ye, and only a wee bit lost."]
+    ],
+    epi: {
+      ditche: "We opened a stall by the highway, all four of us. The coffee is good, darling. The coffee is finally good.",
+      sarual: "The sign says NOT A CAMPGROUND. We had to put it up in the second week. People kept bringing tents.",
+      barnaby: "I sit as judge on Tuesdays and as chef on Fridays, matey. The complaints be about the same.",
+      warden: "I never did reach where I was going. I have checked the map, and I think it may have been here."
+    },
+    deep: ""
+  }
+};
+const SIDE_ASK = [
+  ["ditche", "Before the bell, darling. After tonight I am packing the stall, and there is an empty seat on the parts cart."],
+  ["sarual", "That seat is not approved. The corridor office has a vacancy, Warden. A chair, a visor, and a door that closes."],
+  ["barnaby", "Chairs! The creek runs clean out of the pines, matey, and I have a raft. Mostly a raft."],
+  ["warden", "I am not looking for a ride. I am not lost. But, for the sake of argument, one at a time."]
+];
+const SIDE_ASK_ALL = [
+  ["ditche", "Wait. Before you swing that hammer, darling. We have been talking, the three of us. Mostly over each other."],
+  ["sarual", "You leveled my desk, filled that cup, and signed a charter with a beaver. There is precedent for asking again."],
+  ["barnaby", "What they be sayin', matey, is that there be room for one more plan. The big one."]
+];
+
+const sideOn = (...ids) => !!G && ids.includes(G.side);
+/* the ask is for people: the demo, the self test and the bots play the original unless they opt in */
+const sideAskable = () => !!G && !G.sandbox && (window.__FORCESIDES || (!navigator.webdriver && Store.mem === null));
+
+/* ---------- what an answer changes. Everything is worked out from G.side, so a retry can change the answer cleanly ---------- */
+const sideBuyMul = () => (sideOn("barnaby") ? SIDE.dearer : 1);
+const sidePlanksOff = () => (sideOn("barnaby") ? SIDE.planksOff : 0);
+const sideRivetsOff = () => (sideOn("sarual") ? SIDE.rivetsOff : 0);
+const sideDuskClock = () => (sideOn("sarual") && phase() === "dusk" ? (DAY_LEN - MARKET_LEN) / (DAY_LEN - MARKET_LEN + SIDE.duskExtra) : 1);
+const sideDrain = () => (sideOn("sarual") && phase() === "dusk" ? SIDE.lamp : 1);
+const sideRaid = () => (sideOn("barnaby") ? SIDE.raid : 1);
+const sideScore = () => (sideOn("alone") ? SIDE.solo : 0);
+const haggleShut = () => sideOn("sarual");
+const gateHp = () => 100 - (sideOn("barnaby", "all") ? SIDE.gnaw : 0);
+/* Ditche's parts go on the counter after the morning snapshot, so a retried Day 3 gets them exactly once */
+function sideMorning() {
+  if (G.day !== 3 || !G.side) return;
+  if (sideOn("ditche")) {
+    for (const k in SIDE.parts) G.stock[k] += SIDE.parts[k];
+    floater("+1P +2R", POS.ditche.x + 10, POS.ditche.y - 8, "L");
+    uiDirty.market = true; uiDirty.sheet = true;
+  }
+  const d = SIDES[G.side].dawn;
+  say(d[0], d[1]);
+}
+function sideToll() {
+  if (!sideOn("ditche")) return;
+  const t = Math.min(SIDE.toll, G.gold);
+  if (t <= 0) return;
+  G.gold -= t;
+  floater("-" + t + "G TOLL", POS.sarual.x + 8, POS.sarual.y - 6, "A");
+  Snd.fx.stamp();
+}
+/* one new line each on the last day, unless they have a job to talk about first */
+function sideTalk(who) {
+  if (G.day !== 3 || !G.side || who === "warden" || phase() !== "market" || qMark(who)) return false;
+  if (!G.sideSaid) G.sideSaid = {};
+  if (G.sideSaid[who]) return false;
+  G.sideSaid[who] = true;
+  say(who, SIDES[G.side].talk[who]);
+  Snd.fx.select();
+  return true;
+}
+/* ---------- the friend at the gate ---------- */
+function sideGateStart() {
+  const B = G.boss;
+  if (sideOn("barnaby", "all")) {
+    B.hp = gateHp();
+    floater("GNAWED -" + SIDE.gnaw, 296, 96, "L");
+    say("barnaby", "I had a wee nibble at the hinges before supper, matey. She be weaker than she looks.");
+  }
+  if (sideOn("ditche", "all")) say("ditche", "I brought the bad rivets, darling. The ones I would never sell. They are for throwing.");
+  if (sideOn("sarual", "all")) say("sarual", "The dusk bell has been served with a waiver. The gate may not become enraged. It may become disappointed.");
+}
+function sideGateTick(dt) {
+  const B = G.boss;
+  if (!sideOn("ditche", "all") || B.hp <= 0 || B.freeze > 0 || G.flare.t > 0) return;
+  B.tossT = (B.tossT === undefined ? SIDE.tossEvery * 0.6 : B.tossT) - dt;
+  if (B.toss !== undefined) {
+    B.toss += dt;
+    if (B.toss >= 0.45) {
+      B.toss = undefined;
+      /* a thrown rivet softens the gate, and the last blow is always the Warden's */
+      const d = Math.min(SIDE.toss, B.hp - 1);
+      if (d > 0) { B.hp -= d; B.flash = 0.18; floater("-" + d, 304, 104, "K"); Snd.fx.knock(); FX.sparkBurst(296, 118, 5, 0.6); if (B.phase === 1 && B.hp <= BOSS.phase2) bossPhase2(); }
+    }
+  }
+  if (B.tossT <= 0) { B.tossT = SIDE.tossEvery; B.toss = 0; }
+}
+
+/* ---------- asking ---------- */
+/* at: "dawn", "gate", or "all" for the late offer at the gate. next runs once an answer is in. */
+function askSide(at, next) {
+  hideOverlay();
+  if (at === "dawn") G.dayTime = 0;
+  Dlg.clear();
+  if (at === "dawn") showBanner("THE LAST ASK", "L");
+  Dlg.cutscene((at === "all" ? SIDE_ASK_ALL : SIDE_ASK).slice(), () => showSideCard(at, next));
+}
+function showSideCard(at, next, cancel) {
+  /* at the gate the ask can wait: Escape goes back to the clearing. At dawn the day has not begun. */
+  if (at === "gate" || at === "all") { UI.resume = "play"; G.state = "modal"; } else G.state = "intro";
+  const ids = at === "all" ? ["all", G.side] : SIDE_ORDER.filter(id => id !== "all" || (at === "retry" ? G.snapshot.sideAll : fellowship()));
+  let pick = null;
+  showOverlay(
+    "<h2>WHO DO YOU WALK OUT WITH?</h2>" +
+    "<p class=\"hint\">" + (at === "all" ? "Every questline is done, so there is one more way out." : "This changes the rest of the run and how the story ends.") + "</p>" +
+    "<div id=\"sideList\" role=\"group\" aria-label=\"Who do you walk out with\"></div>" +
+    "<div class=\"btns\"><button class=\"cmd\" id=\"sideGo\" type=\"button\" disabled>Pick one</button>" +
+    (cancel || at !== "dawn" ? "<button class=\"cmd\" id=\"sideX\" type=\"button\">" + (cancel ? "Never Mind" : "Not Yet") + "</button>" : "") + "</div>");
+  ids.forEach(id => {
+    const s = SIDES[id], keep = at === "all" && id !== "all";
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "side"; b.dataset.id = id; b.setAttribute("aria-pressed", "false");
+    const faces = document.createElement("span"); faces.className = "sf"; faces.setAttribute("aria-hidden", "true");
+    (id === "all" ? ["ditche", "sarual", "barnaby"] : [id === "alone" ? "warden" : id]).forEach(w => faces.appendChild(sideFace(w)));
+    b.appendChild(faces);
+    const t = document.createElement("span"); t.className = "st";
+    t.innerHTML = "<b>" + (keep ? "KEEP MY WORD: " : "") + s.name + "</b> " + s.offer + ".<br><i class=\"up\">" + s.help + "</i><br><i class=\"dn\">" + s.cost + "</i>";
+    b.appendChild(t);
+    b.addEventListener("click", () => {
+      Snd.init(); Snd.fx.blip(); if (["ditche", "sarual", "barnaby"].includes(id)) Snd.motif(id);
+      pick = id;
+      $("sideList").querySelectorAll(".side").forEach(x => { const on = x === b; x.classList.toggle("on", on); x.setAttribute("aria-pressed", String(on)); });
+      const go = $("sideGo");
+      go.disabled = false; go.textContent = id === "alone" ? "Walk Alone" : id === "all" ? "Everyone Goes" : (keep ? "Stay With " : "Go With ") + cap(id);
+      go.focus({ preventScroll: true });
+      if (go.scrollIntoView) go.scrollIntoView({ block: "nearest" });
+    });
+    $("sideList").appendChild(b);
+  });
+  $("sideList").querySelector(".side").focus({ preventScroll: true });
+  $("overlay").scrollTop = 0;
+  /* a key still held from the last line of talk must not answer for the player */
+  $("sideList").parentNode.querySelectorAll("button").forEach(b => b.addEventListener("keydown", ev => { if (ev.repeat && (ev.code === "Enter" || ev.code === "Space")) ev.preventDefault(); }));
+  bindBtn("sideX", () => { if (cancel) cancel(); else closeModal(); });
+  bindBtn("sideGo", () => { if (pick) chooseSide(pick, next); });
+}
+function sideFace(w) {
+  const c = document.createElement("canvas");
+  c.width = 16; c.height = 15;
+  const g = c.getContext("2d"); g.imageSmoothingEnabled = false;
+  g.drawImage(SPR[w].n, 0, 0, 16, 15, 0, 0, 16, 15);
+  return c;
+}
+function chooseSide(id, next) {
+  const same = G.side === id;
+  G.side = id;
+  if (fellowship()) G.sideAll = true; /* the big offer has been heard. Backing out of the card does not count. */
+  hideOverlay(); UI.resume = null;
+  Snd.fx.stamp();
+  uiDirty.all = true;
+  if (same) { G.state = "play"; next(); return; }
+  Dlg.clear();
+  Dlg.cutscene(SIDES[id].yes.slice(), next);
+}
+/* the day card's button comes through here, so the ask happens once, before the last morning is saved */
+function beginDay(cont) {
+  if (G.day === 3 && !G.side && sideAskable()) askSide("dawn", () => startDay(cont));
+  else startDay(cont);
+}
+/* pressing Repair at Stage 3: true means a question came up first, and the repair starts once it is answered */
+function gateAsk() {
+  if (G.stages !== 2 || !sideAskable()) return false;
+  if (!G.side) { askSide("gate", startRepair); return true; }
+  if (fellowship() && !sideOn("all") && !G.sideAll) { askSide("all", startRepair); return true; }
+  return false;
+}
+/* from the loss card: the same morning, with a different answer */
+function retryNewSide(back) {
+  const was = G.side;
+  showSideCard("retry", () => { G.snapshot.side = G.side; retryDay(); }, () => { G.side = was; G.state = "loss"; back(); });
+}
+
+/* ---------- endings found, kept between runs ---------- */
+const endingsSeen = () => { const e = Store.get("endings", {}); return e && typeof e === "object" ? e : {}; };
+const endingSeen = id => !!endingsSeen()[id];
+const endingCount = () => SIDE_ORDER.filter(endingSeen).length;
+/* returns true the first time an ending is reached */
+function endingMark(id) {
+  if (!SIDES[id] || (G && G.sandbox)) return false;
+  const e = endingsSeen(), fresh = !e[id];
+  if (fresh) { e[id] = Date.now(); Store.set("endings", e); }
+  return fresh;
+}
+function endingCardLine() {
+  if (!G.side) return "";
+  return "<p class=\"vsline won\"><b>ENDING: " + SIDES[G.side].end + ".</b> " + (G.endingNew ? "New. " : "") + endingCount() + " of " + SIDE_ORDER.length + " endings found.</p>";
+}
+/* the ally speaks last in the epilogue, and the Warden gets the closing line */
+function sideEpilogue(out) {
+  const s = SIDES[G.side];
+  if (!s) return out;
+  for (const w of ["ditche", "sarual", "barnaby"]) if (s.epi[w]) { const line = out.find(l => l[0] === w); if (line) line[1] = s.epi[w] + (questDone(w) ? s.deep : ""); }
+  const rest = out.filter(l => !(sideOn("all") && l[0] === "warden" && /one very odd family/.test(l[1])));
+  rest.push(["warden", s.epi.warden]);
+  return rest;
+}
+
+/* =====================================================================
    WORLD RENDERING: everything lands on the locked 320x180 offscreen canvas
    ===================================================================== */
 const [WORLD, WG] = mkCanvas(WORLD_W, WORLD_H);
@@ -5702,31 +6069,38 @@ function drawScene(g) {
   const walk = (delay, from, to, dur) => (e < delay ? from : lerp(from, to, clamp((e - delay) / dur, 0, 1)));
   const bob = (moving) => (moving ? (Math.floor(t * 6) & 1) : 0);
   const title = G.state === "title";
+  const endAt = who => (vic && G.side ? endWalk(who, e) : null);
   /* Warden */
   {
     let x = G.wx, mov = false;
     if (vic) { x = walk(1.2, POS.warden.x, 330, 8); mov = e > 1.2 && x < 329; }
-    ents.push({ y: 154, f() { contactShadow(g, rnd(x) + 8, 153, 6); drawChar(g, "warden", x, POS.warden.y, { flip: vic ? false : G.wState === "bolt" ? false : false, beat: mov ? bob(true) : wf.beat, blink: wf.blink }); drawHammer(g); } });
+    const w = endAt("warden"); if (w) { x = w[0]; mov = w[1]; }
+    ents.push({ y: 154, f() { contactShadow(g, rnd(x) + 8, 153, 6); drawChar(g, "warden", x, POS.warden.y, { flip: !!(w && w[2]), beat: mov ? bob(true) : wf.beat, blink: wf.blink }); drawHammer(g); } });
   }
   /* Ditche */
   {
     let x = POS.ditche.x, mov = false;
     if (vic) { x = walk(1.6, POS.ditche.x, 330, 9); mov = e > 1.6 && x < 329; }
+    const w = endAt("ditche"); if (w) { x = w[0]; mov = w[1]; }
+    else if (gateAlly("ditche")) { x = gateAllyX("ditche"); mov = G.boss.t < 1.3; }
     ents.push({ y: 154, f() { contactShadow(g, rnd(x) + 8, 153, 6); drawChar(g, "ditche", x, POS.ditche.y, { beat: mov ? bob(true) : df.beat, blink: df.blink }); } });
   }
   /* Sarual */
   {
     let x = POS.sarual.x, mov = false;
     if (vic) { x = walk(2.0, POS.sarual.x, 330, 9.5); mov = e > 2.0 && x < 329; }
+    const w = endAt("sarual"); if (w) { x = w[0]; mov = w[1]; }
+    else if (gateAlly("sarual")) { x = gateAllyX("sarual"); mov = G.boss.t < 1.3; }
     ents.push({ y: 154, f() { contactShadow(g, rnd(x) + 8, 153, 6); drawChar(g, "sarual", x, POS.sarual.y, { beat: mov ? bob(true) : sf.beat, blink: sf.blink }); } });
   }
   /* Barnaby at his creek bank post, a visiting confiscator, or waving off the ending */
   {
     const visitor = G.barn;
-    const show = vic || visitor || phase() === "market" || G.state === "cut" || G.state === "title" || G.state === "intro";
+    const w = endAt("barnaby"), ally = !visitor && gateAlly("barnaby");
+    const show = vic || visitor || ally || phase() === "market" || G.state === "cut" || G.state === "title" || G.state === "intro";
     if (show) {
-      const x = visitor ? visitor.x : POS.barnaby.x;
-      ents.push({ y: 154, f() { contactShadow(g, rnd(x) + 8, 153, 6); drawChar(g, "barnaby", x, POS.barnaby.y, { flip: true, beat: visitor ? bob(true) : bf.beat, blink: bf.blink }); } });
+      const x = visitor ? visitor.x : w ? w[0] : ally ? gateAllyX("barnaby") : POS.barnaby.x;
+      ents.push({ y: 154, f() { contactShadow(g, rnd(x) + 8, 153, 6); drawChar(g, "barnaby", x, POS.barnaby.y, { flip: !(ally || (w && !w[2])), beat: visitor || (w && w[1]) ? bob(true) : bf.beat, blink: bf.blink }); } });
     }
   }
   if (title) ents.length = 0;
@@ -6088,6 +6462,7 @@ function renderWorld() {
   const g = WG, t = G.clock;
   if (inCourt()) { drawCourt(g, t); FX.drawParts(g); FX.drawRings(g); drawDemo(g); drawToast(g); drawWipe(g); return; }
   if (G.opening && drawOpening(g)) { drawOpeningOverlay(g); drawToast(g); drawWipe(g); return; }
+  if (G.state === "victory" && drawSideEnding(g, t)) { if (CREDITS) drawCredits(g); drawDemo(g); drawToast(g); drawWipe(g); return; }
   const night = (G.state === "victory") ? 0.04 : (G.state === "title" || G.state === "intro") ? 0.3 : nightLevel();
   const tod = todNow();
   g.drawImage(skyFor(tod), 0, 0);
@@ -6123,6 +6498,7 @@ function renderWorld() {
   drawLantern(g, t);
   if (G.boss) drawBossGate(g);
   drawScene(g);
+  drawGateHelp(g, t);
   if (G.state === "title") { if (!CREDITS) drawTitleCast(g, t); }
   else if (G.state === "play" || G.state === "modal") { drawDitcheTell(g, t); drawCastMarks(g, t); }
   drawParade(g);
@@ -6181,13 +6557,16 @@ function drawEnding(g, t) {
     if (Math.floor(t * 2 + i) % 3 !== 0) dot(g, x, ty + r, ["R", "L", "A", "K"][i % 4]);
   }
   rect(g, tx - 1, ty - 3, 3, 3, "L"); dot(g, tx, ty - 4, "L"); dot(g, tx - 2, ty - 2, "A"); dot(g, tx + 2, ty - 2, "A");
+  if (G.side) drawWalkExtras(g, t, e);
   /* snow: dithered flakes drifting down */
   for (let i = 0; i < 70; i++) {
     const x = (hash2(i, 1) * 330 + Math.sin(t * 0.7 + i) * 6) % 320;
     const y = (hash2(i, 2) * 190 + t * (10 + hash2(i, 5) * 12)) % 180;
     dot(g, x, y, i % 4 ? "K" : "G");
   }
-  /* banner ribbon */
+  drawEndRibbon(g, e);
+}
+function drawEndRibbon(g, e) {
   if (e > 6) {
     const s = CHRISTMAS_BANNER, shown = Math.min(s.length, Math.floor((e - 6) * 16));
     rect(g, 0, 22, WORLD_W, 22, "O"); rect(g, 0, 22, WORLD_W, 1, "L"); rect(g, 0, 43, WORLD_W, 1, "L");
@@ -6228,6 +6607,307 @@ function hitTest(wx, wy) {
   if (G.boss && G.repair.active && inR(280, 90, 32, 62)) return { kind: "post", key: "waypost", label: "STRIKE THE RIDGE GATE" };
   if (inR(280, 90, 32, 62)) return { kind: "obj", key: "gate", label: "INSPECT THE RIDGE GATE" };
   return null;
+}
+
+/* =====================================================================
+   ENDINGS: one scene for each answer to the last ask. The cart, the desk
+   and the raft have sets of their own, painted once and kept. Walking out
+   alone, or with everyone, happens in the clearing itself (see drawScene).
+   Every scene ends under the same Christmas ribbon.
+   ===================================================================== */
+const ENDING_CARD = 15, ENDING_SKIP = 1.5;
+/* a press during the ending brings the score card up early */
+function endingSkip() {
+  if (!G || G.state !== "victory" || G.sandbox || !G.ending || G.ending.shown || $("overlay").classList.contains("show")) return false;
+  if (G.ending.t > ENDING_SKIP) { Snd.fx.select(); showVictory(); }
+  return true;
+}
+const END_ART = {};
+/* a strip of pines that wraps around, so it can scroll forever */
+function pineStrip(key, seed, h, lo, hi, gap, main, dark) {
+  if (END_ART[key]) return END_ART[key];
+  const [c, g] = mkCanvas(WORLD_W, h), r = mulberry32(seed);
+  for (let x = 0; x < WORLD_W; x += gap + Math.floor(r() * gap)) {
+    const th = lo + Math.floor(r() * (hi - lo));
+    for (const ox of [x - WORLD_W, x, x + WORLD_W]) for (let i = 0; i < th; i++) {
+      const hw = Math.round(1 + i * 0.24) + (i % 6 > 3 ? 1 : 0);
+      g.fillStyle = PAL[main]; g.fillRect(ox - hw, h - th + i, hw * 2 + 1, 1);
+      g.fillStyle = PAL[dark]; g.fillRect(ox + (hw >> 1), h - th + i, hw - (hw >> 1) + 1, 1);
+    }
+  }
+  return (END_ART[key] = c);
+}
+function scrollStrip(g, c, y, shift) {
+  const x = -Math.floor(((shift % WORLD_W) + WORLD_W) % WORLD_W);
+  g.drawImage(c, x, y); g.drawImage(c, x + WORLD_W, y);
+}
+/* a palette texture that repeats every 320 pixels. pick(x, y, noise, bayer) returns a color letter. */
+function groundStrip(key, h, pick) {
+  if (END_ART[key]) return END_ART[key];
+  const [c, g] = mkCanvas(WORLD_W, h), img = g.createImageData(WORLD_W, h), u32 = new Uint32Array(img.data.buffer);
+  for (let y = 0; y < h; y++) for (let x = 0; x < WORLD_W; x++) {
+    const n = (vnoise(x * 0.1, y * 0.25) * (WORLD_W - x) + vnoise((x - WORLD_W) * 0.1, y * 0.25) * x) / WORLD_W;
+    u32[y * WORLD_W + x] = PAL32[pick(x, y, n, bayerAt(x, y))];
+  }
+  g.putImageData(img, 0, 0);
+  return (END_ART[key] = c);
+}
+function endPine(g, x, y, h, t, lights) {
+  for (let r = 0; r < h; r++) { const hw = 1 + Math.floor(r * 0.36 + (r % 5 > 3 ? 1 : 0)); rect(g, x - hw, y - h + r, hw * 2 + 1, 1, r % 5 < 2 ? "M" : "T"); }
+  rect(g, x - 1, y, 3, 2, "D");
+  for (let i = 0; i < lights; i++) {
+    const r = 3 + Math.floor(hash2(i, 17) * (h - 4)), hw = 1 + Math.floor(r * 0.36);
+    if (Math.floor(t * 2 + i) % 3) dot(g, x - hw + Math.floor(hash2(i, 29) * (hw * 2 + 1)), y - h + r, ["R", "L", "A", "K"][i % 4]);
+  }
+  dot(g, x, y - h - 1, "L"); dot(g, x - 1, y - h, "A"); dot(g, x + 1, y - h, "A"); dot(g, x, y - h, "L");
+}
+function bulbs(g, x0, x1, y, t, sag) {
+  for (let x = x0; x <= x1; x++) dot(g, x, y + rnd(Math.sin(((x - x0) % 16) / 16 * Math.PI) * sag), "S");
+  for (let x = x0 + 4, i = 0; x < x1; x += 8, i++) { const yy = y + rnd(Math.sin(((x - x0) % 16) / 16 * Math.PI) * sag) + 1; rect(g, x, yy, 2, 2, Math.floor(t * 2 + i) % 4 ? ["R", "L", "M", "A"][i % 4] : "S"); }
+}
+function steamWisp(g, x, y, t, n) { for (let i = 0; i < n; i++) { const k = (t * 0.7 + i / n) % 1; if (bayerAt(rnd(x), rnd(y - k * 14)) > k * 0.8) dot(g, x + Math.sin(k * 7 + i) * 2, y - k * 14, i % 2 ? "K" : "G"); } }
+function endBubble(g, s, x, y, e, from, to) {
+  if (e < from || e > to) return;
+  const w = textW(s) + 10, bx = clamp(rnd(x - w / 2), 3, WORLD_W - w - 3);
+  drawWin(g, bx, y, w, 12); TC(g, s, bx + w / 2, y + 4, "K", false);
+  dot(g, x - 1, y + 12, "K"); dot(g, x, y + 12, "K"); dot(g, x, y + 13, "G");
+}
+function snowfall(g, t, wind, n) {
+  for (let i = 0; i < n; i++) {
+    const x = (((hash2(i, 1) * 330 - t * wind + Math.sin(t * 0.7 + i) * 6) % 330) + 330) % 330;
+    dot(g, x, (hash2(i, 2) * 190 + t * (10 + hash2(i, 5) * 12)) % 180, i % 4 ? "K" : "G");
+  }
+}
+/* the name of the ending first, then the ribbon in the same place */
+function drawEndTitle(g, e, side) {
+  if (!SIDES[side] || e < 0.6 || e > 5.8) return;
+  const s = SIDES[side].end, w = textW(s) * 2 + 18, k = ease((e - 0.6) / 0.5) * (1 - ease((e - 5.3) / 0.5));
+  const y = rnd(lerp(-30, 14, k));
+  drawWin(g, 160 - w / 2, y, w, 28);
+  TC(g, "ENDING " + (SIDE_ORDER.indexOf(side) + 1) + " OF " + SIDE_ORDER.length, 160, y + 4, "A");
+  TS(g, s, 160 - textW(s), y + 12, "L", 2);
+}
+
+/* ---------- 1. the open road ---------- */
+function drawEndRoad(g, t, e) {
+  const go = e * 44;
+  g.drawImage(skyFor(0.8), 0, 0); drawStars(g, t, 0.82);
+  rect(g, 0, 118, WORLD_W, 24, "P");
+  scrollStrip(g, pineStrip("roadFar", 901, 70, 22, 44, 5, "P", "O"), 58, go * 0.12);
+  scrollStrip(g, pineStrip("roadNear", 902, 96, 44, 88, 14, "T", "P"), 44, go * 0.4);
+  scrollStrip(g, groundStrip("road", 46, (x, y, n, b) => {
+    const v = n * 0.6 + (b - 0.5) * 0.5;
+    if (y < 9 || y > 37) return v < 0.22 ? "P" : v < 0.44 ? "T" : "M";
+    if (y < 11 || y > 35) return "D";
+    if (y === 22 || y === 23) return x % 40 < 20 ? "A" : "W";
+    return v < 0.2 ? "D" : v < 0.5 ? "W" : "C";
+  }), 134, go);
+  /* road signs go by, each one a little less sure of itself */
+  ["CAMPGROUND", "PINES 0 MI", "COFFEE 12 MI", "NOT LOST"].forEach((s, i) => {
+    const x = rnd(340 + i * 210 - go % 840), xx = x < -80 ? x + 840 : x, w = textW(s) + 8;
+    if (xx > 330) return;
+    rect(g, xx, 116, 3, 28, "D"); rect(g, xx, 116, 1, 28, "W");
+    rect(g, xx - w / 2 + 1, 104, w, 12, "D"); rect(g, xx - w / 2 + 2, 105, w - 2, 10, "C"); T(g, s, rnd(xx - w / 2) + 5, 108, "O", false);
+    if (i === 0) rect(g, xx - w / 2 + 3, 109, w - 4, 1, "R");
+  });
+  const bob = Math.floor(t * 7) & 1, cx = 150, y = 122 + bob;
+  contactShadow(g, cx, 163, 46);
+  /* the squirrel team, on union rates */
+  for (let i = 0; i < 3; i++) {
+    const hop = Math.abs(Math.sin(t * 9 + i * 1.1)) * 4, sx = 226 + i * 19, sy = 150 - hop;
+    for (let x = i ? sx - 9 : cx + 62; x < sx + 3; x++) dot(g, x, i ? 155 : 146 + rnd((x - cx - 62) * 0.55), "K");
+    contactShadow(g, sx + 6, 163, 5);
+    drawSmall(g, "squirrel", sx, sy, false);
+  }
+  /* awning posts, crew, then the cart side in front of them */
+  drawLightRings(g, cx - 46, y - 14, t, 0, 0.9);
+  rect(g, cx - 40, y - 26, 2, 34, "D"); rect(g, cx + 34, y - 26, 2, 34, "D");
+  contactShadow(g, cx - 22, y + 10, 5);
+  drawChar(g, "warden", cx - 32, y - 13, { beat: Math.floor(t * 1.2) & 1, blink: t % 3.4 < 0.13 });
+  drawChar(g, "ditche", cx + 12, y - 13, { beat: Math.floor(t * 1.2 + 0.5) & 1, blink: t % 4.1 < 0.13 });
+  g.drawImage(SPR.coffeeKettle.n, cx - 9, y - 4); steamWisp(g, cx - 3, y - 5, t, 5);
+  for (let i = 0; i < 10; i++) { const x = cx - 46 + i * 9, c = i % 2 ? "K" : "R"; rect(g, x, y - 34, 9, 8, c); rect(g, x + 1, y - 26, 7, 2, c); rect(g, x, y - 34, 9, 1, i % 2 ? "C" : "B"); }
+  bulbs(g, cx - 46, cx + 43, y - 25, t, 3);
+  rect(g, cx - 46, y + 8, 92, 18, "D"); rect(g, cx - 45, y + 9, 90, 16, "W");
+  for (let i = 0; i < 3; i++) rect(g, cx - 45, y + 13 + i * 5, 90, 1, "D");
+  rect(g, cx - 46, y + 8, 92, 1, "B");
+  rect(g, cx - 18, y + 12, 36, 10, "O"); rect(g, cx - 17, y + 13, 34, 8, "C"); TC(g, "PARTS", cx, y + 15, "O", false);
+  rect(g, cx + 46, y + 20, 18, 4, "D"); rect(g, cx + 46, y + 20, 18, 1, "B");
+  endPine(g, cx + 55, y + 18, 27, t, 12);
+  g.drawImage(SPR.wayfinderLantern.n, cx - 52, y - 20);
+  for (const wx of [cx - 28, cx + 28]) {
+    for (let yy = -9; yy <= 9; yy++) for (let xx = -9; xx <= 9; xx++) { const d = Math.hypot(xx, yy); if (d <= 9.3) { if (d > 7.6) dot(g, wx + xx, 154 + yy, "O"); else if (d > 5.8) dot(g, wx + xx, 154 + yy, "B"); } }
+    for (let k = 0; k < 6; k++) { const a = t * 4.6 + k * Math.PI / 3; for (let d = 1; d < 6; d++) dot(g, wx + Math.cos(a) * d, 154 + Math.sin(a) * d, "D"); }
+    rect(g, wx - 1, 153, 3, 3, "L");
+  }
+  endBubble(g, "LEFT AT THE FORK.", cx - 24, 72, e, 3, 6.2);
+  endBubble(g, "THERE IS NO FORK, DARLING.", cx + 20, 72, e, 6.8, 10);
+  endBubble(g, "THEN WE ARE AHEAD OF SCHEDULE.", cx - 24, 72, e, 10.6, 15);
+  snowfall(g, t, 34, 60);
+}
+
+/* ---------- 2. the corner desk ---------- */
+function officeSet() {
+  if (END_ART.office) return END_ART.office;
+  const [c, g] = mkCanvas(WORLD_W, WORLD_H);
+  for (let y = 0; y < 118; y++) for (let x = 0; x < WORLD_W; x++) { const b = bayerAt(x, y), v = 0.62 - Math.abs(x - 214) / 420 - y / 700; dot(g, x, y, x % 32 === 0 ? "O" : b < v * 0.5 ? "G" : b < v + 0.25 ? "S" : "O"); }
+  rect(g, 0, 92, WORLD_W, 26, "D"); rect(g, 0, 92, WORLD_W, 2, "W"); rect(g, 0, 116, WORLD_W, 2, "O");
+  for (let x = 6; x < WORLD_W; x += 26) { rect(g, x, 97, 20, 16, "O"); rect(g, x + 1, 98, 18, 14, "D"); rect(g, x + 1, 98, 18, 1, "W"); }
+  for (let y = 118; y < WORLD_H; y++) for (let x = 0; x < WORLD_W; x++) { const n = vnoise(x * 0.05, y * 0.6), b = bayerAt(x, y); dot(g, x, y, (y - 118) % 12 === 0 ? "O" : (x + ((y - 118) / 12 | 0) * 37) % 74 === 0 ? "O" : n * 0.6 + b * 0.4 < 0.42 ? "D" : "W"); }
+  /* filing cabinets */
+  for (let k = 0; k < 3; k++) { const x = 8 + k * 21; rect(g, x, 66, 20, 60, "O"); rect(g, x + 1, 67, 18, 58, "S"); rect(g, x + 1, 67, 18, 1, "G"); for (let d = 0; d < 4; d++) { rect(g, x + 2, 69 + d * 14, 16, 12, "G"); rect(g, x + 2, 80 + d * 14, 16, 1, "O"); rect(g, x + 6, 72 + d * 14, 8, 4, "K"); rect(g, x + 8, 77 + d * 14, 4, 1, "O"); } }
+  /* a framed waiver */
+  rect(g, 80, 30, 26, 32, "B"); rect(g, 82, 32, 22, 28, "K"); for (let i = 0; i < 6; i++) rect(g, 85, 36 + i * 3, i % 2 ? 12 : 16, 1, "G"); rect(g, 92, 52, 9, 5, "R"); rect(g, 94, 54, 5, 1, "K");
+  /* a noticeboard for the Department of Shortcuts */
+  rect(g, 236, 24, 70, 40, "D"); rect(g, 238, 26, 66, 36, "C"); TC(g, "DEPARTMENT", 271, 30, "O", false); TC(g, "OF SHORTCUTS", 271, 38, "O", false);
+  rect(g, 242, 47, 12, 11, "K"); rect(g, 260, 48, 14, 9, "M"); rect(g, 281, 46, 13, 12, "K"); dot(g, 248, 47, "R"); dot(g, 267, 48, "R"); dot(g, 287, 46, "R");
+  /* window frame. The glass is painted live. */
+  rect(g, 122, 20, 96, 64, "O"); rect(g, 124, 22, 92, 60, "W"); rect(g, 118, 82, 104, 4, "W"); rect(g, 118, 85, 104, 1, "O");
+  END_ART.office = c;
+  return c;
+}
+function deskAt(g, x, w, name) {
+  rect(g, x, 134, w, 4, "O"); rect(g, x, 134, w, 3, "B"); rect(g, x, 134, w, 1, "A");
+  rect(g, x + 2, 138, w - 4, 26, "O"); rect(g, x + 3, 138, w - 6, 25, "D"); rect(g, x + 3, 138, w - 6, 1, "O");
+  const nw = textW(name) + 8; rect(g, x + w / 2 - nw / 2, 144, nw, 11, "O"); rect(g, x + w / 2 - nw / 2 + 1, 145, nw - 2, 9, "L"); TC(g, name, x + w / 2, 147, "O", false);
+}
+function drawEndOffice(g, t, e) {
+  g.save(); g.beginPath(); g.rect(126, 24, 88, 56); g.clip();
+  g.drawImage(skyFor(0.96), 0, 0); drawStars(g, t, 0.96);
+  g.drawImage(pineStrip("roadFar", 901, 70, 22, 44, 5, "P", "O"), 0, 14);
+  if (e > 7.5) { const k = ease((e - 7.5) / 1.2); drawSmall(g, "ghost", 190, rnd(84 - k * 22 + Math.sin(t * 2) * 2), true); }
+  for (let i = 0; i < 40; i++) dot(g, 126 + (hash2(i, 1) * 96 + Math.sin(t * 0.7 + i) * 5) % 88, 24 + (hash2(i, 2) * 60 + t * (8 + hash2(i, 5) * 8)) % 56, i % 4 ? "K" : "G");
+  g.restore();
+  /* the set has a hole where the glass is, so the snow stays outside */
+  if (!END_ART.officeCut) { const [c, q] = mkCanvas(WORLD_W, WORLD_H); q.drawImage(officeSet(), 0, 0); q.clearRect(126, 24, 88, 56); q.fillStyle = PAL.W; q.fillRect(169, 24, 2, 56); q.fillRect(126, 51, 88, 2); END_ART.officeCut = c; }
+  g.drawImage(END_ART.officeCut, 0, 0);
+  bulbs(g, 122, 218, 18, t, 3);
+  rect(g, 126, 78, 88, 2, "K");
+  /* the clock runs. For once nobody is behind it. */
+  for (let y = -8; y <= 8; y++) for (let x = -8; x <= 8; x++) { const d = Math.hypot(x, y); if (d <= 8.3) dot(g, 40 + x, 40 + y, d > 7 ? "B" : "K"); }
+  const hand = (a, n, c) => { for (let i = 0; i < n; i++) dot(g, 40 + Math.sin(a) * i, 40 - Math.cos(a) * i, c); };
+  hand(t * 0.9, 6, "S"); hand(t * 0.075 + 1, 4, "O");
+  g.drawImage(SPR.coffeeKettle.n, 14, 56); steamWisp(g, 20, 55, t, 5);
+  endPine(g, 298, 126, 34, t, 16);
+  drawLightRings(g, 232, 118, t, 0, 0.8);
+  const down = (e % 2.4) < 0.24, sd = ((e + 1.2) % 2.4) < 0.24;
+  contactShadow(g, 104, 164, 40); contactShadow(g, 220, 164, 40);
+  drawChar(g, "sarual", 96, 112 + (sd ? 1 : 0), { beat: Math.floor(t * 1.2) & 1, blink: t % 3.7 < 0.13 });
+  drawChar(g, "warden", 212, 112 + (down ? 1 : 0), { beat: Math.floor(t * 1.2 + 0.4) & 1, blink: t % 3.1 < 0.13, flip: true });
+  rect(g, 211, 118, 15, 2, "M"); rect(g, 210, 120, 7, 1, "T");
+  deskAt(g, 66, 76, "SARUAL"); deskAt(g, 180, 82, "SHORTCUTS");
+  /* lamp */
+  rect(g, 236, 133, 9, 1, "O"); rect(g, 240, 122, 1, 11, "G"); rect(g, 233, 118, 9, 4, "M"); rect(g, 234, 122, 7, 1, "L");
+  /* ink pads, paper, and two stamps that never quite agree on the beat */
+  rect(g, 70, 131, 6, 3, "R"); rect(g, 78, 131, 6, 3, "M"); rect(g, 86, 131, 6, 3, "S");
+  const stack = Math.min(9, 2 + Math.floor(e / 2.4));
+  for (let i = 0; i < stack; i++) rect(g, 184 + (i % 2), 133 - i, 13, 1, i % 2 ? "G" : "K");
+  rect(g, 116, 132, 14, 2, "K"); rect(g, 200, 132, 14, 2, "K");
+  const stamp = (x, on) => { const y = on ? 127 : 121; rect(g, x, y, 6, 4, "R"); rect(g, x + 2, y - 4, 2, 4, "D"); rect(g, x + 1, y - 6, 4, 2, "W"); };
+  stamp(120, sd); stamp(204, down);
+  for (const [x, k0] of [[124, (e + 1.2) % 2.4], [208, e % 2.4]]) if (k0 > 0.1 && k0 < 1.5 && e > 1.2) { const k = k0 / 1.5, s = "APPROVED"; if (bayerAt(rnd(x), rnd(k * 8)) > k - 0.35) TC(g, s, x, 112 - k * 16, x < 160 ? "M" : "L"); }
+  endBubble(g, "NEXT IN LINE, PLEASE.", 220, 92, e, 3, 6.2);
+  endBubble(g, "THERE IS NO LINE.", 104, 92, e, 6.8, 9.8);
+  endBubble(g, "THEN WE ARE WINNING.", 220, 92, e, 10.4, 15);
+}
+
+/* ---------- 3. down the creek ---------- */
+function drawEndRaft(g, t, e) {
+  const go = e * 14;
+  g.drawImage(skyFor(0.97), 0, 0);
+  for (let i = 0; i < 60; i++) if (Math.floor(t * 1.3 + i * 0.7) % 7) dot(g, hash2(i, 41) * 320, hash2(i, 43) * 70, i % 3 ? "G" : "K");
+  for (let y = -11; y <= 11; y++) for (let x = -11; x <= 11; x++) { const d = Math.hypot(x, y); if (d <= 11.2) dot(g, 262 + x, 62 + y, d > 9.6 && bayerAt(x + 16, y + 16) < 0.5 ? "G" : Math.hypot(x + 3, y - 2) < 2.4 || Math.hypot(x - 4, y + 4) < 1.8 ? "C" : "K"); }
+  scrollStrip(g, pineStrip("creekFar", 911, 64, 20, 42, 6, "P", "O"), 50, go * 0.25);
+  scrollStrip(g, pineStrip("creekNear", 912, 82, 30, 70, 17, "T", "P"), 38, go * 0.6);
+  scrollStrip(g, groundStrip("bank", 8, (x, y, n, b) => (y > 5 ? "O" : n * 0.6 + (b - 0.5) * 0.5 < 0.3 ? "P" : "M")), 116, go * 0.6);
+  /* water: dark, with bands of dither that slide at their own speeds */
+  for (let y = 124; y < WORLD_H; y++) rect(g, 0, y, WORLD_W, 1, "O");
+  scrollStrip(g, groundStrip("water", 56, (x, y, n, b) => { const v = n * 0.7 + (b - 0.5) * 0.6 + Math.sin(y * 0.9) * 0.08; return v > 0.62 ? "T" : v > 0.36 ? "S" : v > 0.2 ? "P" : "O"; }), 124, go * 1.3);
+  for (let i = 0; i < 54; i++) { const y = 126 + Math.floor(hash2(i, 4) * 52), v = 0.8 + (y - 124) / 36, x = (((hash2(i, 7) * 360 - go * v * 1.6) % 360) + 360) % 360 - 20; rect(g, x, y, 3 + Math.floor(hash2(i, 9) * 9), 1, i % 5 ? "G" : "K"); }
+  for (let y = 126; y < 176; y += 2) { const w = rnd(2 + (y - 124) / 9), h = hash2(y, Math.floor(t * 5)); if (h > 0.25) rect(g, 262 - w / 2 + (h - 0.5) * 7, y, w, 1, h > 0.7 ? "K" : "C"); }
+  /* the golden trout sees them off */
+  const f = (e + 1.4) % 5; if (f < 1.1) { const k = f / 1.1, fx = 44 + k * 34, fy = 158 - Math.sin(k * Math.PI) * 34, d = k < 0.5 ? -1 : 1; rect(g, fx, fy, 9, 4, "L"); rect(g, fx + 1, fy + 3, 7, 1, "A"); rect(g, fx + 8, fy + d, 2, 3, "L"); rect(g, fx - 3, fy - d, 3, 2, "A"); rect(g, fx - 4, fy - d - 1, 1, 4, "A"); dot(g, fx + 7, fy + 1, "O"); }
+  for (const [at, x] of [[0, 46], [1.1, 82]]) { const k = f - at; if (k > 0 && k < 0.5) for (let i = 0; i < 6; i++) dot(g, x + (i - 2.5) * 3 * (k * 2 + 0.4), 160 - Math.sin(k * 2 * Math.PI) * (3 + i % 3 * 3), "K"); }
+  const y = 146 + Math.round(Math.sin(t * 1.5) * 1.4), cx = 172;
+  /* raft: seven logs, one mast, one flag, and a lantern on a hook */
+  drawLightRings(g, cx + 47, y - 26, t, 0, 1);
+  rect(g, cx - 14, y - 58, 3, 58, "D"); rect(g, cx - 14, y - 58, 1, 58, "W");
+  const flap = Math.floor(t * 3) & 1;
+  rect(g, cx - 11, y - 57, 42, 13, "D"); rect(g, cx - 11, y - 56, 41 + flap, 11, "K"); rect(g, cx - 11, y - 46, 41, 1, "C"); T(g, "TREE LAW", cx - 7, y - 53, "R", false);
+  bulbs(g, cx - 13, cx + 47, y - 42, t, 5);
+  rect(g, cx + 47, y - 38, 2, 40, "D"); rect(g, cx + 41, y - 38, 7, 1, "D");
+  g.drawImage(SPR.wayfinderLantern.n, cx + 36, y - 36);
+  drawChar(g, "barnaby", cx - 48, y - 22, { beat: Math.floor(t * 1.5) & 1, blink: t % 3.9 < 0.13 });
+  const px = cx - 36 + Math.sin(t * 1.5) * 4; for (let i = 0; i < 46; i++) dot(g, px - i * 0.34, y - 16 + i, i % 5 ? "W" : "B");
+  drawChar(g, "warden", cx + 14, y - 22, { beat: Math.floor(t * 1.2) & 1, blink: t % 3.3 < 0.13 });
+  rect(g, cx - 10, y - 10, 18, 11, "D"); rect(g, cx - 9, y - 9, 16, 9, "W"); rect(g, cx - 9, y - 5, 16, 1, "D");
+  endPine(g, cx - 1, y - 11, 15, t, 7);
+  for (let i = 0; i < 4; i++) { const w = 112 - (i % 2) * 6; rect(g, cx - w / 2, y + 2 + i * 3, w, 3, i % 2 ? "D" : "W"); rect(g, cx - w / 2, y + 2 + i * 3, w, 1, "C"); rect(g, cx - w / 2, y + 2 + i * 3, 2, 3, "C"); }
+  for (const k of [-38, 0, 38]) { rect(g, cx + k, y + 1, 2, 13, "K"); rect(g, cx + k + 1, y + 1, 1, 13, "G"); }
+  for (let i = 0; i < 24; i++) { const h = hash2(i, Math.floor(t * 6)); if (h > 0.4) dot(g, cx + 20 + hash2(i, 3) * 54, y + 16 + (i % 6) * 2, h > 0.75 ? "L" : "A"); }
+  for (let i = 0; i < 9; i++) { const x = rnd((((i * 43 + 11 - go * 3.4) % 387) + 387) % 387) - 30; for (let k = 0; k < 4; k++) rect(g, x + k * 3, 166 + (k % 2) * 4 + (i % 3) * 2, 1, 16, k % 2 ? "T" : "P"); if (i % 2) rect(g, x + 3, 167 + (i % 3) * 2, 2, 5, "D"); }
+  endBubble(g, "THIS IS NOT CAMPING.", cx + 22, 76, e, 3, 6.2);
+  endBubble(g, "IT HAS A BLANKET, MATEY.", cx - 40, 76, e, 6.8, 10);
+  endBubble(g, "A NAUTICAL BLANKET.", cx + 22, 76, e, 10.6, 15);
+  snowfall(g, t, 8, 50);
+}
+
+/* true when an ending has a set of its own and has covered the canvas */
+function drawSideEnding(g, t) {
+  if (!G.ending) return false;
+  const e = G.ending.t, fn = { ditche: drawEndRoad, sarual: drawEndOffice, barnaby: drawEndRaft }[G.side];
+  if (!fn) return false;
+  fn(g, t, e);
+  drawEndTitle(g, e, G.side);
+  drawEndRibbon(g, e);
+  const fade = 1 - ease(e / 0.9);
+  if (fade > 0.02) ditherFill(g, fade, "O");
+  return true;
+}
+/* ---------- 4 and 5: the two that leave on foot, through the clearing ---------- */
+const WALKERS = { warden: [1.0, 108], sarual: [1.6, 70], ditche: [2.2, 34], barnaby: [0.6, 222] };
+/* where a cast member stands e seconds into the ending: [x, moving, facing left] */
+function endWalk(who, e) {
+  const home = POS[who].x, go = (delay, speed) => { const x = Math.min(334, home + Math.max(0, e - delay) * speed); return [x, x > home && x < 334, false]; };
+  if (G.side === "all") return who === "barnaby" ? go(1.0, 8) : go(who === "warden" ? 1.0 : who === "sarual" ? 1.4 : 1.8, 17);
+  if (G.side === "alone") {
+    if (who !== "warden") return [home, false, who === "barnaby"];
+    /* out past the bridge, one look back, and gone */
+    const stop = 252;
+    if (e < 6.4) { const x = Math.min(stop, home + Math.max(0, e - 1) * 30); return [x, x > home && x < stop, false]; }
+    if (e < 10.6) return [stop, false, true];
+    const x = Math.min(334, stop + (e - 10.6) * 24); return [x, x < 334, false];
+  }
+  return null;
+}
+function drawWalkExtras(g, t, e) {
+  if (G.side === "alone") {
+    endBubble(g, "SEND A POSTCARD, DARLING.", POS.ditche.x + 16, 112, e, 2.4, 5);
+    endBubble(g, "WITH POSTAGE.", POS.sarual.x + 8, 112, e, 5.2, 7);
+    endBubble(g, "STILL NOT CAMPING.", 260, 112, e, 7.2, 10.2);
+    endBubble(g, "WE KNOW, MATEY.", POS.barnaby.x + 8, 112, e, 10.8, 15);
+  } else if (G.side === "all") {
+    const dx = Math.max(0, e - 2.6) * 20;
+    for (let i = 0; i < 3; i++) { const hop = Math.abs(Math.sin(t * 8 + i)) * 4, x = -18 - i * 16 + dx; if (x > -16 && x < 330) { contactShadow(g, rnd(x) + 6, 156, 5); drawSmall(g, "squirrel", x, 144 - hop, false); } }
+    drawSmall(g, "ghost", Math.min(330, -40 + dx), 116 + Math.sin(t * 2.2) * 3, false);
+    endBubble(g, "WHO LOCKED UP?", endWalk("ditche", e)[0] + 8, 112, e, 2.6, 5);
+    endBubble(g, "I FILED IT AS LOCKED.", endWalk("sarual", e)[0] + 8, 112, e, 5.2, 7.4);
+    endBubble(g, "THE CREEK BE WATCHIN' IT.", endWalk("barnaby", e)[0] + 8, 112, e, 7.6, 10.2);
+    endBubble(g, "LEFT AT THE FORK, THEN.", endWalk("warden", e)[0] + 8, 112, e, 10.5, 13.4);
+  }
+  drawEndTitle(g, e, G.side);
+}
+
+/* ---------- the friend beside the Warden at the Ridge Gate ---------- */
+const GATE_SPOT = { ditche: 250, sarual: 234, barnaby: 268 };
+const gateAlly = who => !!G.boss && G.side !== "alone" && sideOn(who, "all");
+function gateAllyX(who) { return lerp(POS[who].x, GATE_SPOT[who], ease(G.boss.t / 1.3)); }
+function drawGateHelp(g, t) {
+  const B = G.boss;
+  if (!B || !G.side) return;
+  if (B.toss !== undefined && gateAlly("ditche")) { const k = B.toss / 0.45, x = lerp(262, 296, k), y = 138 - Math.sin(k * Math.PI) * 26 - k * 20; rect(g, x, y, 3, 3, "L"); dot(g, x - 3, y + 1, "A"); dot(g, x - 6, y + 2, "B"); }
+  if (gateAlly("barnaby") && B.hp > 0 && B.freeze <= 0 && Math.floor(t * 5) % 3 === 0) { dot(g, 285, 146, "C"); dot(g, 287, 143, "W"); dot(g, 283, 144, "L"); }
+  if (gateAlly("sarual") && G.dayTime >= DAY_LEN && B.hp > 0) endBubble(g, "WAIVED.", GATE_SPOT.sarual + 8, 114, 1, 0, 2);
 }
 /* =====================================================================
    UI: overlays, market rows, stats, input, debug console, main loop
@@ -6305,6 +6985,7 @@ function confirmNew(sv, go) {
 function showTitle() {
   const best = Store.get("best", null), bp = Store.get("bestPlus", null), db = dailyBest(), sv = Save.peek();
   const notes = [];
+  if (endingCount()) notes.push("Endings: " + endingCount() + " of " + SIDE_ORDER.length + ".");
   if (sv) notes.push("Saved: " + Save.describe(sv) + ".");
   if (best) notes.push("Best escape: " + best.title + " (" + best.score + ").");
   if (bp) notes.push("Detour Plus best: " + bp.score + ".");
@@ -6388,7 +7069,7 @@ function showDayIntro(cont) {
     (G.plus ? "<p class=\"hint\"><b>DETOUR PLUS:</b> stingier Ditche, faster thieves, a hungrier lantern, one extra rivet per stage, and 50 starting gold.</p>" : G.daily ? "<p class=\"hint\"><b>DAILY DETOUR " + G.daily + ":</b> everyone starts from the same seed today.</p>" : "") +
     (G.vs ? "<p class=\"hint\"><b>CHALLENGE:</b> escape with more than " + G.vs.score + " points to beat " + vsName(G.vs) + ". Same seed, same weather.</p>" : "") +
     "<div class=\"btns\"><button class=\"cmd\" id=\"bGo\" type=\"button\">Begin Day " + d + "</button></div>");
-  bindBtn("bGo", () => startDay(!!cont));
+  bindBtn("bGo", () => beginDay(!!cont));
 }
 function showSummary() {
   showOverlay(
@@ -6405,13 +7086,15 @@ function showLoss(reason) {
     "<h2>" + (lantern ? "LANTERN OUT" : "DAY 3 DUSK EXPIRED") + "</h2>" +
     "<p><b>" + (lantern ? "DITCHE" : "SARUAL") + ":</b> " +
     (lantern ? "Pitch dark in the pines, Warden. Even the coffee kettle gave up." : "Shift ended before Stage 3 cleared inspection, Warden. Filing an overnight detour slip, strictly not camping.") + "</p>" +
-    "<div class=\"btns\"><button class=\"cmd\" id=\"bRetry\" type=\"button\">Retry Day</button><button class=\"cmd\" id=\"bNew\" type=\"button\">New Run</button><button class=\"cmd\" id=\"bLOpt\" type=\"button\">Options</button></div>");
+    "<div class=\"btns\"><button class=\"cmd\" id=\"bRetry\" type=\"button\">Retry Day</button>" + (G.side && G.day === 3 && G.snapshot && G.snapshot.side ? "<button class=\"cmd\" id=\"bSide\" type=\"button\">Retry With Someone Else</button>" : "") + "<button class=\"cmd\" id=\"bNew\" type=\"button\">New Run</button><button class=\"cmd\" id=\"bLOpt\" type=\"button\">Options</button></div>");
   bindBtn("bLOpt", () => showOptions(() => showLoss(reason)));
   const again = { plus: G.plus, daily: !!G.daily, vs: G.vs };
   bindBtn("bRetry", () => transition("RETRY DAY " + G.day, "BACK TO THE MORNING SNAPSHOT", () => retryDay()));
+  bindBtn("bSide", () => retryNewSide(() => showLoss(reason)));
   bindBtn("bNew", () => transition("NEW DETOUR", "", () => newRun(again)));
 }
 function showVictory() {
+  if (G.ending) G.ending.shown = true;
   const rate = rateRun(), bestKey = G.plus ? "bestPlus" : "best", best = Store.get(bestKey, null);
   let bestNote;
   if (!best || rate.score > best.score) { Store.set(bestKey, { score: rate.score, title: rate.title }); bestNote = best ? "New personal best!" : "First escape on record."; }
@@ -6424,7 +7107,7 @@ function showVictory() {
     "<div class=\"banner\">" + CHRISTMAS_BANNER + "</div>" +
     "<p>" + DEDICATION + "</p><p class=\"hint\">" + DEDICATION_FROM + "</p>" +
     "<p class=\"hint\">Day " + G.day + " of 3. Gold " + G.gold + ". Trades made: " + G.totalTrades + ". Seed " + RNG.seed + "." + mode + "</p>" +
-    "<p><b>Rating: " + rate.title + "</b> (score " + rate.score + "). " + bestNote + "</p>" + vsVerdict(rate.score) +
+    "<p><b>Rating: " + rate.title + "</b> (score " + rate.score + "). " + bestNote + "</p>" + endingCardLine() + vsVerdict(rate.score) +
     (G.newBadges && G.newBadges.length ? "<p class=\"hint\">BADGES EARNED THIS RUN: " + G.newBadges.join(", ") + ".</p>" : "") +
     "<div class=\"btns\"><button class=\"cmd\" id=\"bEpi\" type=\"button\">Epilogue</button>" +
     "<button class=\"cmd\" id=\"bCredits\" type=\"button\">Credits</button>" +
@@ -6758,6 +7441,7 @@ function refreshSheet() {
     });
   }
   const buffs = [];
+  if (G.side) buffs.push(SIDES[G.side].chip);
   if (G.coffeeBonus > 0) buffs.push("COFFEE +" + G.coffeeBonus + " HAGGLE");
   if (G.ditcheDisc > 0) buffs.push("CREW RATE -20%");
   if (cupReserve()) buffs.push("DITCHE'S RESERVE");
@@ -6832,8 +7516,8 @@ function goalBase() {
   const dusk = phase() === "dusk";
   if (G.fuel < 30 && have.planks > 0 && (sp + sr === 0 ? have.planks > c.p : true)) return "<b>LANTERN LOW.</b> Burn a plank for +25 percent fuel.";
   if (dusk) return sp + sr === 0 ? "<b>DUSK:</b> press Repair, then strike in the gold zone." : tag + ", short " + short + ". Stalls are closed.";
-  if (G.coffeeBonus === 0 && (G.kettle.cups > 0 || have.coffee > 0)) return "<b>COFFEE:</b> " + kt("click the kettle", "tap Pour") + " for a +2 haggle bonus.";
-  if (sp + sr > 0) return tag + ", short " + short + ". Haggle, then buy.";
+  if (G.coffeeBonus === 0 && !haggleShut() && (G.kettle.cups > 0 || have.coffee > 0)) return "<b>COFFEE:</b> " + kt("click the kettle", "tap Pour") + " for a +2 haggle bonus.";
+  if (sp + sr > 0) return tag + ", short " + short + ". " + (haggleShut() ? "Buy at the posted price." : "Haggle, then buy.");
   return tag + ", ready. Keep a spare plank for the lantern.";
 }
 function refreshActions() {
@@ -6858,10 +7542,10 @@ function refreshActions() {
   cacheTxt($("btnPour"), G.kettle.cups <= 0 ? "Brew Kettle (1 coffee)" : G.pour.state === "ready" ? "Cancel Pour" : "Pour Coffee (" + G.kettle.cups + ")");
   const vh = $("verbHint");
   const open = playing && !dusk;
-  const odds = open ? "Haggle odds for " + ITEM_BY[G.selected].name + ": " + haggleOddsPct(G.selected) + "% at the posted DC. " + moodInfo().tell : "";
+  const odds = open && haggleShut() ? "Ditche is not haggling today. The posted price is the price." : open ? "Haggle odds for " + ITEM_BY[G.selected].name + ": " + haggleOddsPct(G.selected) + "% at the posted DC. " + moodInfo().tell : "";
   cacheTxt(vh, !playing ? "" : dusk ? "Dusk rush: repair, refuel, and shoo thieves." : odds);
   const hb = document.querySelector(".verb[data-v=haggle]");
-  const ht = open ? "Haggle " + ITEM_BY[G.selected].name + ": " + haggleOddsPct(G.selected) + "% odds at the posted DC" : "Haggle (market hours only)";
+  const ht = open && haggleShut() ? "Haggle (Ditche is not haggling today)" : open ? "Haggle " + ITEM_BY[G.selected].name + ": " + haggleOddsPct(G.selected) + "% odds at the posted DC" : "Haggle (market hours only)";
   if (hb && hb.title !== ht) hb.title = ht;
 }
 function refreshBoard() {
@@ -6972,6 +7656,7 @@ function stageDown(ev) {
   if (CREDITS) { endCredits(); ev.preventDefault(); return; }
   if (UI.scene === "ending") { endScene(); ev.preventDefault(); return; }
   if (Dlg.cut) { ev.preventDefault(); if (!skipCorner(...pointerWorld(ev))) Dlg.advance(); return; }
+  if (endingSkip()) { ev.preventDefault(); return; }
   if (inCourt()) { courtClick(...pointerWorld(ev)); ev.preventDefault(); return; }
   if (!G || G.state !== "play") return;
   const [wx, wy] = pointerWorld(ev);
@@ -7033,6 +7718,7 @@ window.addEventListener("keydown", ev => {
     if ((ev.code === "Escape" || (ev.code === "KeyP" && UI.paused)) && G.state === "modal") { ev.preventDefault(); closeModal(); }
     return;
   }
+  if (["Escape", "Space", "Enter"].includes(ev.code) && endingSkip()) { ev.preventDefault(); return; }
   if (inCourt()) { if (courtKey(ev.code)) ev.preventDefault(); return; }
   if (ev.code === "KeyP") { togglePause(); return; }
   if (ev.code === "KeyO") { openOptions(); return; }
@@ -7305,7 +7991,7 @@ function padMenuPress(n) {
     else { const b = $("modal").querySelector("button:not([disabled])"); if (b) b.click(); }
   } else if (n === "b" || n === "start") {
     if (G.state === "modal") { Snd.init(); closeModal(); return; }
-    const back = $("modal").querySelector("#bBack, #jBack, #bHallBack, #bBack2, #cKeep, #cX, #mapClose, #optBack, #xBack, #bgBack");
+    const back = $("modal").querySelector("#bBack, #jBack, #bHallBack, #bBack2, #cKeep, #cX, #mapClose, #optBack, #sideX, #xBack, #bgBack");
     if (back) back.click();
   }
 }
@@ -7323,6 +8009,7 @@ function padPress(n) {
     else if (n === "up") courtMove(0, -1); else if (n === "down") courtMove(0, 1); else if (n === "left") courtMove(-1, 0); else if (n === "right") courtMove(1, 0);
     return;
   }
+  if ((n === "a" || n === "start") && endingSkip()) return;
   if (Dlg.cut) { if (n === "a" || n === "b" || n === "x") Dlg.advance(); return; }
   if (n === "start") { togglePause(); return; }
   if (n === "back") { openJournal(); return; }
@@ -7893,6 +8580,7 @@ function creditItems(withRun) {
       ["line", "NATURAL 20S " + G.nat20s + "   CRITTERS SHOOED " + G.shoos], ["line", "REQUESTS FILLED " + G.reqDone + "   HEARINGS WON " + G.court.wins],
       ["line", "THE PERFECT CUP: " + (cupReserve() ? "DONE" : G.cup && G.cup.step > 0 ? G.cup.step + " OF 4" : "NOT STARTED")],
       ["line", r.title + ", SCORE " + r.score]);
+    if (G.side) it.push(["line", "ENDING: " + SIDES[G.side].end]);
   }
   it.push(["gap", 18], ["big", "THANK YOU FOR"], ["big", "ALWAYS AND EVER."], ["gap", 8], ["head", "MERRY CHRISTMAS."], ["gap", 8], ["line", DEDICATION_FROM]);
   return it;
@@ -7970,6 +8658,8 @@ const SCENES = [
   { id: "charter", name: "The Charter", need: "q_bar_charter", lines: castLast("barnaby", 3), o: { stages: 2, day: 3, dayTime: 34 } },
   { id: "stage2", name: "Ridge Gate", lines: () => stageScene(2), o: { stages: 3, day: 3, dayTime: 72 } },
   { id: "ending", name: "Merry Christmas", run: () => { sandboxGame({ state: "victory", stages: 3, day: 3, ending: { t: 0 } }); UI.scene = "ending"; hideOverlay(); Snd.fx.carol(1); } },
+  { id: "ask", name: "The Last Ask", ok: () => endingCount() > 0, lines: () => SIDE_ASK, o: { stages: 2, day: 3, dayTime: 0 } },
+  ...SIDE_ORDER.map(id => ({ id: "end_" + id, name: "Ending: " + SIDES[id].end.toLowerCase().replace(/(^| )[a-z]/g, m => m.toUpperCase()), ok: () => endingSeen(id), run: () => playEnding(id) })),
   { id: "credits", name: "Credits", run: () => { UI.scene = "credits"; startCredits("title"); } }
 ];
 const GALLERY = [
@@ -7983,6 +8673,7 @@ const GALLERY = [
   { id: "wayfinderLantern", name: "THE LANTERN", role: "The way out, on a hook", text: "Burns planks, which is a terrible idea that works.", likes: "Timber.", dislikes: "Storms, gusts, Stern difficulty." }
 ];
 
+function playEnding(side) { sandboxGame({ state: "victory", stages: 3, day: 3, side, ending: { t: 0 } }); UI.scene = "ending"; hideOverlay(); Snd.fx.carol(1); }
 /* a throwaway run: nothing it does is written down */
 function sandboxGame(o) {
   G = freshGame();
@@ -8037,7 +8728,7 @@ function showExtras(tab) {
     row("CAST THEMES", [["ditche", "Ditche"], ["sarual", "Sarual"], ["barnaby", "Barnaby"]], id => Snd.motif(id));
   } else if (UI.xtab === "SCENES") {
     const n = document.createElement("p"); n.className = "hint"; n.textContent = "Replay any scene you have seen. " + kt("Space or a click moves the words along, and Escape leaves.", "Tap to move the words along. Leave ends it early."); host.appendChild(n);
-    row("SCENE THEATER", SCENES.map(s => { const ok = !s.need || journalSeen(s.need) > 0; return [s.id, ok ? s.name : "???", !ok]; }), playScene);
+    row("SCENE THEATER", SCENES.map(s => { const ok = s.ok ? s.ok() : !s.need || journalSeen(s.need) > 0; return [s.id, ok ? s.name : "???", !ok]; }), playScene);
   } else {
     UI.gal = clamp(UI.gal || 0, 0, GALLERY.length - 1);
     const d = document.createElement("div"); d.className = "gal";
@@ -8073,7 +8764,7 @@ function extrasTick() {
     cacheTxt(n, !Snd.st.music ? "Music is off. Turn it on in the options to hear the tracks." : cur ? "Now playing: " + cur[1] + "." : "Pick a track. Pick it again to stop.");
     document.querySelectorAll("#xbody .snd .mini").forEach(b => b.classList.toggle("on", !!UI.snd && b.dataset.id === UI.snd && b.parentNode === n.parentNode.querySelector(".snd")));
   }
-  if (UI.scene === "ending" && G.ending && G.ending.t > 18) endScene();
+  if (UI.scene === "ending" && G.ending && G.ending.t > (G.side ? 22 : 18)) endScene();
 }
 
 /* =====================================================================
@@ -8217,6 +8908,7 @@ function quickModel() {
     if (B.phase === "item") return { mode: "item", row: courtGoods().map(k => btn(courtItemName(k), courtHas(k), () => courtUse(k))).concat([btn("BACK", true, courtBack)]) };
     return { mode: "act", hold: btn(B.phase === "swirl" ? "ORDER, ORDER" : "NEXT", B.phase === "act", courtPress), row: [] };
   }
+  if (G.state === "victory" && G.ending && !G.ending.shown && !G.sandbox) return { mode: "outro", hold: btn("NEXT", G.ending.t > ENDING_SKIP, endingSkip), row: [] };
   if (G.state !== "play") return null;
   const F = G.fish.state, P = G.pour.state, m = boardModel();
   const top = m ? m.buttons.map((b, i) => btn(keyless(b.label).toUpperCase(), b.enabled, () => { boardAct(i); refreshBoard(); })) : [];
@@ -8228,7 +8920,7 @@ function quickModel() {
   const free = !G.die && P === "idle" && F === "idle";
   return { mode: "market", top, row: [
     btn("POUR", free && !$("btnPour").disabled, openPour),
-    btn("HAGGLE " + SHORT_NAME[G.selected].toUpperCase(), free && G.haggleCd <= 0, startHaggle),
+    btn("HAGGLE " + SHORT_NAME[G.selected].toUpperCase(), free && G.haggleCd <= 0 && !haggleShut(), startHaggle),
     btn(F === "idle" ? "CAST" : "REEL IN", !$("btnFish").disabled, fishAction),
     btn("COURT", !$("btnCourt").disabled, startHearing), flare] };
 }
@@ -8273,6 +8965,15 @@ window.addEventListener("touchend", ev => {
   if (Math.max(ax, ay) < 14) { if (konamiAt >= 8) konamiFeed(KONAMI[konamiAt]); return; }
   if (Math.max(ax, ay) >= 24) konamiFeed(ax > ay ? (dx > 0 ? "ArrowRight" : "ArrowLeft") : dy > 0 ? "ArrowDown" : "ArrowUp");
 }, { passive: true });
+/* The big button acts as the finger goes down. If that opens a card, the click from the same tap
+   lands on whatever the card put there, so a tap that opened a card never presses anything on it. */
+let downBare = false;
+window.addEventListener("pointerdown", () => { downBare = !$("overlay").classList.contains("show"); }, true);
+window.addEventListener("click", ev => {
+  const ghost = downBare && ev.detail > 0 && $("overlay").classList.contains("show") && $("overlay").contains(ev.target);
+  downBare = false;
+  if (ghost) { ev.stopPropagation(); ev.preventDefault(); }
+}, true);
 buildQuick();
 
 /* =====================================================================
@@ -9160,8 +9861,8 @@ function runSelfTest() {
     G.dayTime = MARKET_LEN + 2; refreshActions(); const d = btn.disabled && /Cast Line \(0\)/.test(btn.textContent);
     return a && b && c && d;
   });
-  t("thirty five merit badges with unique ids, readable text and real icons", () =>
-    BADGE_DEFS.length === 35 && new Set(BADGE_DEFS.map(d => d.id)).size === 35 && BADGE_DEFS.every(d => d.name === d.name.toUpperCase() && noDash(d.name + d.desc) && !!ICON[d.ico] && (d.test || d.event)));
+  t("thirty seven merit badges with unique ids, readable text and real icons", () =>
+    BADGE_DEFS.length === 37 && new Set(BADGE_DEFS.map(d => d.id)).size === 37 && BADGE_DEFS.every(d => d.name === d.name.toUpperCase() && noDash(d.name + d.desc) && !!ICON[d.ico] && (d.test || d.event)));
   t("a badge is earned once, kept in the store, and extra toasts queue instead of overwriting", () => {
     calm(); Store.set("badges", {}); META.toast = null; META.toastQ = [];
     G.totalTrades = 1; G.nat20s = 1; badgeScan();
@@ -9205,11 +9906,11 @@ function runSelfTest() {
     const chief = chiefWarden() && epilogue().some(([w, x]) => /Chief Warden/.test(x));
     META.j = JSON.parse(j); return gold && head && chief;
   });
-  t("the badge case lists thirty five cards, hides secrets until earned, and the title and victory screens link to it", () => {
+  t("the badge case lists thirty seven cards, hides secrets until earned, and the title and victory screens link to it", () => {
     calm(); Store.set("badges", { golden: 1, first_sale: 1 }); showBadges(showTitle);
     const cards = $("modal").querySelectorAll(".jcard"), txt = $("modal").textContent;
-    const a = cards.length === 35 && /FIRST SALE/.test(txt) && /GOLDEN HOOK/.test(txt) && !/DECAF DETOUR/.test(txt) && /2 of 35/.test(txt);
-    showTitle(); const b = !!$("bBadge") && /Badges: 2 of 35/.test($("modal").textContent);
+    const a = cards.length === 37 && /FIRST SALE/.test(txt) && /GOLDEN HOOK/.test(txt) && !/DECAF DETOUR/.test(txt) && /2 of 37/.test(txt);
+    showTitle(); const b = !!$("bBadge") && /Badges: 2 of 37/.test($("modal").textContent);
     G.state = "victory"; G.newBadges = ["NOT CAMPING"]; showVictory(); const c = !!$("bBadges") && /BADGES EARNED THIS RUN: NOT CAMPING/.test($("modal").textContent);
     showJournal(); const d = !!$("jBadges"); hideOverlay();
     return a && b && c && d;
@@ -9360,6 +10061,117 @@ function runSelfTest() {
   t("page structure: four market rows, four verbs, a dialog, a journal button", () =>
     document.querySelectorAll("#rows .mrow").length === 4 && document.querySelectorAll(".verb").length === 4 &&
     $("modal").getAttribute("role") === "dialog" && !!$("btnJournal"));
+
+  /* ---- the last ask and the five endings ---- */
+  const friends = () => { G.cup = { step: 4, asked: false, poured: true }; G.qs = { sarual: { step: 4, asked: false }, barnaby: { step: 4, asked: false } }; return fellowship(); };
+  const runCut = () => { let n = 0; while (Dlg.cut && n++ < 80) Dlg.advance(); return n; };
+  const ask = f => { const was = window.__FORCESIDES; window.__FORCESIDES = true; try { return f(); } finally { window.__FORCESIDES = was; } };
+  const pickSide = id => { $("sideList").querySelector("[data-id=" + id + "]").click(); $("sideGo").click(); };
+  t("no side chosen: every number is the original one", () => {
+    play({ day: 3, stages: 2, dayTime: 60 });
+    return [G.side === "", sideBuyMul() === 1, sidePlanksOff() === 0, sideRivetsOff() === 0, sideDuskClock() === 1, sideDrain() === 1, sideRaid() === 1, sideScore() === 0, gateHp() === 100, !haggleShut()].every(Boolean);
+  });
+  t("walking alone changes nothing but the score", () => {
+    play({ day: 3, stages: 2, dayTime: 60, side: "alone" });
+    return sideBuyMul() === 1 && sidePlanksOff() === 0 && sideRivetsOff() === 0 && sideDuskClock() === 1 && sideDrain() === 1 && sideRaid() === 1 && gateHp() === 100 && !haggleShut() && sideScore() === SIDE.solo;
+  });
+  t("Barnaby: 2 fewer planks, half the thieves, dearer goods", () => {
+    play({ day: 3, stages: 2, dayTime: 60 }); const a = repairCost(), q = buyQuote("rivets"), r = raidInterval();
+    G.side = "barnaby"; const b = repairCost();
+    return a.p === 6 && b.p === 4 && a.r === b.r && buyQuote("rivets") > q && Math.abs(raidInterval() - r * 2) < 1e-9;
+  });
+  t("Sarual: 2 fewer rivets, a longer dusk, no haggling", () => {
+    play({ day: 3, stages: 2, dayTime: 60 }); const a = repairCost();
+    G.side = "sarual"; const b = repairCost(); startHaggle(); const shut = !G.die;
+    const dusk = 25 / sideDuskClock(); G.dayTime = 10; const market = sideDuskClock() === 1 && sideDrain() === 1;
+    return a.r - b.r === 2 && a.p === b.p && shut && Math.abs(dusk - 35) < 1e-9 && market;
+  });
+  t("Ditche: parts at dawn exactly once, even after a retry", () => {
+    play({ day: 3, stages: 2, side: "ditche" }); const p = G.stock.planks, r = G.stock.rivets;
+    startDay(false); const a = G.stock.planks - p, b = G.stock.rivets - r; retryDay(); retryDay();
+    return { ok: a === 1 && b === 2 && G.stock.planks - p === 1 && G.stock.rivets - r === 2 && G.side === "ditche", info: a + "P " + b + "R" };
+  });
+  t("Ditche: the toll never takes more gold than there is", () => {
+    play({ day: 3, stages: 1, dayTime: 60, side: "ditche", gold: 30 }); G.stock.planks = 9; G.stock.rivets = 9; startRepair(); const a = G.gold;
+    play({ day: 3, stages: 1, dayTime: 60, side: "ditche", gold: 4 }); G.stock.planks = 9; G.stock.rivets = 9; startRepair();
+    return a === 30 - SIDE.toll && G.gold === 0;
+  });
+  t("buying and selling back never makes gold, whoever the friend is", () => ["", ...SIDE_ORDER].every(side => {
+    play({ side, ditcheDisc: 0 }); return ITEMS.every(i => sellQuote(i.k) <= buyQuote(i.k));
+  }));
+  t("thrown rivets soften the gate and never land the last blow", () => {
+    play({ day: 3, stages: 2, dayTime: 55, side: "ditche", gold: 50, nextEvT: 999 }); G.stock.planks = 9; G.stock.rivets = 9; startRepair();
+    G.boss.freeze = 0; for (let i = 0; i < 4000; i++) { G.boss.freeze = 0; sideGateTick(0.05); }
+    return { ok: G.boss.hp === 1 && G.boss.phase === 2, info: "hp " + G.boss.hp };
+  });
+  t("the gate opens at 80 with Barnaby and at 100 without him", () => ["barnaby", "all", "ditche", "sarual", "alone", ""].every(side => {
+    play({ day: 3, stages: 2, dayTime: 55, side, gold: 50 }); G.stock.planks = 9; G.stock.rivets = 9; startRepair();
+    return G.boss.hp === (side === "barnaby" || side === "all" ? 80 : 100);
+  }));
+  t("the dawn ask: cutscene, card, a choice, then the day starts", () => ask(() => {
+    play({ day: 3, state: "intro", stages: 2 }); beginDay(false); const cut = !!Dlg.cut; runCut();
+    const four = $("sideList").querySelectorAll(".side").length === 4, held = $("sideGo").disabled && !$("sideX");
+    pickSide("sarual"); runCut();
+    return cut && four && held && G.state === "play" && G.side === "sarual" && G.snapshot.side === "sarual" && G.day === 3;
+  }));
+  t("the dawn ask comes once, and never before Day 3", () => ask(() => {
+    play({ day: 2, state: "intro" }); beginDay(false); const two = !Dlg.cut && G.state === "play";
+    play({ day: 3, state: "intro", side: "alone" }); beginDay(false);
+    return two && !Dlg.cut && G.state === "play";
+  }));
+  t("the gate asks first when nobody has, and Not Yet costs nothing", () => ask(() => {
+    play({ day: 2, stages: 2, dayTime: 60 }); G.stock.planks = 9; G.stock.rivets = 9; startRepair(); runCut();
+    $("sideX").click(); const back = G.state === "play" && G.side === "" && !G.repair.active && G.stock.planks === 9;
+    startRepair(); runCut(); pickSide("alone"); runCut();
+    return back && G.side === "alone" && G.repair.active && !!G.boss && G.stock.planks === 3;
+  }));
+  t("three finished questlines add the fifth answer", () => ask(() => {
+    play({ day: 3, state: "intro", stages: 2 }); const f = friends(); beginDay(false); runCut();
+    const five = $("sideList").querySelectorAll(".side").length === 5; pickSide("all"); runCut();
+    return f && five && G.side === "all" && G.snapshot.sideAll === true;
+  }));
+  t("a late fellowship is offered at the gate, and backing out keeps the offer", () => ask(() => {
+    play({ day: 3, stages: 2, dayTime: 60, side: "ditche", gold: 60 }); G.stock.planks = 9; G.stock.rivets = 9; friends(); startRepair(); runCut();
+    const two = $("sideList").querySelectorAll(".side").length === 2; closeModal(); const open = !G.sideAll && !G.repair.active;
+    startRepair(); runCut(); pickSide("ditche");
+    return two && open && G.sideAll && G.side === "ditche" && G.repair.active;
+  }));
+  t("a lost Day 3 can be retried with someone else", () => {
+    play({ day: 3, stages: 2, side: "ditche" }); startDay(false); friends(); G.state = "loss"; showLoss("expired");
+    $("bSide").click(); const four = $("sideList").querySelectorAll(".side").length === 4;
+    $("sideX").click(); const back = !!$("bSide") && G.side === "ditche" && G.state === "loss";
+    $("bSide").click(); pickSide("barnaby"); runCut();
+    return four && back && G.state === "play" && G.side === "barnaby" && G.snapshot.side === "barnaby" && G.stock.planks === 2;
+  });
+  t("the friend survives a save and a load, and a bad one is dropped", () => {
+    play({ day: 3, stages: 2, side: "barnaby" }); startDay(false); G = freshGame(); const a = Save.load() && G.side === "barnaby";
+    play({ day: 3, stages: 2, side: "nobody" }); takeSnapshot(); Save.write(); G = freshGame(); Save.load();
+    return a && G.side === "";
+  });
+  t("each ending is counted once and named on the card", () => {
+    Store.set("endings", {}); const seen = [];
+    for (const id of SIDE_ORDER) { play({ day: 3, stages: 3, side: id }); startVictory(); showVictory(); seen.push($("modal").textContent.includes("ENDING: " + SIDES[id].end) && endingCount() === seen.length + 1); }
+    play({ day: 3, stages: 3, side: "alone" }); startVictory(); const again = !G.endingNew && endingCount() === 5;
+    play({ day: 3, stages: 3 }); startVictory(); showVictory(); const plain = !/ENDING:/.test($("modal").textContent);
+    hideOverlay(); return seen.every(Boolean) && again && plain;
+  });
+  t("the score card waits for the scene, and a press brings it early", () => {
+    play({ day: 3, stages: 3, side: "ditche" }); startVictory(); const early = endingSkip() && !G.ending.shown;
+    G.ending.t = 3; const s = endingSkip() && G.ending.shown; hideOverlay(); return early && s && !endingSkip();
+  });
+  t("every ending draws with palette colors only", () => {
+    const ok = new Set(Object.values(PAL32)); let bad = 0;
+    for (const id of SIDE_ORDER) for (const e of [0.4, 3, 7, 12]) {
+      play({ state: "victory", day: 3, stages: 3, side: id, ending: { t: e } }); renderWorld();
+      const u = new Uint32Array(WG.getImageData(0, 0, WORLD_W, WORLD_H).data.buffer); for (let i = 0; i < u.length; i++) if (!ok.has(u[i])) bad++;
+    }
+    return { ok: bad === 0, info: bad + " off palette" };
+  });
+  t("epilogues change with the friend, and all side text is clean ASCII", () => {
+    const said = id => { play({ day: 3, stages: 3, side: id }); return JSON.stringify(epilogue()); };
+    const all = [...SIDE_ORDER, ""].map(said), text = JSON.stringify(SIDES) + JSON.stringify(SIDE_ASK) + JSON.stringify(SIDE_ASK_ALL);
+    return new Set(all).size === 6 && noDash(text) && /^[\x20-\x7e]*$/.test(text);
+  });
 
   /* ---- put everything back ---- */
   Store.mem = null;

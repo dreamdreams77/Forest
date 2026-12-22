@@ -88,9 +88,27 @@ Once a day in the market, press **Tree Law Hearing** (or **H**, or the left trig
 - **Flee** adjourns with no penalty, if it works.
 - A win pays gold, 25 XP and a Tree Law Shield, and the next case is harder and pays more. A loss costs at most 8 gold. It can never end a run.
 
+### The Last Ask (five endings)
+
+At dawn on Day 3 the cast asks who you walk out with. If you reach the Ridge Gate sooner, they ask there instead. The answer changes your last day, the gate fight, the ending scene and the epilogue.
+
+| Answer | What helps | What it costs | Ending |
+| --- | --- | --- | --- |
+| **Ditche** | 1 plank and 2 rivets at dawn on Day 3, and he throws rivets at the gate (6 damage each, never the last blow) | Sarual charges a 10 gold toll on every repair | The Open Road |
+| **Sarual** | Repairs need 2 fewer rivets, dusk runs 10 seconds longer, the lantern burns 25 percent slower at dusk, and the gate is never enraged | Ditche will not haggle | The Corner Desk |
+| **Barnaby** | Repairs need 2 fewer planks, half as many thieves, and the gate starts at 80 HP | Everything costs 10 percent more to buy | Down the Creek |
+| **Nobody** | Every number stays as it was, plus 20 points | No help at the gate | Not Camping |
+| **All three** | Thrown rivets, no enrage, and the gate starts at 80 HP | You must finish all three questlines first | The Whole Crossroads |
+
+- A repair always needs at least 1 plank and 1 rivet.
+- The parts from Ditche arrive at dawn, so asking him at the gate on an earlier day only brings the parts if you are still here on Day 3.
+- If you finish the third questline after answering, the big offer comes up at the gate. You can take it or keep your word.
+- Lose on Day 3 and the loss card adds **Retry With Someone Else**: the same morning, with a different answer.
+- Press Space, click, or tap Next to skip ahead to the score card. The title screen keeps count of the endings you have found, and the scene theater replays them.
+
 ### Merit badges
 
-Thirty five small honors, kept in local storage between runs: trades, natural 20s, perfect pours, steady hands, flares, shooing, crafts, stats, requests, the three questlines, fishing, the map, the secret code, and a run of escape badges (Not Camping, Express Detour, Decaf Detour, Flawless Gate, Second Wind, Detour Plus, Daily Driver, Small Fortune). A few are secret until you earn them. A toast announces each one. Open the case with **Merit Badges** on the title screen, the Badges button in the journal, or from the victory card, which also lists the badges you earned that run. Filling the whole journal earns the **Gold Edition** journal cover, and earning every badge earns the title of **Chief Warden** and one more epilogue line. Badges never change the numbers of a run.
+Thirty seven small honors, kept in local storage between runs: trades, natural 20s, perfect pours, steady hands, flares, shooing, crafts, stats, requests, the three questlines, fishing, the map, the secret code, and a run of escape badges (Not Camping, Express Detour, Decaf Detour, Flawless Gate, Second Wind, Detour Plus, Daily Driver, Small Fortune, Plus One, All Roads Out). A few are secret until you earn them. A toast announces each one. Open the case with **Merit Badges** on the title screen, the Badges button in the journal, or from the victory card, which also lists the badges you earned that run. Filling the whole journal earns the **Gold Edition** journal cover, and earning every badge earns the title of **Chief Warden** and one more epilogue line. Badges never change the numbers of a run.
 
 ### Map screen
 
@@ -107,7 +125,7 @@ The sky follows the day clock through seven keyframes (dawn, morning, noon, afte
 
 ### After you win
 
-- **Extras:** your first escape opens a menu on the title screen with a sound test (every track, jingle and cast theme), a scene theater that replays the opening, the stage scenes, the questline finales, the ending and the credits, and a cast gallery.
+- **Extras:** your first escape opens a menu on the title screen with a sound test (every track, jingle and cast theme), a scene theater that replays the opening, the stage scenes, the questline finales, every ending you have found and the credits, and a cast gallery.
 - **Epilogue and hall of fame:** the ending shows a short cast epilogue that depends on your rating. If your score makes the top ten, enter three arcade initials (arrow keys or type letters, Enter to save). The Hall of Fame is on the title screen.
 - **Detour Plus:** unlocked by your first win. It is the same trip, harder: you start with 50 gold, every stage needs one more rivet, pests come faster, the lantern drains faster, and Ditche is less generous. Wins score a bonus.
 - **Daily Detour:** one shared seed per calendar day, so everyone gets the same market and the same shocks. Your best score of the day is kept.
@@ -200,7 +218,7 @@ Any standard gamepad works. The first button press connects it (a small toast co
 
 ## Self test
 
-Open `index.html?selftest` (add `?selftest` to the address). The game runs about 155 checks on itself in the page and shows a PASS or FAIL list: canvas size, palette rules, sprite grids, pure black and white pixels in rendered frames, seeded RNG, starting prices and elasticity, repair costs, recipes and their exact lines, haggle math, mood shifts, perks, request and event caps over many simulated days, journal and hall of fame rules, Detour Plus, Daily Detour, challenge links, the secret code, the screen wipe, the Ridge Gate boss rules, music data and state mapping, save and load, a fake gamepad, the sky at six times of day, the three questlines end to end, fishing from cast to catch, the map, the opening, the credits and every merit badge. It runs in memory, never touches your saved data, and puts the title screen back when it finishes. The result is also in the tab title and in `window.__selftest`.
+Open `index.html?selftest` (add `?selftest` to the address). The game runs about 175 checks on itself in the page and shows a PASS or FAIL list: canvas size, palette rules, sprite grids, pure black and white pixels in rendered frames, seeded RNG, starting prices and elasticity, repair costs, recipes and their exact lines, haggle math, mood shifts, perks, request and event caps over many simulated days, journal and hall of fame rules, Detour Plus, Daily Detour, challenge links, the secret code, the screen wipe, the Ridge Gate boss rules, music data and state mapping, save and load, a fake gamepad, the sky at six times of day, the three questlines end to end, fishing from cast to catch, the map, the opening, the credits and every merit badge. It runs in memory, never touches your saved data, and puts the title screen back when it finishes. The result is also in the tab title and in `window.__selftest`.
 
 ## How it is built
 
