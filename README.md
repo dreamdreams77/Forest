@@ -1,10 +1,14 @@
 # Wrong Turn at Roaring Pines
 
+**[Play it now in your browser](https://dreamdreams77.github.io/Forest/)**, on a computer or a phone. Free, with nothing to install.
+
+[![Title card: Warden, Ditche, Sarual and Barnaby at a forest market under a hanging lantern](social.png)](https://dreamdreams77.github.io/Forest/)
+
 A single-file browser game. Warden took a wrong turn, ended up at a forest crossroads market, and is explicitly not camping. Over three days you trade, haggle, combine odd satchel items, level three stats, and repair a three stage Waypost to escape.
 
 ## Run it
 
-Open `index.html` in any modern browser. The title screen introduces the cast; press Begin Detour (or Enter) to start. There is no server, no build step, and no external file or library. Everything (HTML, CSS, JavaScript, canvas art, procedural audio) lives in that one file.
+Use the link above, or open `index.html` in any modern browser. The title screen introduces the cast; press Begin Detour (or Enter) to start. There is no server, no build step, and no external file or library. Everything (HTML, CSS, JavaScript, canvas art, procedural audio) lives in that one file. `social.png` is only the picture shown when the link is shared, and the game never loads it.
 
 ## How to play
 
@@ -106,7 +110,8 @@ The sky follows the day clock through seven keyframes (dawn, morning, noon, afte
 - **Extras:** your first escape opens a menu on the title screen with a sound test (every track, jingle and cast theme), a scene theater that replays the opening, the stage scenes, the questline finales, the ending and the credits, and a cast gallery.
 - **Epilogue and hall of fame:** the ending shows a short cast epilogue that depends on your rating. If your score makes the top ten, enter three arcade initials (arrow keys or type letters, Enter to save). The Hall of Fame is on the title screen.
 - **Detour Plus:** unlocked by your first win. It is the same trip, harder: you start with 50 gold, every stage needs one more rivet, pests come faster, the lantern drains faster, and Ditche is less generous. Wins score a bonus.
-- **Daily Detour:** one shared seed per calendar day, so everyone gets the same market and the same shocks. Your best score of the day is kept, and Copy Result puts a short shareable summary on your clipboard.
+- **Daily Detour:** one shared seed per calendar day, so everyone gets the same market and the same shocks. Your best score of the day is kept.
+- **Challenge a friend:** after an escape, **Challenge a Friend** on the victory card makes a link such as `?vs=93ci-79-s-kai-lw`. It holds your seed, your score, the difficulty and, if you like, your initials. Whoever opens it gets the same seed, the same opening prices and the same weather, plays on the difficulty you used, and sees your score as the target. The victory card then says who won, and they can send their own score back. Saves, Retry Day and New Run all keep the challenge. There is no server, so nothing is uploaded, and the score in a link is a boast and not a proof.
 - There is one secret code from the golden age of console games. Try it on the title screen.
 - Day changes and the title menu use a short dithered screen wipe. It is skipped when the operating system asks for reduced motion.
 
@@ -118,7 +123,7 @@ Leave the title screen alone for 30 seconds and the game plays itself: a pour, a
 
 Press **O** or the Options button (title, top bar and pause menu).
 
-- **Difficulty:** Standard is the game as designed. Cozy has a longer day, a lantern that burns 40 percent slower, fewer thieves, wider gold zones and 15 extra gold. Stern has a hungrier lantern, busier thieves and narrower zones, and adds 30 to the score. You can change it during a run, and the easiest setting used is the one that counts. The Daily Detour is always Standard.
+- **Difficulty:** Standard is the game as designed. Cozy has a longer day, a lantern that burns 40 percent slower, fewer thieves, wider gold zones and 15 extra gold. Stern has a hungrier lantern, busier thieves and narrower zones, and adds 30 to the score. You can change it during a run, and the easiest setting used is the one that counts. The Daily Detour is always Standard, and a challenge keeps the difficulty it was sent with.
 - **Text speed** (slow, normal, fast, instant) and **text size** (normal, large, huge).
 - **Shake and flashes, music, sound effects, and the CRT screen.**
 - **Test Controls:** lights up each button on a connected controller and reports keys, clicks and taps, so you can check your own hardware.
@@ -172,7 +177,7 @@ The world is drawn on a locked 320x180 offscreen canvas with a 16 color palette,
 - **CRT shader (default):** a single-pass WebGL fragment shader with gentle curvature, scanlines, soft phosphor bloom around amber and gold pixels, and a corner vignette. The world texture uses NEAREST filtering, so sprite edges stay crisp.
 - **Raw:** plain integer-scaled 2D with image smoothing off. This is also the automatic fallback if WebGL is missing or the context is lost.
 
-Toggle with the CRT button, the `C` key, or the `crt` console command. Particles (steam, spark bursts, flare rings, coffee splashes) are integer-snapped, palette-only, and fade with a Bayer dither instead of alpha.
+Toggle with the CRT button, the `C` key, or the `crt` console command. If the effect holds a device under 25 frames a second for about six seconds, the game switches it off once and says so. A mode you pick yourself is never overruled. Particles (steam, spark bursts, flare rings, coffee splashes) are integer-snapped, palette-only, and fade with a Bayer dither instead of alpha.
 
 ### Controller
 
@@ -195,7 +200,7 @@ Any standard gamepad works. The first button press connects it (a small toast co
 
 ## Self test
 
-Open `index.html?selftest` (add `?selftest` to the address). The game runs about 150 checks on itself in the page and shows a PASS or FAIL list: canvas size, palette rules, sprite grids, pure black and white pixels in rendered frames, seeded RNG, starting prices and elasticity, repair costs, recipes and their exact lines, haggle math, mood shifts, perks, request and event caps over many simulated days, journal and hall of fame rules, Detour Plus, Daily Detour, the secret code, the screen wipe, the Ridge Gate boss rules, music data and state mapping, save and load, a fake gamepad, the sky at six times of day, the three questlines end to end, fishing from cast to catch, the map, the opening, the credits and every merit badge. It runs in memory, never touches your saved data, and puts the title screen back when it finishes. The result is also in the tab title and in `window.__selftest`.
+Open `index.html?selftest` (add `?selftest` to the address). The game runs about 155 checks on itself in the page and shows a PASS or FAIL list: canvas size, palette rules, sprite grids, pure black and white pixels in rendered frames, seeded RNG, starting prices and elasticity, repair costs, recipes and their exact lines, haggle math, mood shifts, perks, request and event caps over many simulated days, journal and hall of fame rules, Detour Plus, Daily Detour, challenge links, the secret code, the screen wipe, the Ridge Gate boss rules, music data and state mapping, save and load, a fake gamepad, the sky at six times of day, the three questlines end to end, fishing from cast to catch, the map, the opening, the credits and every merit badge. It runs in memory, never touches your saved data, and puts the title screen back when it finishes. The result is also in the tab title and in `window.__selftest`.
 
 ## How it is built
 
@@ -211,6 +216,7 @@ This is deliberately one file with no toolchain. Notes for anyone reading the so
 - **Weather and hearings:** the sky is a table of multipliers that the economy, lantern, thieves and creek read, planned from its own seeded stream. A hearing is a queue of messages, each with one effect, and the encounter swirl is a per pixel polar lookup of the frozen screen.
 - **Demo and scenes:** the attract script is a generator that calls the same functions the buttons call, on a game flagged as a sandbox that no save, badge or score code will write from.
 - **State machine:** title, intro, play, battle, modal, cutscene, summary, loss and victory, with a small dialogue queue and a pause that suspends the clock.
+- **Time:** the frame loop catches a slow frame up in steps of at most 50 ms, so a day lasts the same on a slow phone as on a fast computer. A stall of over half a second, such as a hidden tab, is skipped.
 - **Display:** the 2D canvas is the source of truth. A single pass WebGL shader (NEAREST filtered texture) draws the CRT look on top, and the game falls back to plain 2D when WebGL is missing or lost.
 - **Audio:** every sound is synthesized with the Web Audio API at runtime. Music is data: each track is a tempo, a chord and bass per bar, an arpeggio, a lead melody and drum patterns, played by one lookahead scheduler with crossfades between tracks.
 - **Persistence:** a thin `localStorage` wrapper with an in memory mode, which the self test uses. The save slot is the morning snapshot plus run counters (questlines and the catch log included), validated field by field on load, and older saves without the newer fields still load.
