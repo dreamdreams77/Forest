@@ -243,7 +243,9 @@ canvas.ic{width:24px;height:24px;image-rendering:pixelated;flex:0 0 auto}
 }
 /* ---------- phones: the scene stays pinned while the controls scroll ---------- */
 @media (max-width:480px){.optrow{grid-template-columns:minmax(0,1fr)}}
-@media (max-width:700px){
+button{touch-action:manipulation}
+#quick{display:none}
+@media (max-width:700px),(max-width:1000px) and (pointer:coarse){
   #app{padding:0 8px 8px;gap:6px;grid-template-areas:"stage" "top" "hud" "bottom" "side"}
   #stage{position:sticky;top:0;z-index:5;margin:0 -8px;background:var(--ink)}
   #stagewrap{border-width:0}
@@ -253,6 +255,17 @@ canvas.ic{width:24px;height:24px;image-rendering:pixelated;flex:0 0 auto}
   #stage{position:sticky;top:0;margin:0}
   #stagewrap{border-width:0}
   #bottom{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:1000px) and (pointer:coarse),(min-width:600px) and (max-height:539px) and (pointer:coarse){
+  #stagewrap{touch-action:none}
+  #app{padding-bottom:calc(64px*var(--fs) + env(safe-area-inset-bottom))}
+  #quick:not([hidden]){display:flex;flex-direction:column;gap:5px;position:fixed;left:0;right:0;bottom:0;z-index:6;padding:5px 6px calc(6px + env(safe-area-inset-bottom));background:var(--ink);border-top:2px solid var(--slate2);
+    user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+  #qTop:not([hidden]),#qRow:not([hidden]){display:flex;gap:4px}
+  .qb{flex:1 1 0;min-width:0;min-height:46px;padding:2px;font-size:calc(11px*var(--fs));line-height:1.15;overflow-wrap:anywhere}
+  #qTop .qb{min-height:38px;border-color:var(--gold)}
+  .qb[hidden],#qHold[hidden]{display:none}
+  #qHold{width:100%;min-height:60px;font-size:calc(16px*var(--fs));letter-spacing:1px;color:var(--gold);touch-action:none}
 }
 @media (max-width:700px),(min-width:600px) and (max-height:539px){
   #top h1,#btnSfx,#btnMusic,#btnCrt{display:none}
@@ -361,6 +374,8 @@ canvas.ic{width:24px;height:24px;image-rendering:pixelated;flex:0 0 auto}
 </div>
 
 <noscript>This game needs JavaScript. It is a brisk logistics situation, not a camping trip.</noscript>
+<nav id="quick" aria-label="Quick actions" hidden><div id="qTop" hidden></div><div id="qRow" hidden></div><button id="qHold" class="cmd" type="button" hidden></button></nav>
+
 <div id="overlay"><div class="modal win" id="modal" role="dialog" aria-modal="true" aria-label="Game menu"></div></div>
 
 <!--
@@ -2033,6 +2048,13 @@ const DIFFS = {
     desc: "A hungrier lantern, busier thieves and narrower gold zones. Escaping without easing off adds 30 to the score." }
 };
 const DIFF_ORDER = ["cozy", "standard", "stern"];
+/* TOUCH follows the last thing the player used, so prompts name keys to a keyboard and taps to a finger */
+let TOUCH = !!(window.matchMedia && matchMedia("(pointer:coarse)").matches);
+const kt = (keys, touch) => (TOUCH ? touch : keys);
+/* "Accept (Y)" is just "Accept" to a finger */
+const keyless = s => (TOUCH ? s.replace(/ \([A-Z]\)$/, "") : s);
+window.addEventListener("pointerdown", ev => { TOUCH = ev.pointerType !== "mouse"; }, true);
+window.addEventListener("keydown", ev => { if (ev.isTrusted && ev.code && !(ev.target && ev.target.tagName === "INPUT")) TOUCH = false; }, true);
 const txt = () => TEXT_SPEED[OPT.text] || TEXT_SPEED.normal;
 const diffNow = () => DIFFS[G && G.diff] || DIFFS.standard;
 /* the easiest difficulty this run has used, which is what the score and the badge look at */
@@ -2117,13 +2139,13 @@ const PAD_LABEL = { a: "A", b: "B", x: "X", y: "Y", lb: "LB", rb: "RB", lt: "LT"
 function showControlTest(back) {
   showOverlay(
     "<h2>TEST CONTROLS</h2><p id=\"ctPad\"></p><div id=\"ctGrid\" class=\"ctgrid\"></div>" +
-    "<p class=\"hint\" id=\"ctOther\">Press a key, click, or tap here to see it register.</p>" +
+    "<p class=\"hint\" id=\"ctOther\">" + kt("Press a key, click, or tap here to see it register.", "Tap anywhere on this card to see it register.") + "</p>" +
     "<p class=\"hint\">A controller cannot leave this page while it is being tested, so use the button, or hold B for a second.</p>" +
     "<div class=\"btns\"><button class=\"cmd\" id=\"ctBack\" type=\"button\">Back</button></div>");
   const g = $("ctGrid");
   Object.keys(PAD_LABEL).forEach(k => { const s = document.createElement("span"); s.className = "ctb"; s.dataset.k = k; s.textContent = PAD_LABEL[k]; g.appendChild(s); });
   UI.ctest = { back, seen: {}, holdB: 0 };
-  $("modal").querySelector("#ctOther").textContent = "Press a key, click, or tap here to see it register.";
+  $("modal").querySelector("#ctOther").textContent = kt("Press a key, click, or tap here to see it register.", "Tap anywhere on this card to see it register.");
   bindBtn("ctBack", () => { UI.ctest = null; back(); });
 }
 function controlTestTick(dt) {
@@ -2382,7 +2404,7 @@ function gainXp(n, x, y) { G.xp += n; floater("+" + n + " XP", x == null ? 160 :
 function gainLimit(n) {
   const was = G.limit;
   G.limit = clamp(G.limit + n, 0, 100);
-  if (G.limit >= 100 && was < 100) { Snd.fx.good(); say("warden", "The Wayfinder gauge is full. Press F or the button for WAYFINDER FLARE."); }
+  if (G.limit >= 100 && was < 100) { Snd.fx.good(); say("warden", "The Wayfinder gauge is full. " + kt("Press F or the button for WAYFINDER FLARE.", "Tap Flare for WAYFINDER FLARE.")); }
 }
 const statCost = 40;
 function levelUp(stat) {
@@ -2560,7 +2582,7 @@ function openPour() {
   G.pour.hi = G.pour.lo + (special ? 0.09 : cupReserve() ? 0.2 : 0.16);
   G.wState = "pour";
   Snd.fx.select();
-  say("warden", special ? "Ditche is watching. Hold Space or the mouse, and let go inside the thin gold band." : "Hold Space or the mouse button to pour. Release inside the gold band.");
+  say("warden", special ? "Ditche is watching. " + kt("Hold Space or the mouse", "Press and hold") + ", and let go inside the thin gold band." : kt("Hold Space or the mouse button", "Press and hold") + " to pour. Release inside the gold band.");
 }
 function pourDown() {
   if (G.pour.state !== "ready") return;
@@ -2641,7 +2663,7 @@ function startRepair() {
   newZone();
   G.wState = "bolt";
   Snd.fx.select();
-  say("warden", "Bolting the " + STAGE_NAMES[G.stages] + ". Press Space or click the post when the marker crosses the gold zone.");
+  say("warden", "Bolting the " + STAGE_NAMES[G.stages] + ". " + kt("Press Space or click the post", "Tap the scene or Strike") + " when the marker crosses the gold zone.");
   if (G.stages === 2) bossStart();
   uiDirty.market = true; uiDirty.sheet = true;
 }
@@ -3042,7 +3064,7 @@ function stageDescription() {
   return "A signpost, a bridge, and a gate. A highway improvement. Definitely not a campsite.";
 }
 const INSPECT = {
-  kettle: () => "The Crossroads Coffee Kettle. Brass lid, amber dome, crema band. It holds " + G.kettle.cups + " cups at 94.5 C. Click it to pour.",
+  kettle: () => "The Crossroads Coffee Kettle. Brass lid, amber dome, crema band. It holds " + G.kettle.cups + " cups at 94.5 C. " + kt("Click", "Tap") + " it to pour.",
   lantern: () => "The Wayfinder Lantern. Fuel at " + Math.round(G.fuel) + " percent. It burns Timber Planks, which is a terrible idea that works.",
   waypost: stageDescription,
   crate: () => "The loose crate. It holds " + G.stock.planks + " Timber Planks and " + G.stock.rivets + " Brass Rivets. Everything about it says steal me.",
@@ -3643,7 +3665,7 @@ const JOURNAL_TABS = ["PEOPLE", "CRITTERS", "GOODS", "RECIPES", "EVENTS", "QUEST
   add("p_ditche", "PEOPLE", "Ditche", "Crossroads Parts Broker. Treats the clearing as a runway and respects only good coffee.", { spr: "ditche" });
   add("p_sarual", "PEOPLE", "Sarual", "Toll Corridor Clerk. Three ink pads, one green visor, and a moss waiver for every occasion.", { spr: "sarual" });
   add("p_barnaby", "PEOPLE", "Barnaby", "A beaver in a waistcoat. Upholds maritime tree law, mostly in his own favor.", { spr: "barnaby" });
-  add("c_squirrel", "CRITTERS", "Rivet Squirrel", "Fast, small, and obsessed with brass. Falls to one firm click once Grit is 2.", { spr: "squirrel" });
+  add("c_squirrel", "CRITTERS", "Rivet Squirrel", "Fast, small, and obsessed with brass. Falls to one firm shoo once Grit is 2.", { spr: "squirrel" });
   add("c_ghost", "CRITTERS", "Margin Ghost", "Drifts in from above to judge the paperwork. Takes whatever it can reach, unfiled.", { spr: "ghost" });
   add("c_barnaby", "CRITTERS", "Salvage Barnaby", "After hours, a plank left unattended is salvage. It takes two clicks to change his mind.", { spr: "barnaby" });
   add("c_gate", "CRITTERS", "The Ridge Gate", "The final boss of the clearing. Rusted hinges, a padlock for a heart, and a clipboard it will not explain.", {});
@@ -3990,7 +4012,7 @@ const CUP_STEPS = [
     id: "pour", name: "THE REAL POUR",
     ask: [
       ["ditche", "Now the true test. I want a cup poured while I watch, and the gold band will be thin."],
-      ["ditche", "Click the kettle, hold, and let go inside the band. Steady hands, darling. I am judging."]
+      ["ditche", "Press the kettle, hold, and let go inside the band. Steady hands, darling. I am judging."]
     ],
     remind: "The kettle is waiting, darling. Thin band, steady hands.",
     hint: "Pour Coffee at the kettle. Ditche's band is thin, so release inside it.",
@@ -4448,7 +4470,7 @@ function fishAction() {
   F.state = "walk"; F.linger = 0;
   G.wState = "fish";
   Snd.fx.select();
-  if (F.casts === 0 && fishTotal() === 0) say("warden", "Cast a line from the bridge. Wait for the bobber to dip, then hook it with Space or a click, and hold to chase the fish.");
+  if (F.casts === 0 && fishTotal() === 0) say("warden", "Cast a line from the bridge. Wait for the bobber to dip, then hook it with " + kt("Space or a click", "a tap") + ", and hold to chase the fish.");
 }
 function fishAbort() {
   const F = G.fish;
@@ -4616,7 +4638,7 @@ function drawFishing(g, t) {
   } else if (F.state === "bite") {
     const flash = Math.floor(t * 8) % 2 === 0;
     TC(g, "HOOK IT NOW", cx, wyn + 9, flash ? "R" : "L");
-    TC(g, "SPACE OR CLICK", cx, wyn + 21, "K");
+    TC(g, kt("SPACE OR CLICK", "TAP"), cx, wyn + 21, "K");
   } else if (F.state === "reel") {
     const d = FISH_TYPES[F.type];
     const zw = fishZone(d);
@@ -5723,7 +5745,7 @@ function drawTimingBar(g) {
     rect(g, BAR.x + 20 + i * 9, BAR.y + 11, 7, 6, "O");
     rect(g, BAR.x + 21 + i * 9, BAR.y + 12, 5, 4, m === undefined ? "G" : m ? "L" : "R");
   }
-  if (R.tries === 0) TC(g, "SPACE OR CLICK THE POST", BAR.x + BAR.w / 2, BAR.y + 25, "L");
+  if (R.tries === 0) TC(g, kt("SPACE OR CLICK THE POST", "TAP TO STRIKE"), BAR.x + BAR.w / 2, BAR.y + 25, "L");
   else if (R.saved > 0) T(g, "SAVED " + R.saved, BAR.x + 46, BAR.y + 12, "L");
 }
 function drawDie(g) {
@@ -6298,31 +6320,31 @@ function showHelp(fromTitle, fromPause) {
   if (!fromTitle && !fromPause) pauseForModal();
   showOverlay(
     "<h2>HOW TO PLAY</h2>" +
-    "<ul><li><b>Market phase (50s):</b> buy low, sell high. Click an item row to select it. Pour coffee at the kettle first: it gives +2 to every haggle today and removes Ditche's no coffee penalty.</li>" +
+    "<ul>" + kt("", "<li><b>Touch:</b> the bar along the bottom holds the actions for the moment: Pour, Haggle, Cast, Court and Flare by day, Repair and Refuel at dusk. When something is timed or held, it becomes one big button. You can also tap people and things in the scene, and tap thieves to shoo them.</li>") + "<li><b>Market phase (50s):</b> buy low, sell high. " + kt("Click", "Tap") + " an item row to select it. Pour coffee at the kettle first: it gives +2 to every haggle today and removes Ditche's no coffee penalty.</li>" +
     "<li><b>Haggle:</b> rolls a D20 plus Charm plus the coffee bonus against a target DC. A natural 20 gives 30 percent off and a free kettle refill. A natural 1 lets Barnaby confiscate a plank.</li>" +
     "<li><b>Ditche's tells:</b> the item row shows your odds against the posted DC. The icon over Ditche shows his hidden mood: notes mean generous (DC 2 lower), dots mean unreadable, a red scribble means stingy (DC 2 higher). Wait for the notes.</li>" +
-    "<li><b>Requests:</b> Ditche, Sarual, and Barnaby ask for items during the market. Press Y or Accept, bring the goods before the timer ends, and Hand In for gold, XP, and a favor: Moss Waiver (wider bolt zone), Runway Pass (+3 haggle), or Tree Law Shield (blocks one theft). N declines.</li>" +
-    "<li><b>Perks, gear, journal:</b> Charm, Logistics, or Grit at 3 and at 5 earns a named perk. The gear slots show your three crafted items. Press J for the journal, which remembers every person, critter, good, recipe, and event you meet across runs.</li>" +
+    "<li><b>Requests:</b> Ditche, Sarual, and Barnaby ask for items during the market. " + kt("Press Y or Accept", "Tap Accept") + ", bring the goods before the timer ends, and Hand In for gold, XP, and a favor: Moss Waiver (wider bolt zone), Runway Pass (+3 haggle), or Tree Law Shield (blocks one theft).</li>" +
+    "<li><b>Perks, gear, journal:</b> Charm, Logistics, or Grit at 3 and at 5 earns a named perk. The gear slots show your three crafted items. " + kt("Press J for the journal", "Tap Journal for the field notebook") + ", which remembers every person, critter, good, recipe, and event you meet across runs.</li>" +
     "<li><b>Modes:</b> win once to unlock Detour Plus. The Daily Detour shares one starting seed per UTC date. Wins can sign the Hall of Fame with three arcade initials.</li>" +
     "<li><b>Controller:</b> A is the main action (pour, strike, shoo, repair, haggle), X and B answer requests, the D-pad picks a good, the bumpers sell and buy, Y haggles, Back opens the journal, a left stick click casts a line, a right stick click opens the map, the right trigger fires the flare, the left trigger calls a hearing, and Start pauses. Options has a page to test your controls.</li>" +
     "<li><b>Random events:</b> crates, squirrels, ghosts, peddlers, audits, and at dusk a stampede, a moonlit calm, or a fog bank. Choice events default after 20 seconds.</li>" +
-    "<li><b>Talk To, Inspect:</b> pick the verb, then click a character or object, or use the target chips. With coffee poured, Ditche and Sarual share price tips.</li>" +
+    "<li><b>Talk To, Inspect:</b> pick the verb, then " + kt("click", "tap") + " a character or object, or use the target chips. With coffee poured, Ditche and Sarual share price tips.</li>" +
     "<li><b>Combine:</b> pair satchel items. Try the compass, the mug, and the toll form.</li>" +
     "<li><b>The Perfect Cup:</b> after your first good pour, Talk To Ditche. A gold ! over his stall means he has a job, and a ? means it is ready to hand in. Four jobs end with the Reserve, which widens the gold band and makes perfect pours worth plus three.</li>" +
     "<li><b>Questlines:</b> Sarual's Paper Trail and Barnaby's Creek Charter work like Ditche's cup. Talk To them when a gold ! or ? floats over their heads. Each has four jobs, the last one earns a lasting reward, and finishing all three is the Fellowship. The side panel shows your trust with each.</li>" +
-    "<li><b>Fishing:</b> in the market, press Cast Line (or G, or click the creek). Wait for the bobber to dip, hook it with Space or a click, then hold Space or the mouse to push the gold window right and release to drift left. Keep it on the fish. Trout, boots, pikes and a shy Golden Trout pay in goods and gold. Three casts a day. A Golden Trout that slips away tires, so the window is wider next time.</li>" +
+    "<li><b>Fishing:</b> in the market, " + kt("press Cast Line (or G, or click the creek). Wait for the bobber to dip, hook it with Space or a click, then hold Space or the mouse", "tap Cast or the creek. Wait for the bobber to dip, tap to hook it, then hold") + " to push the gold window right and release to drift left. Keep it on the fish. Trout, boots, pikes and a shy Golden Trout pay in goods and gold. Three casts a day. A Golden Trout that slips away tires, so the window is wider next time.</li>" +
     "<li><b>Weather:</b> each day has a morning, an afternoon and a dusk sky, and the day card posts the forecast. Rain lifts planks and coffee and wakes the fish. Mist lifts rivets and slows thieves. Storms drop planks, lift coffee and trout, and burn the lantern 25 percent faster, but most thieves stay home.</li>" +
-    "<li><b>Tree Law Hearing:</b> once a day in the market, press Tree Law Hearing (or H) for a turn based battle with Barnaby. The clock stops. Read the stance: Argue beats bluster, Haggle beats fine print, and an Item beats a sob story. A win pays gold, XP and a Tree Law Shield. A loss costs a few coins.</li>" +
-    "<li><b>Options:</b> press O for difficulty, text speed, text size, shake and flashes, sound, and the CRT screen.</li>" +
+    "<li><b>Tree Law Hearing:</b> once a day in the market, " + kt("press Tree Law Hearing (or H)", "tap Court or Tree Law Hearing") + " for a turn based battle with Barnaby. The clock stops. Read the stance: Argue beats bluster, Haggle beats fine print, and an Item beats a sob story. A win pays gold, XP and a Tree Law Shield. A loss costs a few coins.</li>" +
+    "<li><b>Options:</b> " + kt("press O", "tap Options") + " for difficulty, text speed, text size, shake and flashes, sound, and the CRT screen.</li>" +
     "<li><b>Extras:</b> escape once to open the sound test, the scene theater and the cast gallery.</li>" +
     "<li><b>Merit badges:</b> " + BADGE_DEFS.length + " small honors kept between runs. Open the case from the title screen, the journal or the victory card.</li>" +
-    "<li><b>Map and intro:</b> press W for the map of Roaring Pines, with prices by region, stage progress, and quest pins. The opening plays on your first run, and the title screen can replay it, or roll the credits.</li>" +
-    "<li><b>Dusk rush (25s):</b> the market closes. Press Repair Waypost, then hit Space or click the post when the marker crosses the gold zone. Each sweet hit saves a Brass Rivet. Click thieves to shoo them.</li>" +
-    "<li><b>The Ridge Gate:</b> Stage 3 is a boss fight. Sweet hits take 20 off its 100 HP and misses still chip 7. Halfway down it speeds up and calls more thieves, and the dusk bell enrages it, so start early and keep the lantern fed. Click the gate or the post to strike.</li>" +
+    "<li><b>Map and intro:</b> " + kt("press W", "tap Map") + " for the map of Roaring Pines, with prices by region, stage progress, and quest pins. The opening plays on your first run, and the title screen can replay it, or roll the credits.</li>" +
+    "<li><b>Dusk rush (25s):</b> the market closes. " + kt("Press Repair Waypost, then hit Space or click the post", "Tap Repair, then tap Strike or the scene") + " when the marker crosses the gold zone. Each sweet hit saves a Brass Rivet. " + kt("Click", "Tap") + " thieves to shoo them.</li>" +
+    "<li><b>The Ridge Gate:</b> Stage 3 is a boss fight. Sweet hits take 20 off its 100 HP and misses still chip 7. Halfway down it speeds up and calls more thieves, and the dusk bell enrages it, so start early and keep the lantern fed.</li>" +
     "<li><b>Saving:</b> the game autosaves every dawn. Close the tab and press Continue on the title screen to resume from that morning.</li>" +
     "<li><b>Lantern:</b> drains faster at dusk. Burn a Timber Plank to add 25 percent fuel. If it hits 0 percent, you lose.</li>" +
-    "<li><b>Limit Break:</b> trades, haggles, and bolts fill the gauge. Press F for WAYFINDER FLARE: the clock freezes for 8 seconds, pests scatter, and the next price spike is revealed.</li>" +
-    "<li><b>Keys:</b> Space, F, 1 to 4 select an item, B buy, S sell, Y and N answer requests and events, J journal, W map, G cast a line, H hearing, O options, P pause, M music, C CRT shader, backquote console.</li></ul>" +
+    "<li><b>Limit Break:</b> trades, haggles, and bolts fill the gauge. " + kt("Press F", "Tap Flare") + " for WAYFINDER FLARE: the clock freezes for 8 seconds, pests scatter, and the next price spike is revealed.</li>" +
+    kt("", "</ul>") + kt("<li><b>Keys:</b> Space, F, 1 to 4 select an item, B buy, S sell, Y and N answer requests and events, J journal, W map, G cast a line, H hearing, O options, P pause, M music, C CRT shader, backquote console.</li></ul>", "") +
     "<div class=\"btns\"><button class=\"cmd\" id=\"bBack\" type=\"button\">" + (fromTitle ? "Back" : "Close") + "</button></div>");
   bindBtn("bBack", () => { if (fromTitle) showTitle(); else if (fromPause) showPauseOverlay(false); else closeModal(); });
 }
@@ -6404,7 +6426,7 @@ function showEpilogue() {
   const q = !G.signed && scoreQualifies(rate.score);
   showOverlay(
     "<h2>EPILOGUE</h2><div class=\"epi\">" + ep.map(([w, t]) => "<p><b>" + SPEAKER_NAME[w] + ":</b> " + t + "</p>").join("") + "</div>" +
-    (q ? "<p class=\"hint\">NEW HIGH SCORE: " + rate.score + ". Enter your initials. Up and down change a letter.</p><div class=\"inis\"><input class=\"ini\" maxlength=\"1\" aria-label=\"First initial\"><input class=\"ini\" maxlength=\"1\" aria-label=\"Second initial\"><input class=\"ini\" maxlength=\"1\" aria-label=\"Third initial\"></div>" : "") +
+    (q ? "<p class=\"hint\">NEW HIGH SCORE: " + rate.score + ". Enter your initials. " + kt("Up and down change a letter.", "Tap a box and type.") + "</p><div class=\"inis\"><input class=\"ini\" maxlength=\"1\" aria-label=\"First initial\"><input class=\"ini\" maxlength=\"1\" aria-label=\"Second initial\"><input class=\"ini\" maxlength=\"1\" aria-label=\"Third initial\"></div>" : "") +
     "<div class=\"btns\">" + (q ? "<button class=\"cmd\" id=\"bSign\" type=\"button\">Sign the Hall of Fame</button>" : "<button class=\"cmd\" id=\"bHall2\" type=\"button\">Hall of Fame</button>") + "<button class=\"cmd\" id=\"bBack2\" type=\"button\">Back</button></div>", "victory");
   Snd.duck(0.6);
   ["ditche", "sarual", "barnaby"].forEach((w, i) => setTimeout(() => { if (G && $("modal").querySelector(".epi")) Snd.motif(w); }, 500 + i * 1500));
@@ -6637,7 +6659,7 @@ function refreshNews() {
 const STAT_DEF = [
   ["charm", "CHARM", () => "Haggle +" + G.stats.charm],
   ["logi", "LOGISTICS", () => { const c = repairCost() || { p: 0, r: 0 }; return "Next repair " + c.p + "P " + c.r + "R"; }],
-  ["grit", "GRIT", () => "Shoo clicks: crit " + raiderHp("squirrel") + ", big " + raiderHp("barnaby")]
+  ["grit", "GRIT", () => "Shoo hits: crit " + raiderHp("squirrel") + ", big " + raiderHp("barnaby")]
 ];
 const GEAR = [
   { k: "pointer", slot: "NORTH", name: "TRUE-ISH NORTH", need: "Compass + Acorn", fx: "+1 Logistics, reveals the next price shock." },
@@ -6770,18 +6792,18 @@ function goalBase() {
   if (!G || G.state === "title" || G.state === "intro") return "";
   if (G.state === "battle") return "<b>HEARING:</b> read the stance. Argue beats bluster, Haggle beats fine print, an Item beats a sob story.";
   if (G.state === "victory") return "<b>ESCAPED.</b> Merry Christmas.";
-  if (G.repair.active) return "<b>BOLTING:</b> Space or click when the marker is in the gold zone.";
-  if (G.pour.state === "ready") return "<b>POUR:</b> hold Space or the mouse, release inside the gold band.";
+  if (G.repair.active) return "<b>BOLTING:</b> " + kt("Space or click", "tap Strike or the scene") + " when the marker is in the gold zone.";
+  if (G.pour.state === "ready") return "<b>POUR:</b> " + kt("hold Space or the mouse", "press and hold") + ", release inside the gold band.";
   if (G.pour.state === "filling") return "<b>RELEASE</b> inside the gold band for the +2 haggle bonus.";
   if (G.fish.state === "walk" || G.fish.state === "cast") return "<b>FISHING:</b> heading to the bridge to cast a line.";
-  if (G.fish.state === "wait") return "<b>FISHING:</b> watch the bobber. Hook the bite with Space or a click, not before.";
-  if (G.fish.state === "bite") return "<b>BITE!</b> Press Space or click now.";
-  if (G.fish.state === "reel") return "<b>REEL:</b> hold Space or the mouse to push the gold window right, release to drift left. Keep it on the fish.";
+  if (G.fish.state === "wait") return "<b>FISHING:</b> watch the bobber. Hook the bite with " + kt("Space or a click", "a tap") + ", not before.";
+  if (G.fish.state === "bite") return "<b>BITE!</b> " + kt("Press Space or click now.", "Tap now.");
+  if (G.fish.state === "reel") return "<b>REEL:</b> " + kt("hold Space or the mouse", "press and hold") + " to push the gold window right, release to drift left. Keep it on the fish.";
   const bm = boardModel();
   if (bm) {
-    if (bm.kind === "event") return "<b>" + bm.title + ":</b> answer with Y or N, " + bm.timer + "s.";
-    if (bm.kind === "offer") return "<b>REQUEST:</b> " + cap(G.req.m.giver) + " wants " + needText(G.req.m.need) + ". Y accepts, N declines (" + bm.timer + "s).";
-    return "<b>DELIVER:</b> " + needText(G.req.m.need) + " to " + cap(G.req.m.giver) + " (" + bm.timer + "s). Y hands in.";
+    if (bm.kind === "event") return "<b>" + bm.title + ":</b> " + kt("answer with Y or N", "pick an answer") + ", " + bm.timer + "s.";
+    if (bm.kind === "offer") return "<b>REQUEST:</b> " + cap(G.req.m.giver) + " wants " + needText(G.req.m.need) + ". " + kt("Y accepts, N declines", "Tap Accept or Decline") + " (" + bm.timer + "s).";
+    return "<b>DELIVER:</b> " + needText(G.req.m.need) + " to " + cap(G.req.m.giver) + " (" + bm.timer + "s). " + kt("Y hands in.", "Tap Hand In.");
   }
   const c = repairCost();
   if (!c) return "<b>WAYPOST 3/3.</b> The way out of the pines is open.";
@@ -6791,17 +6813,18 @@ function goalBase() {
   const dusk = phase() === "dusk";
   if (G.fuel < 30 && have.planks > 0 && (sp + sr === 0 ? have.planks > c.p : true)) return "<b>LANTERN LOW.</b> Burn a plank for +25 percent fuel.";
   if (dusk) return sp + sr === 0 ? "<b>DUSK:</b> press Repair, then strike in the gold zone." : tag + ", short " + short + ". Stalls are closed.";
-  if (G.coffeeBonus === 0 && (G.kettle.cups > 0 || have.coffee > 0)) return "<b>COFFEE:</b> click the kettle for a +2 haggle bonus.";
+  if (G.coffeeBonus === 0 && (G.kettle.cups > 0 || have.coffee > 0)) return "<b>COFFEE:</b> " + kt("click the kettle", "tap Pour") + " for a +2 haggle bonus.";
   if (sp + sr > 0) return tag + ", short " + short + ". Haggle, then buy.";
   return tag + ", ready. Keep a spare plank for the lantern.";
 }
 function refreshActions() {
+  cacheTxt($("dlgHint"), kt("CLICK OR PRESS SPACE", "TAP TO GO ON"));
   cacheHtml($("goal"), goalText());
   const playing = G.state === "play";
   const dusk = playing && phase() === "dusk";
   const c = repairCost();
   const rb = $("btnRepair");
-  if (G.repair.active) { cacheTxt(rb, "Strike (Space)"); rb.disabled = false; }
+  if (G.repair.active) { cacheTxt(rb, kt("Strike (Space)", "Strike")); rb.disabled = false; }
   else if (!c) { cacheTxt(rb, "Waypost complete"); rb.disabled = true; }
   else { cacheTxt(rb, "Repair Stage " + (G.stages + 1) + ": " + c.p + "P " + c.r + "R"); rb.disabled = !dusk; }
   const F = G.fish, fb = $("btnFish");
@@ -6831,14 +6854,14 @@ function refreshBoard() {
   cacheTxt(b.querySelector(".btt"), m.title);
   cacheTxt(b.querySelector(".btm"), m.timer === null ? "" : m.timer + "S");
   cacheTxt(b.querySelector(".bx"), (m.kind === "event" ? m.text + " " : "") + m.sub);
-  const sig = m.kind + "|" + m.title + "|" + m.buttons.map(x => x.label + (x.enabled ? "1" : "0")).join("|");
+  const sig = m.kind + "|" + m.title + "|" + m.buttons.map(x => keyless(x.label) + (x.enabled ? "1" : "0")).join("|");
   if (b._sig !== sig) {
     b._sig = sig;
     const host = b.querySelector(".bb");
     host.textContent = "";
     m.buttons.forEach((x, i) => {
       const bt = document.createElement("button");
-      bt.type = "button"; bt.className = "cmd sm"; bt.textContent = x.label; bt.disabled = !x.enabled; bt.dataset.i = i;
+      bt.type = "button"; bt.className = "cmd sm"; bt.textContent = keyless(x.label); bt.disabled = !x.enabled; bt.dataset.i = i;
       host.appendChild(bt);
     });
   }
@@ -6928,13 +6951,15 @@ function stageDown(ev) {
   if (document.activeElement && document.activeElement !== document.body && document.activeElement.tagName !== "INPUT") document.activeElement.blur();
   if (CREDITS) { endCredits(); ev.preventDefault(); return; }
   if (UI.scene === "ending") { endScene(); ev.preventDefault(); return; }
-  if (Dlg.cut) { Dlg.advance(); ev.preventDefault(); return; }
+  if (Dlg.cut) { ev.preventDefault(); if (!skipCorner(...pointerWorld(ev))) Dlg.advance(); return; }
   if (inCourt()) { courtClick(...pointerWorld(ev)); ev.preventDefault(); return; }
   if (!G || G.state !== "play") return;
   const [wx, wy] = pointerWorld(ev);
   if (G.pour.state === "ready") { pourDown(); UI.pourMouse = true; return; }
   if (G.fish.state === "wait" || G.fish.state === "bite" || G.fish.state === "reel") { fishPress(); return; }
-  const h = hitTest(wx, wy);
+  const h = TOUCH ? touchHit(wx, wy) : hitTest(wx, wy);
+  /* while bolting, a tap anywhere that is not a thief is a strike */
+  if (TOUCH && G.repair.active && !(h && h.kind === "raider")) { strike(); return; }
   if (!h) return;
   if (h.kind === "raider") { shoo(h.r); return; }
   if (h.kind === "post") { if (G.repair.active) strike(); else inspect("waypost"); return; }
@@ -6961,7 +6986,9 @@ window.addEventListener("pointerdown", () => Snd.init(), true);
 $("stagewrap").addEventListener("pointerdown", stageDown);
 $("stagewrap").addEventListener("pointermove", stageMove);
 $("stagewrap").addEventListener("pointerleave", () => { if (G) G.hover = null; });
-window.addEventListener("pointerup", () => { if (UI.pourMouse) { UI.pourMouse = false; pourUp(); } fishRelease(); });
+/* a phone can cancel a touch without ever lifting it, so that counts as letting go too */
+["pointerup", "pointercancel"].forEach(n => window.addEventListener(n, () => { UI.quick.held = false; if (UI.pourMouse) { UI.pourMouse = false; pourUp(); } fishRelease(); }));
+$("stagewrap").addEventListener("contextmenu", ev => { if (TOUCH) ev.preventDefault(); });
 $("dlg").addEventListener("pointerdown", () => { if (Dlg.cut) Dlg.advance(); });
 
 let dbgOn = false;
@@ -7174,7 +7201,7 @@ function frame(now) {
   Pad.poll(dt);
   attractTick(dt);
   update(dt);
-  optionsTick(dt); extrasTick();
+  optionsTick(dt); extrasTick(); refreshQuick();
   if (UI.map) drawMapNow();
   Snd.track(UI.snd || musicFor()); Snd.intensity(musicIntensity());
   sceneTick(dt);
@@ -7556,7 +7583,7 @@ function mapInfo(id) {
     L.push(G.court.day === G.day ? "Today's hearing is adjourned." : "The hearing stump is free. A win today pays " + courtReward() + " gold.");
   } else if (id === "bridge") {
     L.push(G.stages >= 2 ? "Repaired. The creek is politely bridged." : G.stages === 1 ? "Stage 2 is next. The creek still wants planks." : "Broken. Barnaby is already eyeing the planks.");
-    L.push("Fishing: press Cast Line or G in the market. " + (phase() === "market" ? fishLeft() + " of " + fishCap() + " casts left today. " : "The creek is quiet at dusk. ") + "Landed so far: " + fishTotal() + ".");
+    L.push("Fishing: " + kt("press Cast Line or G", "tap Cast") + " in the market. " + (phase() === "market" ? fishLeft() + " of " + fishCap() + " casts left today. " : "The creek is quiet at dusk. ") + "Landed so far: " + fishTotal() + ".");
   } else if (id === "gate") {
     if (G.stages >= 3) L.push("The Ridge Gate stands open. Beyond it, a very good cup of coffee.");
     else if (G.stages === 2) L.push("The final repair, and a boss fight. Sweet hits take 20 off its 100 HP. Keep the lantern fed.");
@@ -7731,7 +7758,7 @@ function openBars(g, cap) {
   rect(g, 0, 0, WORLD_W, 15, "O"); rect(g, 0, 15, WORLD_W, 1, "G");
   rect(g, 0, WORLD_H - 15, WORLD_W, 15, "O"); rect(g, 0, WORLD_H - 16, WORLD_W, 1, "G");
   TC(g, cap, 160, 5, "L");
-  T(g, "ESC SKIPS", WORLD_W - 4 - textW("ESC SKIPS"), WORLD_H - 10, "G", false);
+  const sk = kt("ESC SKIPS", "TAP HERE TO SKIP"); T(g, sk, WORLD_W - 4 - textW(sk), WORLD_H - 10, "G", false);
 }
 const ease = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
 function drawSignScene(g, O) {
@@ -7891,7 +7918,7 @@ function drawCredits(g) {
   rect(g, 0, 0, WORLD_W, 15, "O"); rect(g, 0, WORLD_H - 15, WORLD_W, 15, "O");
   rect(g, 0, 15, WORLD_W, 1, "G"); rect(g, 0, WORLD_H - 16, WORLD_W, 1, "G");
   TC(g, "CREDITS", 160, 5, "L");
-  T(g, "ESC OR CLICK SKIPS", WORLD_W - 4 - textW("ESC OR CLICK SKIPS"), WORLD_H - 10, "G", false);
+  const sk = kt("ESC OR CLICK SKIPS", "TAP TO SKIP"); T(g, sk, WORLD_W - 4 - textW(sk), WORLD_H - 10, "G", false);
 }
 /* =====================================================================
    EXTRAS AND ATTRACT MODE. A win opens the extras: a sound test, a scene
@@ -7979,7 +8006,7 @@ function showExtras(tab) {
     row("JINGLES", SOUND_JINGLES, id => { if (Snd.fx[id]) Snd.fx[id](); });
     row("CAST THEMES", [["ditche", "Ditche"], ["sarual", "Sarual"], ["barnaby", "Barnaby"]], id => Snd.motif(id));
   } else if (UI.xtab === "SCENES") {
-    const n = document.createElement("p"); n.className = "hint"; n.textContent = "Replay any scene you have seen. Space or a click moves the words along, and Escape leaves."; host.appendChild(n);
+    const n = document.createElement("p"); n.className = "hint"; n.textContent = "Replay any scene you have seen. " + kt("Space or a click moves the words along, and Escape leaves.", "Tap to move the words along. Leave ends it early."); host.appendChild(n);
     row("SCENE THEATER", SCENES.map(s => { const ok = !s.need || journalSeen(s.need) > 0; return [s.id, ok ? s.name : "???", !ok]; }), playScene);
   } else {
     UI.gal = clamp(UI.gal || 0, 0, GALLERY.length - 1);
@@ -8128,13 +8155,95 @@ function attractWake(ev) {
 ["pointerdown", "keydown", "pointermove"].forEach(n => window.addEventListener(n, attractWake, true));
 window.addEventListener("click", ev => { if (UI.swallow && performance.now() - UI.swallow < 600) { UI.swallow = 0; ev.preventDefault(); ev.stopImmediatePropagation(); } }, true);
 function drawDemo(g) {
+  if (UI.scene && G.sandbox && Dlg.cut) { const s = kt("ESC LEAVES", "TAP HERE TO LEAVE"), w = textW(s) + 8; rect(g, WORLD_W - 4 - w, WORLD_H - 14, w, 11, "O"); T(g, s, WORLD_W - w, WORLD_H - 11, "K", false); }
   if (!DEMO || DEMO.hall) return;
   const t = DEMO.t, w = textW(DEMO.cap) + 12;
   if (Math.floor(t * 1.5) % 2 === 0) { rect(g, 283, 3, 34, 11, "O"); rect(g, 283, 3, 34, 1, "L"); rect(g, 283, 13, 34, 1, "L"); TC(g, "DEMO", 300, 6, "L"); }
   if (inCourt()) return;
   rect(g, 160 - w / 2, 164, w, 13, "O"); rect(g, 160 - w / 2, 164, w, 1, "A");
-  TC(g, Math.floor(t / 3) % 3 === 2 ? "PRESS ANY KEY" : DEMO.cap, 160, 168, "K");
+  TC(g, Math.floor(t / 3) % 3 === 2 ? kt("PRESS ANY KEY", "TAP TO PLAY") : DEMO.cap, 160, 168, "K");
 }
+/* =====================================================================
+   THE THUMB BAR: a phone has no F, G or H key, so the actions that fit
+   the moment sit in a bar along the bottom edge, in reach of a thumb and
+   clear of the scene. It calls the same functions as the keys. Anything
+   that is held or timed (pour, hook, reel, strike) turns the bar into
+   one big button. Requests and events add their answers in a row above,
+   so nothing ever moves under a finger that is already on its way down.
+   ===================================================================== */
+const QUICK_GUARD = 350, QUICK_SLOTS = 6;
+UI.quick = { mode: "", at: 0, held: false };
+const quickLeave = () => (UI.scene ? endScene : G.opening ? skipOpening : null);
+/* what the bar should show right now, or null when a menu is open */
+function quickModel() {
+  if (!G || DEMO || $("overlay").classList.contains("show")) return null;
+  const btn = (label, on, fn) => ({ label, on: !!on, fn });
+  if (CREDITS) return { mode: "credits", hold: btn("SKIP", true, endCredits), row: [] };
+  if (UI.scene === "ending") return { mode: "ending", hold: btn("LEAVE", true, endScene), row: [] };
+  if (Dlg.cut) return { mode: "cut", hold: btn("NEXT", true, () => Dlg.advance()), top: quickLeave() ? [btn(UI.scene ? "LEAVE" : "SKIP", true, quickLeave())] : [], row: [] };
+  if (inCourt()) {
+    const B = G.battle;
+    if (B.phase === "menu") return { mode: "menu", row: COURT_CMDS.map(c => btn(c.name, true, () => courtChoose(c.id))) };
+    if (B.phase === "item") return { mode: "item", row: courtGoods().map(k => btn(courtItemName(k), courtHas(k), () => courtUse(k))).concat([btn("BACK", true, courtBack)]) };
+    return { mode: "act", hold: btn(B.phase === "swirl" ? "ORDER, ORDER" : "NEXT", B.phase === "act", courtPress), row: [] };
+  }
+  if (G.state !== "play") return null;
+  const F = G.fish.state, P = G.pour.state, m = boardModel();
+  const top = m ? m.buttons.map((b, i) => btn(keyless(b.label).toUpperCase(), b.enabled, () => { boardAct(i); refreshBoard(); })) : [];
+  if (P === "ready" || P === "filling") return { mode: "pour", hold: btn(P === "ready" ? "HOLD TO POUR" : "LET GO IN THE GOLD BAND", true, () => { if (G.pour.state === "ready") { pourDown(); UI.pourMouse = true; } }), top: P === "ready" ? [btn("CANCEL", true, openPour)] : [], row: [] };
+  if (F === "wait" || F === "bite" || F === "reel") return { mode: "fish", hold: btn(F === "wait" ? "WAIT FOR THE BITE" : F === "bite" ? "HOOK IT" : "HOLD TO CHASE THE FISH", true, fishPress), top, row: [] };
+  const flare = btn("FLARE", !$("btnFlare").disabled, () => triggerFlare(false)), fuel = btn("REFUEL", !$("btnRefuel").disabled, refuel);
+  if (G.repair.active) return { mode: "bolt", hold: btn("STRIKE", G.repair.finish <= 0, strike), top: [fuel, flare], row: [] };
+  if (phase() === "dusk") return { mode: "dusk", top, row: [btn("REPAIR", !$("btnRepair").disabled, startRepair), fuel, flare] };
+  const free = !G.die && P === "idle" && F === "idle";
+  return { mode: "market", top, row: [
+    btn("POUR", free && !$("btnPour").disabled, openPour),
+    btn("HAGGLE " + SHORT_NAME[G.selected].toUpperCase(), free && G.haggleCd <= 0, startHaggle),
+    btn(F === "idle" ? "CAST" : "REEL IN", !$("btnFish").disabled, fishAction),
+    btn("COURT", !$("btnCourt").disabled, startHearing), flare] };
+}
+function buildQuick() {
+  const mk = (host, n) => { for (let i = 0; i < n; i++) { const b = document.createElement("button"); b.type = "button"; b.className = "cmd qb"; b.hidden = true; host.appendChild(b); b.addEventListener("click", () => quickTap(b)); } };
+  mk($("qTop"), 3); mk($("qRow"), QUICK_SLOTS);
+  const h = $("qHold");
+  h.addEventListener("pointerdown", ev => { ev.preventDefault(); Snd.init(); if (h.disabled || !(quickReady() || G.fish.state === "bite" || G.fish.state === "reel")) return; UI.quick.held = true; if (h._fn) h._fn(); refreshQuick(); });
+  h.addEventListener("click", ev => { if (ev.detail === 0 && h._fn) h._fn(); });
+  $("quick").addEventListener("contextmenu", ev => ev.preventDefault());
+}
+/* a fast tapper must not hit a new button that has only just replaced the old one (a bite is never held back) */
+const quickReady = () => performance.now() - UI.quick.at > QUICK_GUARD;
+function quickTap(b) { Snd.init(); if (!b.disabled && b._fn && quickReady()) { b._fn(); refreshQuick(); } }
+function refreshQuick() {
+  const q = $("quick"), m = TOUCH ? quickModel() : null, Q = UI.quick;
+  /* a finger that is still down keeps the big button in place until it lifts */
+  if (Q.held && !(m && m.hold)) return;
+  if (q.hidden !== !m) q.hidden = !m;
+  if (!m) { Q.mode = ""; return; }
+  if (Q.mode !== m.mode) { Q.mode = m.mode; Q.at = performance.now(); }
+  const put = (b, d) => { if (b.hidden !== !d) b.hidden = !d; if (!d) { b._fn = null; return; } cacheTxt(b, d.label); if (b.disabled !== !d.on) b.disabled = !d.on; b._fn = d.fn; };
+  [["qTop", m.top || []], ["qRow", m.row]].forEach(([id, list]) => { const h = $(id); if (h.hidden !== !list.length) h.hidden = !list.length; [...h.children].forEach((b, i) => put(b, list[i])); });
+  put($("qHold"), m.hold || null);
+}
+/* a finger is wider than a sprite: look around the touch, thieves first */
+function touchHit(x, y) {
+  const ring = r => (r ? [0, 1, 2, 3, 4, 5, 6, 7].map(i => [x + Math.cos(i * Math.PI / 4) * r, y + Math.sin(i * Math.PI / 4) * r]) : [[x, y]]);
+  for (const r of [0, 5, 10]) for (const [a, b] of ring(r)) { const t = raiderAt(a, b); if (t) return { kind: "raider", r: t }; }
+  for (const r of [0, 4, 8]) for (const [a, b] of ring(r)) { const h = hitTest(a, b); if (h) return h; }
+  return null;
+}
+/* the corner label in the opening and the scene theater is a button too */
+function skipCorner(x, y) { const f = Dlg.cut && quickLeave(); if (!f || x < 232 || y < 158) return false; f(); return true; }
+/* the old secret works with swipes on the title screen: eight swipes, then two taps */
+let swipeAt = null;
+window.addEventListener("touchstart", ev => { const t = ev.changedTouches[0]; swipeAt = G && G.state === "title" && !DEMO && ev.touches.length === 1 && !(ev.target.closest && ev.target.closest("button")) ? [t.clientX, t.clientY] : null; }, { passive: true });
+window.addEventListener("touchend", ev => {
+  if (!swipeAt) return;
+  const t = ev.changedTouches[0], dx = t.clientX - swipeAt[0], dy = t.clientY - swipeAt[1], ax = Math.abs(dx), ay = Math.abs(dy);
+  swipeAt = null;
+  if (Math.max(ax, ay) < 14) { if (konamiAt >= 8) konamiFeed(KONAMI[konamiAt]); return; }
+  if (Math.max(ax, ay) >= 24) konamiFeed(ax > ay ? (dx > 0 ? "ArrowRight" : "ArrowLeft") : dy > 0 ? "ArrowDown" : "ArrowUp");
+}, { passive: true });
+buildQuick();
 
 /* =====================================================================
    SELF TEST: open index.html?selftest and the game checks its own rules
@@ -8997,6 +9106,27 @@ function runSelfTest() {
     const b = !DEMO && !G.sandbox && G.state === "title" && RNG.f === f && RNG.seed === 4242; hideOverlay();
     return { ok: a && b && seen.size >= 5 && JSON.stringify(Store.mem) === s0 && JSON.stringify(META.j) === j1, info: n + " ticks, " + seen.size + " captions" };
   });
+
+  /* ---- touch ---- */
+  const touchSave = TOUCH, KEYS_RE = /\b(Press [A-Z]\b|Space|ESC|Escape|mouse|[Cc]lick|CLICK|PRESS)/;
+  t("on a touch screen no prompt asks for a key or a mouse", () => {
+    TOUCH = true; const bad = [], chk = s => { if (KEYS_RE.test(s)) bad.push(s.slice(0, 60)); };
+    play({ nextEvT: 999, nextReqT: 999 }); G.coffeeBonus = 0; chk(goalText()); openPour(); chk(goalText()); chk(Dlg.q.map(l => l.text).join() + Dlg.lines.map(l => l.text).join());
+    play({ nextEvT: 999, nextReqT: 999 }); fishAction(); ["wait", "bite", "reel"].forEach(s => { G.fish.state = s; chk(goalText()); }); chk(Dlg.q.map(l => l.text).join());
+    play({ dayTime: 55 }); G.stock.planks = G.stock.rivets = 9; startRepair(); chk(goalText()); chk(Dlg.q.map(l => l.text).join()); refreshActions(); chk($("btnRepair").textContent + $("dlgHint").textContent);
+    showHelp(false); chk($("modal").textContent.replace(/D-pad[^.]*\./g, "").replace(/a (left|right) stick click/g, "")); const lists = $("modal").querySelectorAll("ul").length === 1; hideOverlay();
+    TOUCH = touchSave; return { ok: !bad.length && lists, info: bad.join(" | ") };
+  });
+  t("the thumb bar offers every keyboard action, by phase, and one big button for timed work", () => {
+    TOUCH = true; const row = () => quickModel().row.map(b => b.label).join();
+    play({ nextEvT: 999, nextReqT: 999 }); refreshActions(); const a = /^POUR,HAGGLE PLANKS,CAST,COURT,FLARE$/i.test(row());
+    openPour(); const b = quickModel().hold.label === "HOLD TO POUR" && quickModel().top[0].label === "CANCEL"; quickModel().top[0].fn(); const c = G.pour.state === "idle";
+    G.dayTime = 55; refreshActions(); const d = row() === "REPAIR,REFUEL,FLARE"; G.stock.planks = G.stock.rivets = 9; startRepair(); const e = quickModel().hold.label === "STRIKE";
+    court(); const f = row() === "ARGUE,HAGGLE,ITEM,FLEE"; courtChoose("item"); const g = quickModel().row.length === courtGoods().length + 1 && quickModel().row.length <= QUICK_SLOTS;
+    play({ state: "title" }); showTitle(); const h = quickModel() === null; hideOverlay(); TOUCH = touchSave; return a && b && c && d && e && f && g && h;
+  });
+  t("a cancelled touch lets go of the reel", () => { play(); G.fish.state = "reel"; UI.fishHold = true; window.dispatchEvent(new Event("pointercancel")); return UI.fishHold === false; });
+  t("a near miss by a finger still finds the thief", () => { play({ dayTime: 55 }); G.raiders = []; spawnRaider(); const r = G.raiders[0]; r.x = 200; r.y = 60; const h = touchHit(200 - 8, 64); return !!h && h.kind === "raider" && h.r === r; });
 
   /* ---- store, controller, page structure ---- */
   t("store round trips in memory and returns defaults", () => { Store.set("zz", { a: 1 }); return Store.get("zz", null).a === 1 && Store.get("nope", 7) === 7; });

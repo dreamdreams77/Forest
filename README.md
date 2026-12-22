@@ -125,7 +125,13 @@ Press **O** or the Options button (title, top bar and pause menu).
 
 ### On a phone
 
-The scene stays pinned while the controls scroll under it, in portrait and landscape. Tap to act, and press and hold on the scene to pour or reel.
+No keyboard needed. The scene stays pinned while the controls scroll under it, in portrait and landscape, and a **thumb bar** along the bottom edge holds the actions that fit the moment:
+
+- **By day:** Pour, Haggle (the selected good), Cast, Court and Flare. **At dusk:** Repair, Refuel and Flare. **In a hearing:** Argue, Haggle, Item and Flee.
+- Anything held or timed (pouring, hooking, reeling, bolting) turns the bar into one big button, so your thumb never covers the scene. Pressing the scene itself works too.
+- Requests and events add Accept and Decline (or their own answers) in a row above, and cutscenes get Next, plus Skip or Leave where that applies.
+- Tapping near a thief counts as a hit. Prompts say "tap" to a finger and name keys to a keyboard, and switch when you switch.
+- The secret code can be swiped: four directions, then two taps where the letters would be.
 
 ### Controls
 
@@ -189,7 +195,7 @@ Any standard gamepad works. The first button press connects it (a small toast co
 
 ## Self test
 
-Open `index.html?selftest` (add `?selftest` to the address). The game runs about 145 checks on itself in the page and shows a PASS or FAIL list: canvas size, palette rules, sprite grids, pure black and white pixels in rendered frames, seeded RNG, starting prices and elasticity, repair costs, recipes and their exact lines, haggle math, mood shifts, perks, request and event caps over many simulated days, journal and hall of fame rules, Detour Plus, Daily Detour, the secret code, the screen wipe, the Ridge Gate boss rules, music data and state mapping, save and load, a fake gamepad, the sky at six times of day, the three questlines end to end, fishing from cast to catch, the map, the opening, the credits and every merit badge. It runs in memory, never touches your saved data, and puts the title screen back when it finishes. The result is also in the tab title and in `window.__selftest`.
+Open `index.html?selftest` (add `?selftest` to the address). The game runs about 150 checks on itself in the page and shows a PASS or FAIL list: canvas size, palette rules, sprite grids, pure black and white pixels in rendered frames, seeded RNG, starting prices and elasticity, repair costs, recipes and their exact lines, haggle math, mood shifts, perks, request and event caps over many simulated days, journal and hall of fame rules, Detour Plus, Daily Detour, the secret code, the screen wipe, the Ridge Gate boss rules, music data and state mapping, save and load, a fake gamepad, the sky at six times of day, the three questlines end to end, fishing from cast to catch, the map, the opening, the credits and every merit badge. It runs in memory, never touches your saved data, and puts the title screen back when it finishes. The result is also in the tab title and in `window.__selftest`.
 
 ## How it is built
 
