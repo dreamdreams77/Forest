@@ -700,7 +700,10 @@ RNG.init((Date.now() ^ 0x9E3779B9) >>> 0);
 const Store = {
   mem: null,
   get(k, d) { if (this.mem) return k in this.mem ? JSON.parse(this.mem[k]) : d; try { const v = localStorage.getItem("wtrp." + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
-  set(k, v) { if (this.mem) { this.mem[k] = JSON.stringify(v); return; } try { localStorage.setItem("wtrp." + k, JSON.stringify(v)); } catch (e) { /* storage unavailable, keep playing */ } }
+  set(k, v) { if (this.mem) { this.mem[k] = JSON.stringify(v); return; } try { localStorage.setItem("wtrp." + k, JSON.stringify(v)); } catch (e) { /* storage unavailable, keep playing */ } },
+  /* forget everything this game has written, and nothing that belongs to anybody else at the same address.
+     Afterwards writes go to memory, so nothing can creep back in before the page reloads. */
+  wipe() { if (!this.mem) { try { Object.keys(localStorage).filter(k => k.indexOf("wtrp.") === 0).forEach(k => localStorage.removeItem(k)); } catch (e) { /* nothing was stored */ } } this.mem = {}; }
 };
 /* Cosmetic RNG: particles and blinks never disturb the seeded stream. */
 const crand = mulberry32((Date.now() * 7919) >>> 0);
@@ -2225,7 +2228,7 @@ function showOptions(back) {
   showOverlay(
     "<h2>OPTIONS</h2><div id=\"optRows\"></div>" +
     "<div class=\"optsample\"><b>SAMPLE</b> <span id=\"optSample\"></span></div>" +
-    "<div class=\"btns\"><button class=\"cmd\" id=\"optBack\" type=\"button\">Done</button><button class=\"cmd\" id=\"optPad\" type=\"button\">Test Controls</button></div>");
+    "<div class=\"btns\"><button class=\"cmd\" id=\"optBack\" type=\"button\">Done</button><button class=\"cmd\" id=\"optPad\" type=\"button\">Test Controls</button><button class=\"cmd\" id=\"optFresh\" type=\"button\">Start Fresh</button></div>");
   const host = $("optRows");
   OPTION_ROWS.forEach(r => {
     const d = document.createElement("div");
@@ -2249,6 +2252,7 @@ function showOptions(back) {
   UI.sample = 0;
   bindBtn("optBack", back || closeModal);
   bindBtn("optPad", () => showControlTest(() => showOptions(back)));
+  bindBtn("optFresh", () => showFresh(() => showOptions(back)));
   refreshOptions();
 }
 function refreshOptions() {
@@ -2259,6 +2263,21 @@ function refreshOptions() {
     d.querySelectorAll(".ob .mini").forEach(b => { const on = b.dataset.v === cur; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); });
     if (r.note) cacheTxt(d.querySelector(".onote"), r.note());
   });
+}
+/* wipes this browser's copy of the game and reloads, as if nobody had ever been here */
+const FRESH_GUARD = 700;
+const Fresh = { at: 0, reload: () => location.reload() };
+function showFresh(back) {
+  const sv = Save.peek();
+  showOverlay(
+    "<h2>START FRESH?</h2><p>This erases everything the game remembers in this browser: " + (sv ? "your saved run (" + Save.describe(sv) + "), " : "") +
+    "the hall of fame, badges, the journal, endings, every secret you have found, and these options.</p>" +
+    "<p class=\"hint\">It cannot be undone. Other browsers and devices are not touched.</p>" +
+    "<div class=\"btns\"><button class=\"cmd\" id=\"fsKeep\" type=\"button\">Keep Everything</button><button class=\"cmd\" id=\"fsGo\" type=\"button\">Erase It All</button></div>");
+  Fresh.at = performance.now();
+  bindBtn("fsKeep", back);
+  /* the second half of a double tap must not land on this one */
+  bindBtn("fsGo", () => { if (performance.now() - Fresh.at < FRESH_GUARD) return; Store.wipe(); Fresh.reload(); });
 }
 function openOptions() {
   if (!G) return;
@@ -8906,7 +8925,7 @@ function padMenuPress(n) {
     else { const b = $("modal").querySelector("button:not([disabled])"); if (b) b.click(); }
   } else if (n === "b" || n === "start") {
     if (G.state === "modal") { Snd.init(); closeModal(); return; }
-    const back = $("modal").querySelector("#bBack, #jBack, #bHallBack, #bBack2, #cKeep, #cX, #mapClose, #optBack, #sideX, #xBack, #bgBack, #nkNo");
+    const back = $("modal").querySelector("#bBack, #jBack, #bHallBack, #bBack2, #cKeep, #cX, #mapClose, #optBack, #sideX, #xBack, #bgBack, #nkNo, #fsKeep");
     if (back) back.click();
   }
 }
@@ -11134,6 +11153,16 @@ function runSelfTest() {
   });
   t("the title and the pause card both carry a music button", () => {
     showTitle(); const a = !!$("bMusic"); play(); pauseGame(false); const b = !!$("bMusic") && UI.paused; closeModal(); hideOverlay(); return a && b;
+  });
+
+  t("Start Fresh asks first, ignores a double tap, then forgets everything", () => {
+    const mem = Store.mem, go = Fresh.reload; let n = 0; Fresh.reload = () => { n++; };
+    Store.mem = { journal: "{}", wing: "1" }; showTitle(); showOptions(showTitle); $("optFresh").click();
+    const asks = /START FRESH/.test($("modal").textContent) && document.activeElement === $("fsKeep");
+    $("fsGo").click(); const early = n === 0 && Object.keys(Store.mem).length === 2;
+    $("fsKeep").click(); const kept = !!$("optRows") && Object.keys(Store.mem).length === 2;
+    $("optFresh").click(); Fresh.at = -9999; $("fsGo").click(); const gone = n === 1 && Object.keys(Store.mem).length === 0;
+    Store.mem = mem; Fresh.reload = go; hideOverlay(); return asks && early && kept && gone;
   });
 
   /* ---- secrets ---- */

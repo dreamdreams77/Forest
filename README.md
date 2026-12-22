@@ -145,6 +145,7 @@ Press **O** or the Options button (title, top bar and pause menu).
 - **Difficulty:** Standard is the game as designed. Cozy has a longer day, a lantern that burns 40 percent slower, fewer thieves, wider gold zones and 15 extra gold. Stern has a hungrier lantern, busier thieves and narrower zones, and adds 30 to the score. You can change it during a run, and the easiest setting used is the one that counts. The Daily Detour is always Standard, and a challenge keeps the difficulty it was sent with.
 - **Text speed** (slow, normal, fast, instant) and **text size** (normal, large, huge).
 - **Music:** off, soft, normal or loud. You hear the change right away, even when you opened Options from the pause menu.
+- **Start Fresh:** erases everything the game remembers in this browser, after asking. Good for giving the next player a clean start.
 - **Shake and flashes, sound effects, and the CRT screen.**
 - **Test Controls:** lights up each button on a connected controller and reports keys, clicks and taps, so you can check your own hardware.
 
