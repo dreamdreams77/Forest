@@ -927,6 +927,14 @@ const Snd = (() => {
       noise({ freq: 900, q: 0.8, dur: 0.7, vol: 0.1 });
       brass([165, 247], 0.7, 0.6, 0.05);
     },
+    /* a small bright answer, for a line that has been waiting for one */
+    wish() {
+      [[60, 0], [64, 0.16], [67, 0.32], [71, 0.48], [76, 0.64], [79, 0.8], [84, 1.04]].forEach(([m, d], i) => {
+        tone({ f: mf(m), dur: 1.8 - i * 0.12, vol: 0.09, type: "triangle", delay: d, attack: 0.01 });
+        tone({ f: mf(m + 12), dur: 1.0, vol: 0.025, type: "sine", delay: d + 0.03 });
+      });
+      [48, 55, 64].forEach(m => tone({ f: mf(m), dur: 3.4, vol: 0.035, type: "sine", delay: 1.0, attack: 0.3 }));
+    },
     bell(n) {
       for (let i = 0; i < (n || 2); i++) [[196, 0.12], [392, 0.07], [588, 0.05], [1180, 0.025]].forEach(([f, v], k) => tone({ f, dur: 1.5 - k * 0.2, vol: v, type: "sine", delay: i * 0.8, attack: 0.003 }));
     },
@@ -954,6 +962,21 @@ const Snd = (() => {
      lead melody ([step, midi, length] on an 8 step bar) and optional drum patterns.
      Intensity (0 to 2) adds layers and speed, which the boss fight and low lantern use. */
   const TRACKS = {
+    /* backstage: a slow lullaby in F, nobody is watching */
+    nook: {
+      bpm: 68, pad: 0.022, arp: { p: [0, 2, 1, 2, 0, 2, 1, 2], vol: 0.016, type: "triangle", oct: 12 },
+      bass: { at: [0, 4], vol: 0.055, len: 3.5, type: "sine", fifth: true }, lead: { vol: 0.042, type: "sine" },
+      bars: [
+        { c: [57, 60, 65], b: 41, l: [[0, 81, 3], [3, 79, 1], [4, 77, 2], [6, 72, 2]] },
+        { c: [57, 60, 64], b: 45, l: [[0, 76, 3], [3, 77, 1], [4, 79, 4]] },
+        { c: [58, 62, 65], b: 46, l: [[0, 77, 2], [2, 74, 2], [4, 70, 2], [6, 74, 2]] },
+        { c: [55, 60, 64], b: 36, l: [[0, 72, 3], [3, 74, 1], [4, 76, 4]] },
+        { c: [57, 62, 65], b: 38, l: [[0, 77, 3], [3, 79, 1], [4, 81, 2], [6, 84, 2]] },
+        { c: [57, 60, 65], b: 41, l: [[0, 84, 2], [2, 81, 2], [4, 77, 4]] },
+        { c: [58, 62, 67], b: 43, l: [[0, 79, 2], [2, 77, 1], [3, 76, 1], [4, 74, 4]] },
+        { c: [55, 58, 64], b: 36, l: [[0, 76, 2], [2, 74, 2], [4, 72, 4]] }
+      ]
+    },
     title: {
       bpm: 76, pad: 0.02, arp: { p: [0, 1, 2, 1, 0, 1, 2, 1], vol: 0.016, type: "sine", oct: 12 },
       bass: { at: [0, 4], vol: 0.06, len: 3.5, type: "triangle", fifth: true }, lead: { vol: 0.045, type: "triangle" },
@@ -2421,7 +2444,7 @@ function freshGame() {
     evt: null, nextEvT: 12, evToday: { market: 0, dusk: 0 }, lastEvent: "", calm: 0, fogBank: 0, ghostFly: null,
     plus: false, daily: "", vs: null, side: "", sideAll: false, sideSaid: null, perks: {}, boss: null, cup: { step: 0, asked: false, poured: false }, opening: null,
     qs: QS_DEFAULT(), fish: FISH_NEW(), bs: BS_NEW(), newBadges: [],
-    diff: "standard", easiest: "standard", sandbox: false, weather: WEATHER_NEW(), court: COURT_NEW(), battle: null
+    diff: "standard", easiest: "standard", sandbox: false, weather: WEATHER_NEW(), court: COURT_NEW(), battle: null, mimic: MIMIC_NEW()
   };
 }
 const phase = () => (G.dayTime < MARKET_LEN ? "market" : "dusk");
@@ -3193,9 +3216,12 @@ const INSPECT = {
   gate: () => G.stages >= 3 ? "The Ridge Gate stands open. Beyond it, a very good cup of coffee." : "The Ridge Gate is a frame of splinters and ambition."
 };
 function inspect(key) {
+  if (key === "fire") { askFire(); return; }
+  const stir = key === "crate" ? crateStirs() : "";
+  if (stir === null) return;
   if (JOURNAL_BY["p_" + key]) jot("p_" + key); else if (JOURNAL_BY["i_" + key]) jot("i_" + key);
   let text;
-  if (INSPECT[key]) { text = INSPECT[key](); say(key === "ditche" || key === "sarual" || key === "barnaby" ? key : "warden", text); }
+  if (INSPECT[key]) { text = INSPECT[key]() + stir; say(key === "ditche" || key === "sarual" || key === "barnaby" ? key : "warden", text); }
   else if (PUZZLE[key]) say("warden", PUZZLE[key].desc);
   else if (ITEM_BY[key]) say("warden", ITEM_BY[key].desc);
   Snd.fx.select();
@@ -3241,7 +3267,7 @@ function tryCombine(a, b) {
 function takeSnapshot() {
   G.snapshot = JSON.parse(JSON.stringify({
     gold: G.gold, stock: G.stock, fuel: G.fuel, limit: G.limit, xp: G.xp, stats: G.stats, stages: G.stages,
-    sat: G.sat, crafted: G.crafted, ditcheDisc: G.ditcheDisc, kettle: G.kettle, talkN: G.talkN, signTip: G.signTip, favors: G.favors, cup: G.cup, qs: G.qs, fish: { log: G.fish.log, pity: G.fish.pity, slips: G.fish.slips }, court: G.court, side: G.side, sideAll: G.sideAll
+    sat: G.sat, crafted: G.crafted, ditcheDisc: G.ditcheDisc, kettle: G.kettle, talkN: G.talkN, signTip: G.signTip, favors: G.favors, cup: G.cup, qs: G.qs, fish: { log: G.fish.log, pity: G.fish.pity, slips: G.fish.slips }, court: G.court, mimic: G.mimic, side: G.side, sideAll: G.sideAll
   }));
   G.snapshot.eco = Eco.snapshot();
 }
@@ -3315,7 +3341,7 @@ function retryDay() {
   G.gold = s.gold; G.stock = s.stock; G.limit = s.limit; G.xp = s.xp; G.stats = s.stats; G.stages = s.stages;
   G.sat = s.sat; G.crafted = s.crafted; G.ditcheDisc = s.ditcheDisc; G.kettle = s.kettle; G.talkN = s.talkN; G.signTip = s.signTip; G.favors = s.favors;
   G.cup = s.cup || { step: 0, asked: false, poured: false };
-  G.qs = restoreQs(s.qs); restoreFish(s.fish); G.court = restoreCourt(s.court);
+  G.qs = restoreQs(s.qs); restoreFish(s.fish); G.court = restoreCourt(s.court); G.mimic = restoreMimic(s.mimic);
   G.side = SIDES[s.side] ? s.side : ""; G.sideAll = !!s.sideAll; G.sideSaid = null;
   G.bs.retries++;
   G.perks = {}; checkPerks(true);
@@ -3395,6 +3421,7 @@ function update(rawDt) {
   if (G.banner) { G.banner.age += rawDt; if (G.banner.age > G.banner.life) G.banner = null; }
   if (G.ending) { G.ending.t += rawDt; if (G.state === "victory" && !G.sandbox && !G.ending.shown && G.ending.t >= G.ending.card) showVictory(); }
   Dlg.update(rawDt); Dlg.cutUpdate(rawDt);
+  if (NOOK) nookTick(rawDt);
   if (G.hitStop > 0) { G.hitStop -= rawDt; return; }
   const dt = rawDt;
   FX.update(dt);
@@ -3831,12 +3858,17 @@ const JOURNAL_TABS = ["PEOPLE", "CRITTERS", "GOODS", "RECIPES", "EVENTS", "QUEST
   add("f_pike", "GOODS", "Moss Pike", "A long green pike in a coat of moss. Sarual stamps it as freight class four, worth twenty gold.", { icon: "trout" });
   add("f_golden", "GOODS", "Golden Trout", "Shy, fast and worth thirty five gold. Barnaby swears an old law needs one to seal a charter.", { icon: "trout" });
   add("s_konami", "SECRETS", "The Code", "Up, up, down, down, left, right, left, right, B, A. Even the pines clapped.", {});
+  /* extra secrets: shown in the tab, but never needed for the Gold Edition */
+  add("s_camp", "SECRETS", "Fine. Camping.", "The Warden rested. Horizontally. There were marshmallows, and there is paperwork.", { bonus: true, hint: "The fire asks politely. It will keep asking." });
+  add("s_mimic", "SECRETS", "The Loose Crate", "It has teeth, and opinions, and somebody's rivet. It is back to being a crate now.", { bonus: true, hint: "Everything about it says steal me." });
+  add("s_room", "SECRETS", "The Tenth Place", "The survey lists nine. There is a room off the edge of the map, and the light is on.", { bonus: true, hint: "The survey lists nine places. Look again." });
 })();
 const JOURNAL_BY = {};
 JOURNAL.forEach(e => { JOURNAL_BY[e.id] = e; });
 
 function journalSeen(id) { return META.j.seen[id] || 0; }
-function journalCount() { return JOURNAL.filter(e => META.j.seen[e.id]).length; }
+const JOURNAL_CORE = JOURNAL.filter(e => !e.bonus);
+function journalCount() { return JOURNAL_CORE.filter(e => META.j.seen[e.id]).length; }
 function jot(id) {
   const e = JOURNAL_BY[id];
   if (!e || (G && G.sandbox)) return;
@@ -3941,7 +3973,7 @@ const Save = {
       G.gold = s.gold; G.stock = s.stock; G.limit = s.limit; G.xp = s.xp; G.stats = s.stats; G.stages = s.stages;
       G.sat = s.sat; G.crafted = s.crafted; G.ditcheDisc = s.ditcheDisc || 0; G.kettle = s.kettle; G.talkN = s.talkN; G.signTip = s.signTip || 0; G.favors = s.favors;
       G.cup = s.cup ? { step: s.cup.step, asked: !!s.cup.asked, poured: !!s.cup.poured } : { step: 0, asked: false, poured: false };
-      G.qs = restoreQs(s.qs); restoreFish(s.fish); G.court = restoreCourt(s.court);
+      G.qs = restoreQs(s.qs); restoreFish(s.fish); G.court = restoreCourt(s.court); G.mimic = restoreMimic(s.mimic);
       G.side = SIDES[s.side] ? s.side : ""; G.sideAll = !!s.sideAll;
       G.bs = Object.assign(BS_NEW(), d.c.bs || {});
       G.fuel = d.retry ? Math.max(s.fuel, 75) : s.fuel;
@@ -4835,14 +4867,18 @@ const BADGE_DEFS = [
   { id: "stern", name: "STERN STUFF", desc: "Escape on Stern without easing off.", ico: "rivets", test: () => bWon() && G.easiest === "stern" },
   { id: "sides", name: "PLUS ONE", desc: "Walk out of the pines with a friend.", ico: "mug", test: () => bWon() && sideOn("ditche", "sarual", "barnaby", "all") },
   { id: "roads", name: "ALL ROADS OUT", desc: "See all five endings.", ico: "compass", test: () => bWon() && endingCount() >= SIDE_ORDER.length },
-  { id: "notes", name: "COMPLETE FIELD NOTES", desc: "Fill every entry in the journal. Earns the Gold Edition.", ico: "beans", test: () => journalCount() >= JOURNAL.length }
+  { id: "notes", name: "COMPLETE FIELD NOTES", desc: "Fill every entry in the journal. Earns the Gold Edition.", ico: "beans", test: () => journalCount() >= JOURNAL_CORE.length },
+  /* extras: they turn up in the case once earned, and are never needed for Chief Warden */
+  { id: "camper", name: "HAPPY CAMPER", desc: "Strictly speaking, camping.", ico: "roast", secret: true, bonus: true, event: true },
+  { id: "lid", name: "PUT A LID ON IT", desc: "Win an argument with a box.", ico: "planks", secret: true, bonus: true, event: true }
 ];
+const BADGE_CORE = BADGE_DEFS.filter(d => !d.bonus);
 const BADGE_BY = {};
 BADGE_DEFS.forEach(d => { BADGE_BY[d.id] = d; });
 const badgesGot = () => Store.get("badges", {});
-const badgeCount = () => { const h = badgesGot(); return BADGE_DEFS.filter(d => h[d.id]).length; };
+const badgeCount = () => { const h = badgesGot(); return BADGE_CORE.filter(d => h[d.id]).length; };
 const goldEdition = () => !!badgesGot().notes;
-const chiefWarden = () => badgeCount() >= BADGE_DEFS.length;
+const chiefWarden = () => badgeCount() >= BADGE_CORE.length;
 
 function badgeEarn(id) {
   const d = BADGE_BY[id];
@@ -4903,11 +4939,12 @@ function showBadges(back) {
     "<h2>MERIT BADGES <span class=\"hint\" id=\"bgcount\"></span></h2>" +
     "<p class=\"hint\" id=\"bgnote\"></p><div class=\"jgrid\" id=\"bgrid\"></div>" +
     "<div class=\"btns\"><button class=\"cmd\" id=\"bgBack\" type=\"button\">Close</button></div>");
-  cacheTxt($("bgcount"), n + " of " + BADGE_DEFS.length);
+  cacheTxt($("bgcount"), n + " of " + BADGE_CORE.length);
   cacheTxt($("bgnote"), chiefWarden() ? "Every badge earned. You are the Chief Warden of Roaring Pines." : goldEdition() ? "Gold Edition journal unlocked. Badges are kept between runs." : "Badges are kept between runs. Fill the whole journal for the Gold Edition.");
   const grid = $("bgrid");
   BADGE_DEFS.forEach(d => {
     const got = !!have[d.id];
+    if (d.bonus && !got) return;
     const card = document.createElement("div");
     card.className = "jcard" + (got ? " known" : "");
     card.appendChild(medalCanvas(d, got));
@@ -5346,10 +5383,10 @@ function courtBoard() {
 
 /* ---------- drawing ---------- */
 let COURT_BG = null, SWIRL = null;
-function bakeCourt() {
-  if (COURT_BG) return COURT_BG;
-  const [c, g] = mkCanvas(WORLD_W, WORLD_H), r = mulberry32(777);
-  g.drawImage(skyFor(0.62), 0, 0);
+/* a round clearing among the pines, shared by the hearing and the secrets */
+function bakeGlade(g, tod, seed) {
+  const r = mulberry32(seed);
+  g.drawImage(skyFor(tod), 0, 0);
   const HZ = 74;
   const pine = (x, base, h, a, b) => { for (let i = 0; i < h; i++) { const hw = Math.round(1 + (i / h) * h * 0.25) + (i % 6 > 3 ? 1 : 0); rect(g, x - hw, base - h + i, hw * 2 + 1, 1, a); rect(g, x + (hw >> 1), base - h + i, hw - (hw >> 1) + 1, 1, b); } };
   for (let x = -4; x < 330; x += 7 + Math.floor(r() * 6)) pine(x, HZ + 4, 30 + Math.floor(r() * 26), "P", "O");
@@ -5358,6 +5395,11 @@ function bakeCourt() {
     const n = vnoise(x * 0.08, y * 0.2) * 0.6 + (bayerAt(x, y) - 0.5) * 0.5, ring = Math.hypot((x - 160) / 2.6, y - 104) < 40;
     g.fillStyle = PAL[ring ? (n < 0.18 ? "D" : n < 0.48 ? "W" : "C") : (n < 0.26 ? "O" : n < 0.5 ? "P" : n < 0.62 ? "D" : "T")]; g.fillRect(x, y, 1, 1);
   }
+}
+function bakeCourt() {
+  if (COURT_BG) return COURT_BG;
+  const [c, g] = mkCanvas(WORLD_W, WORLD_H);
+  bakeGlade(g, 0.62, 777);
   /* the bench: one very large stump, with growth rings and a moss trim */
   rect(g, 128, 50, 64, 34, "D"); rect(g, 128, 50, 3, 34, "O"); rect(g, 131, 50, 5, 34, "W"); rect(g, 189, 50, 3, 34, "O");
   for (let x = 140; x < 188; x += 7) rect(g, x, 56, 1, 26, "O");
@@ -5796,6 +5838,713 @@ function sideEpilogue(out) {
   rest.push(["warden", s.epi.warden]);
   return rest;
 }
+/* =====================================================================
+   SECRETS: a ring of stones that offers a rest, a crate that is not quite
+   a crate, and a tenth place that the survey leaves out. All three run on
+   one small stage called NOOK. The day clock stops while it is open and
+   the run underneath is never changed, except for what the crate pays.
+   One page of the tenth place is sealed. Three letters open it, and the
+   letters are not written down in this file. If you are reading this to
+   find out what it says: hello. The door is on the map.
+   ===================================================================== */
+let NOOK = null;
+const MIMIC_NEW = () => ({ n: 0, done: false });
+const restoreMimic = m => (m && typeof m === "object" ? { n: clamp(m.n | 0, 0, 9), done: !!m.done } : MIMIC_NEW());
+const nookFull = () => !!NOOK && NOOK.open && NOOK.kind !== "fire";
+const nookFree = () => !!G && G.state === "play" && !NOOK && !WIPE && !G.die && G.pour.state === "idle" && !G.repair.active && !G.boss && G.flare.t <= 0 && !G.barn && !fishBusy();
+
+function nookOpen(kind, back) {
+  NOOK = { kind, t: 0, prev: G.state, back: back || null, ask: null, open: false };
+  G.state = "cut"; G.hover = null; UI.fishHold = false;
+  uiDirty.all = true;
+}
+function nookLeave() {
+  if (!NOOK) return;
+  const N = NOOK;
+  NOOK = null; CREDITS = null;
+  Dlg.clear(); FX.clear();
+  hideOverlay();
+  G.state = N.prev === "cut" ? "play" : N.prev;
+  uiDirty.all = true;
+  if (N.back) N.back();
+}
+/* a run of lines, and then the next step. The cutscene hands the game back to play, so take it again. */
+function nookSay(lines, then) {
+  Dlg.cutscene(lines.slice(), () => { if (!NOOK) return; G.state = "cut"; if (then) then(); });
+}
+/* a question in a window, with a pointer, the way it used to be done */
+function nookAsk(text, opts, fn, o) { NOOK.ask = Object.assign({ text, opts, fn, cur: 0, t: 0, y: 66, no: -1 }, o || {}); Snd.fx.blip(); }
+function nookPick(i) {
+  const A = NOOK && NOOK.ask;
+  if (!A || A.t < 0.25 || i < 0 || i >= A.opts.length) return;
+  NOOK.ask = null; NOOK.last = i;
+  Snd.fx.select();
+  A.fn(i);
+}
+function nookTick(dt) {
+  const N = NOOK;
+  N.t += dt;
+  if (N.ask) N.ask.t += dt;
+  if (N.big) N.big.t += dt;
+  if (N.kind === "mimic") mimicTick(dt);
+}
+
+/* ---------- one: the fire that asks ---------- */
+const FIRE_AT = { x: 172, y: 165 };
+const FIRE_YES = 8;
+const FIRE_NO = [
+  ["warden", "No. I am not camping. I am standing near some heat."],
+  ["warden", "Rest is what campers do. I am pausing. Upright."],
+  ["ditche", "There is a blanket, darling. It is a very good blanket. I am only mentioning the blanket."],
+  ["warden", "If I sit down, that is a sit. If I lie down, that is a camp. I have studied the law."],
+  ["barnaby", "Tree Law, section nine. A body by a fire past one marshmallow be camping, matey."],
+  ["sarual", "I have a form for this. It is already filled in. Take your time, Warden."],
+  ["warden", "One marshmallow. Standing up. This proves nothing."]
+];
+function askFire() {
+  if (!nookFree()) { Snd.fx.error(); return false; }
+  nookOpen("fire");
+  NOOK.yes = 0; NOOK.open = true;
+  fireAsk();
+  return true;
+}
+function fireAsk() {
+  nookAsk("REST HERE?", ["YES", "NO"], i => {
+    if (i === 1) { nookLeave(); if (NOOK === null && G.state === "play") say("warden", "Good. Warm hands, clear conscience, not camping."); return; }
+    NOOK.yes++;
+    if (NOOK.yes < FIRE_YES) { nookSay([FIRE_NO[NOOK.yes - 1]], fireAsk); return; }
+    transition("...", "", () => { if (NOOK && NOOK.kind === "fire") campBegin(); });
+  }, { cur: NOOK.last || 0, no: 1, y: 72 });
+}
+
+/* ---------- the ending that is not one of the five ---------- */
+const CAMP_LINES = [
+  ["warden", "Fine. FINE. I am camping."],
+  ["ditche", "The tent was already up, darling. It has been up since Tuesday. We did not want to push."],
+  ["sarual", "CAMPING. Approved. I stamped it on your first day, just in case."],
+  ["barnaby", "It only counts if ye enjoy it, matey. That be the law."],
+  ["warden", "The marshmallows are good. Do not write that down."],
+  ["sarual", "Written down."]
+];
+const CAMP_CREDITS = [
+  ["big", "FINE. CAMPING."], ["gap", 4], ["sub", "THE ENDING NOBODY ADMITS TO"], ["gap", 16],
+  ["head", "TENT PITCHED BY"], ["line", "DITCHE, ON TUESDAY"], ["gap", 6],
+  ["head", "CAMPING PERMIT"], ["line", "SARUAL, STAMPED IN ADVANCE"], ["gap", 6],
+  ["head", "LEGAL OPINION"], ["line", "BARNABY, FOR TWO MARSHMALLOWS"], ["gap", 6],
+  ["head", "GHOST STORIES"], ["line", "THE MARGIN GHOST, AS HIMSELF"], ["gap", 6],
+  ["head", "SLEEPING BAG"], ["line", "WARDEN, UNDER PROTEST"], ["gap", 14],
+  ["big", "THE END"], ["gap", 4], ["line", "PROBABLY"]
+];
+function campBegin() {
+  const N = NOOK;
+  N.kind = "camp"; N.t = 0; N.open = true; N.ask = null;
+  jot("s_camp"); badgeGrant("camper");
+  Snd.fx.level();
+  nookSay(CAMP_LINES, () => startCredits("camp"));
+}
+/* the credits end, and the whole thing turns out to be a nap */
+function campWake() {
+  if (!NOOK) return;
+  NOOK.kind = "fire"; NOOK.t = 0; NOOK.ask = null;
+  nookSay([
+    ["warden", "I was resting my eyes. Vertically."],
+    ["sarual", "Of course, Warden. The form says HORIZONTALLY. I will file it where nobody looks."],
+    ["sys", "The clock has not moved. The run picks up right where you left it."]
+  ], nookLeave);
+}
+
+/* ---------- two: the crate ---------- */
+const MIMIC_TAPS = 6;
+const MIMIC_HINT = { 3: " It was a little further away a moment ago.", 4: " It is warm. Crates are not warm.", 5: " It just swallowed. I heard it swallow." };
+const MIMIC_CMDS = [
+  { id: "bonk", name: "BONK", tip: "D20 PLUS GRIT AGAINST 8." },
+  { id: "feed", name: "FEED", tip: "ONE PLANK. IT CHEWS THROUGH ITS TURN." },
+  { id: "guard", name: "GUARD", tip: "HALF THE BITE, AND A SPLINTER BACK." },
+  { id: "limit", name: "LIMIT", tip: "FOUR HITS. NEEDS A FULL LIMIT BAR." }
+];
+const MIMIC_BITES = [
+  { text: "THE CRATE BITES. IT IS NOT A LEGAL BITE.", lo: 5, hi: 9 },
+  { text: "THE CRATE SLAMS ITS OWN LID ON YOUR SLEEVE.", lo: 6, hi: 8 },
+  { text: "THE CRATE SPITS A BOLT. IT WAS YOUR BOLT.", lo: 4, hi: 10 }
+];
+const MIMIC_PAY = { gold: 15, xp: 20, rivets: 1 };
+/* counts the pokes, adds a worry to the usual description, and on the last one shows its teeth */
+function crateStirs() {
+  if (!G || G.sandbox || G.mimic.done || G.state !== "play" || phase() !== "market") return "";
+  if (G.mimic.n >= MIMIC_TAPS - 1) { if (nookFree()) { startMimic(); return null; } return MIMIC_HINT[MIMIC_TAPS - 1]; }
+  G.mimic.n++;
+  return MIMIC_HINT[G.mimic.n] || "";
+}
+function startMimic() {
+  const skip = REDUCED_MOTION || (navigator.webdriver && !window.__FORCEWIPE);
+  const [snap, sg] = mkCanvas(WORLD_W, WORLD_H);
+  sg.drawImage(WORLD, 0, 0);
+  G.mimic.done = true;
+  nookOpen("mimic");
+  const hp = Math.round((60 + 10 * (G.day - 1)) * diffNow().court), comp = 40 + 4 * G.stats.grit;
+  Object.assign(NOOK, {
+    open: true, phase: skip ? "wait" : "swirl", snap: sg.getImageData(0, 0, WORLD_W, WORLD_H), t: 0,
+    hp, hpMax: hp, hpShown: hp, comp, compMax: comp, compShown: comp, tw: 0.5, tm: 0, lim: 0, cur: 0,
+    q: [], msg: null, mt: 0, pops: [], hitB: 0, hitW: 0, chomp: 0, guard: false, chew: false, ate: 0, result: "", rage: false
+  });
+  Dlg.clear(); FX.clear();
+  Snd.fx.swirl();
+  if (skip) mimicIntro();
+}
+function mimicIntro() {
+  NOOK.t = 0;
+  mq("THE LOOSE CRATE HAS TEETH. IT HAS HAD THEM FOR SOME TIME.", () => { Snd.fx.bossIntro(); NOOK.chomp = 0.5; });
+  mimicNext();
+}
+function mq(text, fn, who) { NOOK.q.push({ text, fn, who: who || "sys" }); }
+function mimicNext() {
+  const N = NOOK;
+  N.msg = N.q.shift() || null; N.mt = 0;
+  if (N.msg) { N.phase = "act"; if (N.msg.fn) N.msg.fn(); say(N.msg.who, courtSentence(N.msg.text), false, true); return; }
+  if (N.result) { mimicEnd(); return; }
+  if (N.hp <= 0) { mimicWin(); return; }
+  if (N.comp <= 0) { mimicLose(); return; }
+  N.phase = "wait";
+}
+function mpop(text, side, col) { NOOK.pops.push({ text, side, col, t: 0 }); }
+function mimicHurt(n, label) {
+  const N = NOOK;
+  n = Math.max(1, Math.round(n));
+  N.hp = Math.max(0, N.hp - n); N.hitB = 0.35; N.lim = clamp(N.lim + n, 0, 100);
+  mpop(String(n), "b", "L"); if (label) mpop(label, "b2", "A");
+  Snd.fx.bossHit(); shake(2, 0.15); rumble(120, 0.5);
+  FX.sparkBurst(82, 92, 10, 0.8);
+}
+function mimicHit(n) {
+  const N = NOOK;
+  n = Math.max(1, Math.round(n));
+  N.comp = Math.max(0, N.comp - n); N.hitW = 0.35; N.lim = clamp(N.lim + n * 4, 0, 100);
+  mpop(String(n), "w", "R");
+  Snd.fx.knock(); shake(2, 0.15); rumble(160, 0.6);
+}
+const mimicCan = id => (id === "feed" ? G.stock.planks > 0 : id === "limit" ? NOOK.lim >= 100 : true);
+function mimicDo(id) {
+  const N = NOOK;
+  if (!N || N.kind !== "mimic" || N.phase !== "menu") return;
+  N.cur = MIMIC_CMDS.findIndex(c => c.id === id);
+  if (!mimicCan(id)) { Snd.fx.error(); return; }
+  Snd.fx.select();
+  N.tw = 0;
+  const grit = G.stats.grit;
+  if (id === "bonk") {
+    const nat = RNG.int(1, 20), roll = "D20 " + nat + " + " + grit + " = " + (nat + grit) + ". ";
+    if (nat === 20) mq(roll + "RIGHT ON THE HINGE!", () => { mimicHurt((9 + RNG.int(0, 4) + 2 * grit) * 2, "CRITICAL"); Snd.fx.good(); }, "warden");
+    else if (nat !== 1 && nat + grit >= 8) mq(roll + "A SOLID, WOODEN SOUND.", () => mimicHurt(9 + RNG.int(0, 4) + 2 * grit), "warden");
+    else mq(roll + "THE CRATE LEANS OUT OF THE WAY. CRATES CAN LEAN.", () => { Snd.fx.bad(); mpop("MISS", "b", "G"); }, "warden");
+  } else if (id === "feed") {
+    G.stock.planks--; N.ate++; N.chew = true; uiDirty.market = true;
+    mq("IT EATS THE PLANK. IT ALSO EATS A LITTLE OF ITSELF.", () => { N.chomp = 0.5; mimicHurt(12); }, "warden");
+  } else if (id === "guard") {
+    N.guard = true;
+    mq("YOU RAISE THE EMPTY MUG. IT IS A GOOD MUG.", () => Snd.fx.shoo(), "warden");
+  } else {
+    N.lim = 0;
+    mq("LIMIT BREAK: THE LONG WAY ROUND!", () => { Snd.fx.flare(); FX.ring(82, 92, 90, 3, 1, 1); }, "warden");
+    ["LEFT AT THE FORK.", "THERE WAS NO FORK.", "BACK THROUGH THE HEDGE.", "AND HERE WE ARE AGAIN!"].forEach(s => mq(s, () => { mimicHurt(8 + grit); N.lim = 0; }, "warden"));
+  }
+  mimicNext();
+}
+function mimicTurn() {
+  const N = NOOK;
+  N.tm = 0;
+  if (N.chew) { N.chew = false; mq("THE CRATE IS CHEWING. IT HOLDS UP ONE CORNER TO SAY WAIT."); mimicNext(); return; }
+  if (!N.rage && N.hp <= N.hpMax / 2) { N.rage = true; mq("THE CRATE STANDS UP. NOBODY LIKES THAT.", () => Snd.fx.bossPhase()); mimicNext(); return; }
+  const a = RNG.pick(MIMIC_BITES), g = N.guard;
+  N.guard = false;
+  mq(a.text, () => { N.chomp = 0.5; mimicHit(RNG.int(a.lo, a.hi) * (g ? 0.5 : 1)); if (g) mimicHurt(7, "SPLINTER"); });
+  mimicNext();
+}
+/* what it ate comes back either way, so a fight with a box can never cost anybody the run */
+function mimicWin() {
+  const N = NOOK;
+  N.result = "won"; N.hp = 0;
+  G.gold += MIMIC_PAY.gold; G.xp += MIMIC_PAY.xp; G.stock.rivets += MIMIC_PAY.rivets; G.stock.planks += N.ate;
+  jot("s_mimic"); badgeGrant("lid");
+  uiDirty.all = true;
+  mq("THE LID SHUTS. IT IS A CRATE AGAIN. IT WILL NOT DISCUSS IT.", () => { Snd.fx.bossDown(); FX.sparkBurst(82, 92, 34, 1.3); });
+  mq("GAINED " + MIMIC_PAY.xp + " XP, " + MIMIC_PAY.gold + " GOLD AND A RIVET WITH TOOTH MARKS.", () => { Snd.fx.stageClear(); });
+  mimicNext();
+}
+function mimicLose() {
+  const N = NOOK;
+  N.result = "lost";
+  G.stock.planks += N.ate; uiDirty.all = true;
+  mq("YOUR COMPOSURE IS NOW INSIDE THE CRATE.", () => { Snd.fx.bad(); N.chomp = 0.6; }, "warden");
+  mq("IT SPITS YOU OUT. APPARENTLY YOU TASTE OF COFFEE.", () => Snd.fx.knock());
+  mimicNext();
+}
+function mimicEnd() {
+  const won = NOOK.result === "won";
+  nookLeave();
+  if (won) {
+    floater("+" + MIMIC_PAY.gold + "G", POS.warden.x + 8, POS.warden.y - 4, "L"); floater("+" + MIMIC_PAY.xp + " XP", POS.warden.x + 8, POS.warden.y - 16, "K");
+    say("sarual", "I have relisted it as furniture, with opinions. The rivet is yours.");
+  } else say("barnaby", "Leave it be, matey. Under Tree Law it be technically timber, and it be technically winnin'.");
+}
+function mimicTick(dt) {
+  const N = NOOK;
+  N.hitB = Math.max(0, N.hitB - dt); N.hitW = Math.max(0, N.hitW - dt); N.chomp = Math.max(0, N.chomp - dt);
+  N.hpShown += (N.hp - N.hpShown) * Math.min(1, dt * 6); N.compShown += (N.comp - N.compShown) * Math.min(1, dt * 6);
+  for (const p of N.pops) p.t += dt;
+  N.pops = N.pops.filter(p => p.t < 1.2);
+  if (N.phase === "swirl") { if (N.t >= 1.15) mimicIntro(); return; }
+  if (N.phase === "act" && N.msg) {
+    N.mt += dt;
+    if (N.mt >= N.msg.text.length / (55 * Math.min(txt().rate, 20)) + 0.8 * txt().hold) mimicNext();
+    return;
+  }
+  /* both time bars fill together, and everything waits politely while a command is being chosen */
+  if (N.phase !== "wait") return;
+  N.tw = Math.min(1, N.tw + dt / 1.5); N.tm = Math.min(1, N.tm + dt / (N.rage ? 1.9 : 2.5));
+  if (N.tw >= 1) { N.phase = "menu"; if (N.lim >= 100) N.cur = 3; else if (N.cur === 3) N.cur = 0; Snd.fx.blip(); } else if (N.tm >= 1) mimicTurn();
+}
+function mimicPress() {
+  const N = NOOK;
+  if (N.phase === "menu") { mimicDo(MIMIC_CMDS[N.cur].id); return; }
+  if (N.phase !== "act" || !N.msg) return;
+  const typed = N.msg.text.length / (55 * Math.min(txt().rate, 20));
+  if (N.mt < typed) N.mt = typed; else if (N.mt > 0.12) mimicNext();
+}
+
+/* ---------- three: the place the survey leaves out ---------- */
+const TENTH = { id: "tenth", name: "???", short: "???", x: 116, y: 68, ly: 10 };
+const tenthFound = () => journalSeen("s_room") > 0;
+const mapPlaces = () => (tenthFound() ? MAP_LOCS.concat([TENTH]) : MAP_LOCS);
+const mapPlace = id => (id === "tenth" ? TENTH : MAP_BY[id]);
+const SEALED = "hN5G8ccICnc2a5MPHXf7lCrK1HRJHrRLKOmf5l2FRdSE7JYfbH/VYz7mTyEfyP8wvBZ2Pg75fAlzm3ltuUzaTU1esVeD+T5nszQo/WbpdTsYzxsjiGsOJ5ZpoJLW2QQInvD5aEclirLUdletdJcGe62rGlrtIkes9b5cKJXeEGmcAQrqMM14K0Bg5re/5a1yl9kpjYAXFJ9eihCRK/QPrya8AcLJO2qsh/Dm8r8crnn3I7B7rXS3gOQwDFtVSZO3p54FoZuVjgnMaZeuclzy3Lfw42J/T5mDlzLJwhn2c4Qq4dqiNTOFgJpa7h1aq9B9F7ZGKI25JNY88HsyzKtY9LHnQ4OinmuWiXokklxHs+Gl9s5x8C/k22xd7Fs+p6qVFts17tUwFyB98XyWfJv8eJN/qfnIrb08wIlAIZ0RP7o3Q9mJw3+wxItqmYAvqKhib//5H38GY2sfxWWuMk1MSaHXDWXgyMOe+hCa7odaMuhvawQNJK15Q5drT2MnBr6TPfZbYiKuM6XK3LMK1ZjLO2jGPHWlmzSnWEEhX++68G6h6j56bhDpNCyEoQJ0YMR1vAluvYdne4i9IBa6RoYJNLBgiAEkj4HTf6vP4c5s0mRI3qZEUB32vvWqQnE9BwH7hNNUnEr4o6jUnym05OfLEsjBMm/i2zJmTEs1P5Oa1HWWsAIVIa02dWYKH4gJSFTVACjD5mx3P95Rdz/TLyxPl+L/7aKXJFSaWZ5WgP1NeiEuL7Mb7EZVO38MytBz9J5Aq2ABRHoP7cr9wdz8NTNEl+BnxnmEUaoitN+DzYsyX9uNNcotKaWa1JJtPQ8nM6JQntA2xV4aFvXcrJ8WNJ0gbYxwul9iay0EbOGNTzErVLAr7yPMzzzKQs0w5Bq0NhpW+rQmUYWTLeuob9AHv4SxjNO1dMonm+oT+l5+UIbcuFNZICTuE9m7T4c31Vc5avbzqDp6Whilhn/k4I2Oh3JW0jTIh1vTcbrvbQ1nxKU7NSXvrtZOLPQtCxho+i0xux3iB0ai/4q7v/pCVVFAsEanAQOrqB/0Q7DK2n50Y2mnTjCroiQlqcdbUT4sgUQ6yLp99nBimO5Hh6KZt7GmoUge3S2tf+RVjf8DnfBxAHRS0WtdPPIE7jPqn6hauAfh7HAQv8LzbbON81l8BBRK0hh0+oYMUIQeiNY+8kR+ZBz3b7v+HuqdnAr6MCLZw+vaBpAHPiz8cE0F6igeiNvUHliel6lON5cpxwcnFFg0BmOXfPx4yHl8NQcBEsFqnbl6prIo7gWEf/7Wbu4qiOjOSHVGIjyJL8OOFbJ6Tn3t8xrkM5ITpf5PxmFgyv5zZKYWanu2KWd/GETL8O5w2meEr3kwoWqWsnE2X/6WpXc7Cn5+01t6Hj2Yhy8n/nGyDZvo1VRg65tCVwqqpHK/G/RQ4uBdsM69Rl+USf2egqadAY3iZD+hJ42dl6K1q4J2";
+/* the three letters are the key, so the wrong ones only make noise */
+function unseal(ini) {
+  let h = 2166136261;
+  for (const c of "roaring" + String(ini || "").toUpperCase()) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0;
+  const r = mulberry32(h), s = atob(SEALED);
+  let out = "";
+  for (let i = 0; i < s.length; i++) {
+    out += String.fromCharCode(s.charCodeAt(i) ^ Math.floor(r() * 256));
+    if (i === 4 && out !== "pine|") return null;
+  }
+  try { return JSON.parse(out.slice(5)); } catch (e) { return null; }
+}
+const ROOM_LINES = [
+  ["sys", "You step off the edge of the map. There is a room here. The light is on."],
+  ["ditche", "Darling! Do shut the door. This is where we stand when nobody is looking at us."],
+  ["sarual", "Sixteen colors, all accounted for. One of them is nothing at all. It is filed under transparent."],
+  ["barnaby", "I be wearin' ten of 'em at once, matey. It be called tailoring."],
+  ["warden", "So the sunset is..."],
+  ["ditche", "Four by four dither. Do not squint at it. It is shy."],
+  ["sarual", "A squirrel was reported as a bug. I looked into it. It is a feature, with a tail."],
+  ["warden", "And who is that, up there? With the wings?"],
+  ["sarual", "That spot is reserved. I can turn up the lamp, if you have the right three letters."]
+];
+const ROOM_AGAIN = [["ditche", "Back again, darling. The door sticks. So do we."], ["sarual", "The reserved spot is still reserved. Three letters, please."]];
+const ROOM_WRONG = [
+  ["sarual", "Those are good letters. They are not the letters."],
+  ["ditche", "The lamp is for somebody in particular, darling. Have a coffee before you go. We are not animals."],
+  ["barnaby", "I be an animal."]
+];
+function enterRoom(back, ini) {
+  if (NOOK) return;
+  if (G.state === "modal") closeModal(); else hideOverlay();
+  nookOpen("room", back);
+  transition("", "", () => {
+    if (!NOOK || NOOK.kind !== "room") return;
+    const again = tenthFound(), page = ini ? unseal(ini) : null;
+    NOOK.open = true; NOOK.t = 0;
+    jot("s_room");
+    Snd.fx.blip();
+    if (page) nookSay(ROOM_LINES.slice(0, 2), () => roomLit(page)); else nookSay(again ? ROOM_AGAIN : ROOM_LINES, roomLetters);
+  });
+}
+function roomLetters() {
+  showOverlay(
+    "<h2>THREE LETTERS</h2><p>A small shadow with wings hangs over an empty name card.</p>" +
+    iniBoxes(kt("Up and down change a letter.", "Tap a box and type.")) +
+    "<div class=\"btns\"><button class=\"cmd\" id=\"nkSay\" type=\"button\">Say Them</button><button class=\"cmd\" id=\"nkNo\" type=\"button\">Leave Quietly</button></div>");
+  const answer = v => {
+    const page = unseal(v);
+    hideOverlay();
+    if (page) { roomLit(page); return; }
+    Snd.fx.bad();
+    nookSay(ROOM_WRONG, nookLeave);
+  };
+  const read = bindInitials(answer);
+  bindBtn("nkSay", () => answer(read()));
+  bindBtn("nkNo", nookLeave);
+}
+function roomLit(page) {
+  NOOK.page = page; NOOK.lit = NOOK.t;
+  Snd.fx.level(); Snd.fx.good();
+  FX.sparkBurst(160, 52, 34, 1.2); FX.ring(160, 52, 80, 2, 1.2, 1);
+  nookSay(page.lines, () => nookAsk(page.ask, page.pick, () => {
+    NOOK.big = { t: 0 };
+    Snd.fx.wish();
+    NK.wing = true; Store.set("wing", true);
+  }, { y: 124 }));
+}
+const NK = { wing: Store.get("wing", false) === true };
+function bigDone() {
+  if (NOOK.big.t < 2.2) return;
+  const page = NOOK.page;
+  NOOK.big = null;
+  nookSay(page.after, nookLeave);
+}
+
+/* ---------- initials that answer back ---------- */
+const INI_REPLY = {
+  AAA: ["sarual", "AAA. The mark of a person in a hurry. Filed under brisk."],
+  ZZZ: ["warden", "ZZZ. That is not camping. That is a nap with initials."],
+  RPG: ["ditche", "RPG. I should have known, darling. You talked to everybody twice."],
+  NPC: ["barnaby", "NPC? Speak for yerself, matey. I have a waistcoat."],
+  DEV: ["sarual", "DEV. The squirrel ticket is closed. It was working as intended."],
+  BUG: ["sarual", "BUG. Reproduced on the first try. I have stamped it a feature."],
+  TEA: ["ditche", "TEA. Out."],
+  GIL: ["ditche", "GIL. We take gold here, darling. Lovely try."],
+  WAR: ["warden", "WAR. For Warden. Obviously. I am putting it on the mug."],
+  BAR: ["barnaby", "BAR. A fine name, matey. A fine, buoyant name."],
+  MOM: ["sarual", "MOM. You are allowed to pause the game and call her."],
+  CAT: ["ditche", "CAT. It has already knocked the kettle over, has it not."]
+};
+
+/* ---------- the shared controls: press, move, back, click ---------- */
+function nookPress() {
+  const N = NOOK;
+  if (!N) return;
+  if (N.kind === "mimic") mimicPress();
+  else if (N.ask) nookPick(N.ask.cur);
+  else if (N.big) bigDone();
+}
+function nookBack() {
+  const N = NOOK;
+  if (!N || N.kind === "mimic") return;
+  if (N.ask && N.ask.no >= 0) nookPick(N.ask.no);
+  else if (N.kind !== "fire") nookLeave();
+}
+function nookMove(dx, dy) {
+  const N = NOOK;
+  if (!N) return;
+  if (N.kind === "mimic") { if (N.phase === "menu") { N.cur = (N.cur ^ (dx ? 1 : 0)) ^ (dy ? 2 : 0); Snd.fx.blip(); } return; }
+  if (N.ask) { const n = N.ask.opts.length; N.ask.cur = (N.ask.cur + (dx + dy > 0 ? 1 : n - 1)) % n; Snd.fx.blip(); }
+}
+function nookKey(ev) {
+  const c = ev.code;
+  if (c === "Space" || c === "Enter") { if (Dlg.cut) return false; if (!ev.repeat) nookPress(); return true; }
+  if (c === "Escape" || c === "Backspace") { nookBack(); return true; }
+  if (c === "ArrowLeft") nookMove(-1, 0); else if (c === "ArrowRight") nookMove(1, 0);
+  else if (c === "ArrowUp") nookMove(0, -1); else if (c === "ArrowDown") nookMove(0, 1);
+  else if (/^Digit[1-4]$/.test(c)) { const i = +c.slice(5) - 1; if (NOOK.kind === "mimic") mimicDo(MIMIC_CMDS[i].id); else nookPick(i); }
+  else if (NOOK.ask && (c === "KeyY" || c === "KeyN") && NOOK.ask.no >= 0) nookPick(c === "KeyY" ? 0 : NOOK.ask.no);
+  return true;
+}
+function nookPad(n) {
+  if (n === "a") nookPress(); else if (n === "b" || n === "start") nookBack();
+  else if (n === "up") nookMove(0, -1); else if (n === "down") nookMove(0, 1); else if (n === "left") nookMove(-1, 0); else if (n === "right") nookMove(1, 0);
+}
+const askBox = A => { const w = Math.max(signW(A.text), ...A.opts.map(o => signW(o) + 14)) + 24, h = 20 + A.opts.length * 13; return { x: rnd(160 - w / 2), y: A.y, w, h }; };
+const askRow = (A, x, y) => { const b = askBox(A), i = Math.floor((y - b.y - 17) / 13); return x >= b.x && x < b.x + b.w && y >= b.y + 17 && i < A.opts.length ? i : -1; };
+const mimicCell = (x, y) => (x >= 201 && y >= 122 ? (x > 258 ? 1 : 0) + (y > 150 ? 2 : 0) : -1);
+function nookClick(x, y) {
+  const N = NOOK;
+  if (N.kind === "mimic" && N.phase === "menu") { const i = mimicCell(x, y); if (i >= 0) mimicDo(MIMIC_CMDS[i].id); return; }
+  if (N.ask) { const i = askRow(N.ask, x, y); if (i >= 0) nookPick(i); return; }
+  nookPress();
+}
+function nookHover(x, y) {
+  const N = NOOK;
+  let i = -1;
+  if (N.kind === "mimic") { i = N.phase === "menu" ? mimicCell(x, y) : -1; if (i >= 0) N.cur = i; }
+  else if (N.ask) { i = askRow(N.ask, x, y); if (i >= 0) N.ask.cur = i; }
+  return i >= 0;
+}
+/* the same choices as real buttons, for touch, screen readers and large text */
+function nookBoard() {
+  const N = NOOK;
+  if (!N) return null;
+  if (N.ask) return { kind: "event", title: N.ask.text, timer: null, text: "", sub: "", buttons: N.ask.opts.map((o, i) => ({ label: courtSentence(o), enabled: true, fn: () => nookPick(i) })) };
+  if (N.kind === "mimic" && N.phase === "menu") return {
+    kind: "event", title: "THE LOOSE CRATE", timer: null, text: MIMIC_CMDS[N.cur].tip, sub: "Composure " + N.comp + " of " + N.compMax + ". Crate " + N.hp + " of " + N.hpMax + ".",
+    buttons: MIMIC_CMDS.map(c => ({ label: cap(c.id), enabled: mimicCan(c.id), fn: () => mimicDo(c.id) }))
+  };
+  return null;
+}
+function nookQuick(btn) {
+  const N = NOOK;
+  if (N.ask) return { mode: "ask" + N.ask.text + (N.yes || 0), row: N.ask.opts.map((o, i) => btn(o, true, () => nookPick(i))) };
+  if (N.kind === "mimic") return N.phase === "menu" ? { mode: "bite", row: MIMIC_CMDS.map(c => btn(c.name, mimicCan(c.id), () => mimicDo(c.id))) } : { mode: "bitten", hold: btn(N.phase === "act" ? "NEXT" : "...", N.phase === "act", mimicPress), row: [] };
+  if (N.big) return { mode: "big", hold: btn("NEXT", N.big.t >= 2.2, bigDone), row: [] };
+  return null;
+}
+const nookGoal = () => (NOOK.kind === "mimic" ? "<b>THE LOOSE CRATE:</b> Bonk it, Feed it, or Guard against the next bite. Being bitten fills the Limit bar." : "");
+function nookMusic() {
+  if (NOOK.kind === "mimic") return NOOK.result === "won" ? "victory" : "boss";
+  if (NOOK.kind === "fire") return phase() === "dusk" ? "dusk" : "market";
+  return NOOK.open ? "nook" : null;
+}
+
+/* =====================================================================
+   DRAWING THE SECRETS: palette colors only, whole pixels only
+   ===================================================================== */
+const WING_BODY = [
+  "...OOOOOO...", "..OSSSSSSO..", ".OSSSSSSSSO.", ".ORRRRRRRRO.", ".OSEOEEOESO.", ".OSSSSSSSSO.", "..OSSSSSSO..", ".OSSSGGSSSO.",
+  "OSOSSSSSSOSO", "OEOSLLLLSOEO", ".OOSSSSSSOO.", "..OSSOOSSO..", "..OSO..OSO..", "..OOO..OOO.."
+];
+const WING_UP = ["GG.....", "GKKG...", "GKKKG..", ".GKKKG.", ".GEKKKG", "..GEKKG", "...GEEG", "....GG."];
+const WING_DN = [".......", "....GG.", "..GGKKG", ".GKKKKG", "GKKKEEG", "GKKEEG.", ".GGEG..", "...G..."];
+const WART = {};
+function wart(key, rows, flip, dark) {
+  const k = key + (flip ? "f" : "") + (dark ? "d" : "");
+  if (WART[k]) return WART[k];
+  const w = rows[0].length, [c, g] = mkCanvas(w, rows.length);
+  rows.forEach((r, y) => { for (let x = 0; x < w; x++) if (r[x] !== ".") dot(g, flip ? w - 1 - x : x, y, dark ? (r[x] === "O" ? "O" : "P") : r[x]); });
+  WART[k] = c;
+  return c;
+}
+function drawWinged(g, cx, cy, t, s, dark) {
+  const up = Math.floor(t * 7) % 2 === 0, rows = up ? WING_UP : WING_DN, key = up ? "u" : "n";
+  const put = (c, x, y) => g.drawImage(c, 0, 0, c.width, c.height, rnd(cx + x * s), rnd(cy + y * s), c.width * s, c.height * s);
+  put(wart(key, rows, false, dark), -12, -6); put(wart(key, rows, true, dark), 5, -6);
+  put(wart("b", WING_BODY, false, dark), -6, -8);
+  if (!dark) { const f = Math.floor(t * 5) % 2; for (let i = 0; i < 3; i++) rect(g, cx + (5 + i) * s, cy + (-6 - i - (i === 2 ? f : 0)) * s, s, s, "R"); }
+}
+/* once the lamp has been lit, a small friend goes along above the Warden, clear of the signs */
+function drawCompanion(g, t) {
+  if (!NK.wing || G.sandbox) return;
+  const x = G.wx + 9 + Math.sin(t * 1.3) * 2, y = POS.warden.y - 11 + Math.sin(t * 2.1) * 2;
+  drawWinged(g, x, y, t, 1, false);
+  if (hash2(Math.floor(t * 6), 3) > 0.6) dot(g, x - 6 + hash2(Math.floor(t * 6), 5) * 12, y + 10, "L");
+}
+function drawFlames(g, x, y, t, h, w) {
+  for (let i = -w; i <= w; i++) {
+    const fl = Math.sin(t * 9 + i * 1.7) * 0.18 + Math.sin(t * 14 + i * 2.9) * 0.12, tall = Math.round(h * (1 - Math.abs(i) / (w + 1)) * (0.85 + fl));
+    for (let k = 0; k < tall; k++) { const u = k / Math.max(1, tall); dot(g, x + i + Math.round(Math.sin(t * 6 + k * 0.6) * u), y - k, u < 0.3 ? "L" : u < 0.62 ? "A" : u < 0.85 ? "B" : "R"); }
+  }
+}
+/* a ring of stones: one polite ember by day, a small flame after dark */
+function drawFireRing(g, t) {
+  if (G.state === "title" || G.state === "intro" || G.state === "victory" || G.state === "loss") return;
+  const { x, y } = FIRE_AT, dusk = phase() === "dusk", lit = dusk || (NOOK && NOOK.kind === "fire");
+  contactShadow(g, x, y + 3, 9);
+  for (const [dx, dy, w, c] of [[-7, -1, 4, "S"], [-3, -3, 3, "S"], [1, -3, 3, "G"], [5, -1, 4, "S"]]) { rect(g, x + dx, y + dy, w, 3, c); rect(g, x + dx, y + dy, w, 1, "G"); }
+  rect(g, x - 4, y, 9, 2, "O"); rect(g, x - 3, y - 1, 7, 2, "D"); rect(g, x - 2, y, 6, 1, "W");
+  if (lit) drawFlames(g, x, y, t, 8, 3);
+  else { dot(g, x, y, Math.sin(t * 2.3) > 0 ? "A" : "B"); dot(g, x + 2, y, Math.sin(t * 1.7 + 1) > 0.3 ? "A" : "R"); if (Math.floor(t * 2) % 5 === 0) dot(g, x + 1, y - 5, "G"); }
+  for (const [dx, dy, w] of [[-8, 1, 4], [-4, 3, 4], [1, 3, 4], [5, 1, 4]]) { rect(g, x + dx, y + dy, w, 3, "S"); rect(g, x + dx, y + dy, w, 1, "G"); rect(g, x + dx, y + dy + 2, w, 1, "O"); }
+}
+function drawAsk(g, t) {
+  const A = NOOK && NOOK.ask;
+  if (!A) return;
+  const b = askBox(A);
+  drawWin(g, b.x, b.y, b.w, b.h);
+  signTextC(g, A.text, 160, b.y + 6, "L", 1, "shadow");
+  A.opts.forEach((o, i) => {
+    const y = b.y + 19 + i * 13;
+    signText(g, o, b.x + 22, y, i === A.cur ? "K" : "G", 1, "shadow");
+    if (i === A.cur) { const x = b.x + 9 + (Math.floor(t * 3) % 2); for (let k = 0; k < 4; k++) rect(g, x + k, y + k, 1, 7 - k * 2, "A"); }
+  });
+}
+/* the bigger scenes. Returns false when the clearing should be drawn as usual. */
+function drawNook(g, t) {
+  if (!nookFull()) return false;
+  const N = NOOK;
+  if (N.kind === "mimic") drawMimic(g, t); else if (N.kind === "camp") drawCamp(g, t); else drawRoom(g, t);
+  FX.drawParts(g); FX.drawRings(g);
+  if (N.big) drawBig2(g, t);
+  drawAsk(g, t);
+  if (CREDITS) drawCredits(g);
+  drawDemo(g); drawToast(g); drawWipe(g);
+  return true;
+}
+
+/* ---------- the fight ---------- */
+let DEN_BG = null;
+function bakeDen() {
+  if (DEN_BG) return DEN_BG;
+  const [c, g] = mkCanvas(WORLD_W, WORLD_H);
+  bakeGlade(g, 0.7, 1313);
+  DEN_BG = c;
+  return c;
+}
+function drawToothyCrate(g, x, y, t, N) {
+  const gape = N.phase === "swirl" ? 0 : N.chomp > 0 ? Math.round(16 * Math.abs(Math.sin(N.chomp * 12))) : N.chew ? 3 + (Math.floor(t * 6) % 2) * 3 : N.result === "won" ? 0 : 12 + Math.round(Math.sin(t * 2.4) * 2);
+  const by = y + 26, w = 54;
+  if (N.rage && N.result !== "won") { rect(g, x + 6, y + 48, 5, 5, "D"); rect(g, x + w - 11, y + 48, 5, 5, "D"); rect(g, x + 4, y + 52, 9, 2, "O"); rect(g, x + w - 13, y + 52, 9, 2, "O"); }
+  /* the box */
+  rect(g, x - 1, by - 1, w + 2, 24, "O"); rect(g, x, by, w, 22, "W"); rect(g, x, by, w, 1, "B"); rect(g, x, by + 21, w, 1, "D");
+  for (const yy of [7, 14]) rect(g, x, by + yy, w, 1, "D");
+  rect(g, x + 3, by + 1, 4, 20, "D"); rect(g, x + 4, by + 1, 1, 20, "C"); rect(g, x + w - 7, by + 1, 4, 20, "D"); rect(g, x + w - 6, by + 1, 1, 20, "C");
+  for (const [a, b] of [[4, 3], [4, 17], [w - 5, 3], [w - 5, 17]]) dot(g, x + a, by + b, "L");
+  /* the dark, with somebody in it */
+  const ly = by - gape;
+  if (gape > 0) {
+    rect(g, x + 1, ly, w - 2, gape, "O");
+    if (gape > 5) for (const ex of [17, 34]) { const blink = Math.floor(t * 1.3 + 0.2) % 5 === 0; rect(g, x + ex, ly + 2, 4, blink ? 1 : Math.min(4, gape - 4), "L"); if (!blink) dot(g, x + ex + 2, ly + 3, "O"); }
+    for (let i = 0; i < 9; i++) { const tx = x + 3 + i * 6, n = Math.min(3, Math.ceil(gape / 3)); for (let k = 0; k < n; k++) { rect(g, tx + k, ly + k, Math.max(1, 5 - 2 * k), 1, "K"); rect(g, tx + k, by - 1 - k, Math.max(1, 5 - 2 * k), 1, "K"); } }
+    if (gape > 6 && N.result !== "won") { const sw = Math.round(Math.sin(t * 4) * 2); rect(g, x + 22, by - 2, 10, 3, "R"); rect(g, x + 23 + (sw > 0 ? 1 : 0), by + 1, 9, 6, "R"); rect(g, x + 24 + sw, by + 7, 7, 4, "R"); rect(g, x + 26 + (sw > 0 ? 1 : 0), by, 1, 8, "E"); }
+  }
+  /* the lid */
+  rect(g, x - 3, ly - 11, w + 6, 12, "O"); rect(g, x - 2, ly - 10, w + 4, 10, "W"); rect(g, x - 2, ly - 10, w + 4, 2, "B"); rect(g, x - 2, ly - 1, w + 4, 1, "D");
+  rect(g, x + 3, ly - 8, 4, 7, "D"); rect(g, x + w - 7, ly - 8, 4, 7, "D"); rect(g, x + 14, ly - 5, w - 28, 1, "D"); rect(g, x + w / 2 - 3, ly - 3, 6, 4, "G"); dot(g, x + w / 2, ly - 1, "O");
+}
+function drawMimic(g, t) {
+  const N = NOOK;
+  if (N.phase === "swirl") { drawSwirl(g, N); return; }
+  g.drawImage(bakeDen(), 0, 0);
+  const jx = N.hitB > 0 ? (Math.floor(t * 40) % 2 ? 2 : -2) : 0, hop = N.chomp > 0.25 ? 12 : 0;
+  contactShadow(g, 82 + hop, 121, 30);
+  drawToothyCrate(g, 55 + jx + hop, N.rage && N.result !== "won" ? 68 : 72, t, N);
+  const wx = 226 + (N.hitW > 0 ? (Math.floor(t * 40) % 2 ? 2 : -2) : 0) - (N.phase === "menu" ? 6 : 0), won = N.result === "won";
+  contactShadow(g, wx + 16, 119, 13);
+  drawBig(g, "warden", wx, 72 - (won ? Math.abs(Math.round(Math.sin(t * 6) * 5)) : Math.floor(t * 1.2) & 1), won ? Math.floor(t * 4) % 2 === 0 : true, N.hitW > 0.15);
+  if (N.guard) TC(g, "GUARD", wx + 16, 62, "K");
+  if (N.lim >= 100) TC(g, "LIMIT", wx + 16, N.guard ? 54 : 62, Math.floor(t * 8) % 2 ? "L" : "R");
+  courtBar(g, 4, 3, 112, N.hpShown, N.hpMax, "THE LOOSE CRATE", N.rage ? "R" : "A");
+  courtBar(g, 204, 3, 112, N.compShown, N.compMax, "COMPOSURE", N.comp < N.compMax * 0.3 ? "R" : "M");
+  drawWin(g, 204, 22, 112, 21);
+  [["TIME", N.tw, N.tw >= 1 ? "L" : "K"], ["LIMIT", N.lim / 100, N.lim >= 100 ? (Math.floor(t * 8) % 2 ? "L" : "R") : "B"]].forEach(([s, v, c], i) => {
+    const y = 26 + i * 8; T(g, s, 209, y, "K"); rect(g, 233, y, 78, 5, "O"); rect(g, 234, y + 1, 76, 3, "S"); rect(g, 234, y + 1, Math.round(76 * clamp(v, 0, 1)), 3, c);
+  });
+  drawWin(g, 3, 122, 196, 56); drawWin(g, 201, 122, 116, 56);
+  if (N.phase === "act" && N.msg) {
+    let left = Math.floor(N.mt * 55 * Math.min(txt().rate, 20));
+    const all = left > N.msg.text.length;
+    wrapText(N.msg.text, 45).forEach((l, i) => { if (left > 0) T(g, l.slice(0, left), 10, 130 + i * 9, "K"); left -= l.length + 1; });
+    if (all && Math.floor(t * 3) % 2) T(g, "}", 188, 168, "L");
+  } else {
+    T(g, N.phase === "menu" ? "YOUR MOVE." : "...", 10, 130, "L");
+    if (N.phase === "menu") T(g, MIMIC_CMDS[N.cur].tip, 10, 141, "K");
+    T(g, "PLANKS " + G.stock.planks, 10, 168, "C");
+  }
+  MIMIC_CMDS.forEach((c, i) => {
+    const x = 216 + (i % 2) * 52, y = 134 + (i >> 1) * 20, on = N.phase === "menu";
+    T(g, c.name, x, y, !on || !mimicCan(c.id) ? "G" : i === N.cur ? "L" : "K");
+    if (on && i === N.cur) T(g, ">", x - 8 + (Math.floor(t * 3) % 2), y, "A");
+  });
+  const PX = { b: [82, 62], b2: [82, 52], w: [242, 60] };
+  for (const p of N.pops) { const [x, y] = PX[p.side], yy = y - Math.sin(Math.min(1, p.t * 1.33) * Math.PI / 2) * 14; if (/^\d+$/.test(p.text)) TS(g, p.text, x - textW(p.text), yy, p.col, 2); else TC(g, p.text, x, yy, p.col); }
+  if (N.t < 0.5) ditherFill(g, 1 - N.t / 0.5, "O");
+}
+
+/* ---------- the camp ---------- */
+let CAMP_BG = null;
+function bakeCamp() {
+  if (CAMP_BG) return CAMP_BG;
+  const [c, g] = mkCanvas(WORLD_W, WORLD_H);
+  bakeGlade(g, 0.96, 4242);
+  darkness(g, 0.3);
+  /* the tent, and the sign on the tent */
+  for (let i = 0; i < 52; i++) { const hw = Math.round(3 + i * 0.86); rect(g, 78 - hw - 1, 66 + i, hw * 2 + 3, 1, "O"); rect(g, 78 - hw, 66 + i, hw, 1, "C"); rect(g, 78, 66 + i, hw + 1, 1, "W"); if (i % 9 < 3) { rect(g, 78 - hw, 66 + i, hw, 1, "K"); rect(g, 78, 66 + i, hw + 1, 1, "E"); } }
+  for (let i = 14; i < 52; i++) { const hw = Math.round((i - 14) * 0.36); rect(g, 78 - hw, 66 + i, hw * 2 + 1, 1, "O"); }
+  rect(g, 77, 60, 3, 8, "D"); rect(g, 80, 60, 8, 5, "R"); rect(g, 80, 60, 8, 1, "E"); rect(g, 31, 118, 94, 1, "O");
+  signBoard(g, "NOT A TENT", 46, 122, 66, 13, "D", "L");
+  CAMP_BG = c;
+  return c;
+}
+function marshmallow(g, x0, y0, x1, y1, t, i) {
+  for (let k = 0; k <= 14; k++) dot(g, lerp(x0, x1, k / 14), lerp(y0, y1, k / 14), "D");
+  rect(g, x1 - 2, y1 - 2, 5, 4, "K"); rect(g, x1 - 2, y1 + 1, 5, 1, Math.floor(t * 0.4 + i) % 3 === 2 ? "B" : "E");
+}
+function drawCamp(g, t) {
+  const N = NOOK;
+  g.drawImage(bakeCamp(), 0, 0);
+  for (let i = 0; i < 44; i++) { const x = Math.floor(hash2(i, 1) * 320), y = Math.floor(hash2(i, 2) * 40); if (Math.sin(t * (1 + hash2(i, 4)) + i) > -0.4) dot(g, x, y, i % 7 ? "G" : "K"); }
+  const fx = 182, fy = 142;
+  drawLightRings(g, fx, fy - 8, t, 0.1, 0.8);
+  contactShadow(g, 214, 128, 8); drawChar(g, "sarual", 206, 104, { flip: true, beat: Math.floor(t * 0.9) & 1 });
+  contactShadow(g, 156, 128, 8); drawChar(g, "ditche", 148, 104, { beat: Math.floor(t * 1.1) & 1 });
+  contactShadow(g, 248, 142, 8); drawChar(g, "barnaby", 240, 118, { flip: true, beat: Math.floor(t * 1.4) & 1 });
+  /* stones, logs, fire */
+  contactShadow(g, fx, fy + 4, 17);
+  rect(g, fx - 11, fy, 22, 3, "D"); rect(g, fx - 9, fy - 2, 18, 3, "W"); rect(g, fx - 9, fy - 2, 18, 1, "C");
+  drawFlames(g, fx, fy - 1, t, 26, 8);
+  for (let i = 0; i < 7; i++) { const x = fx - 16 + i * 5; rect(g, x, fy + 2 + (i % 2), 5, 4, "S"); rect(g, x, fy + 2 + (i % 2), 5, 1, "G"); }
+  for (let i = 0; i < 6; i++) { const u = (t * 0.5 + i / 6) % 1; dot(g, fx + Math.sin(t * 2 + i * 2) * 8, fy - 22 - u * 40, u < 0.5 ? "L" : "B"); }
+  marshmallow(g, 162, 120, 172, 126, t, 0); marshmallow(g, 208, 120, 196, 127, t, 1); marshmallow(g, 242, 134, 202, 136, t, 2);
+  /* one Warden, horizontal, arms folded, furious about how nice it is */
+  const bx = 118, by = 152, br = Math.round(Math.sin(t * 1.4));
+  contactShadow(g, bx + 30, by + 15, 34);
+  rect(g, bx + 12, by - 1 - br, 52, 15 + br, "O"); rect(g, bx + 13, by - br, 50, 13 + br, "T"); rect(g, bx + 13, by - br, 50, 2, "M"); for (let i = 0; i < 6; i++) rect(g, bx + 19 + i * 8, by - br, 1, 13 + br, "P");
+  rect(g, bx + 13, by + 5, 12, 5, "P"); rect(g, bx + 14, by + 6, 10, 1, "M"); rect(g, bx + 60, by + 2, 5, 10, "P");
+  rect(g, bx - 6, by + 4, 20, 9, "K"); rect(g, bx - 6, by + 11, 20, 2, "E");
+  g.drawImage(SPR.warden.n, 0, 0, 16, 11, bx - 3, by, 16, 11);
+  drawSmall(g, "ghost", 268 + Math.sin(t * 0.7) * 6, 76 + Math.sin(t * 1.6) * 3, true);
+  drawSmall(g, "squirrel", 136, 134, false);
+  /* the title lands a word at a time */
+  if (!CREDITS) {
+    const s = "FINE. CAMPING.", x0 = rnd(160 - signW(s) * 1.5);
+    if (N.t > 0.6) signText(g, N.t > 1.4 ? s : "FINE.", x0, 12 + (N.t < 0.75 || (N.t > 1.4 && N.t < 1.55) ? -2 : 0), "L", 3, "outline");
+  }
+  if (N.t < 0.5) ditherFill(g, 1 - N.t / 0.5, "O");
+}
+
+/* ---------- the tenth place ---------- */
+let ROOM_BG = null;
+function bakeRoom() {
+  if (ROOM_BG) return ROOM_BG;
+  const [c, g] = mkCanvas(WORLD_W, WORLD_H);
+  for (let y = 0; y < 124; y++) for (let x = 0; x < WORLD_W; x++) { const u = Math.hypot((x - 160) / 1.5, y - 40) / 120; g.fillStyle = PAL[bayerAt(x, y) > 1.05 - u ? "O" : x % 26 === 0 ? "O" : "S"]; g.fillRect(x, y, 1, 1); }
+  for (let y = 124; y < WORLD_H; y++) for (let x = 0; x < WORLD_W; x++) { const row = Math.floor((y - 124) / 9), seam = (y - 124) % 9 === 0 || (x + row * 37) % 74 === 0; g.fillStyle = PAL[seam ? "O" : bayerAt(x, y) < 0.32 - Math.abs(x - 160) / 700 ? "C" : (x + y * 3) % 23 < 2 ? "D" : "W"]; g.fillRect(x, y, 1, 1); }
+  rect(g, 0, 121, WORLD_W, 3, "D"); rect(g, 0, 121, WORLD_W, 1, "B");
+  /* every color in the box, on one shelf. The last one is the color of nothing. */
+  const cols = Object.keys(SPRITE_PALETTE).filter(k => k !== ".");
+  rect(g, 18, 34, 100, 2, "D"); rect(g, 18, 36, 100, 1, "O");
+  cols.concat(["."]).forEach((k, i) => { const x = 20 + (i % 8) * 12, y = i < 8 ? 24 : 12; rect(g, x, y, 10, 10, k === "K" ? "G" : "K"); if (k === ".") { for (let j = 0; j < 64; j++) dot(g, x + 1 + (j % 8), y + 1 + (j >> 3), ((j >> 1) + (j >> 4)) % 2 ? "G" : "S"); } else rect(g, x + 1, y + 1, 8, 8, k); });
+  /* the four by four, framed */
+  rect(g, 20, 46, 44, 44, "D"); rect(g, 20, 46, 44, 1, "B"); rect(g, 22, 48, 40, 40, "K");
+  for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) if (bayerAt(x, y) < x / 32) dot(g, 26 + x, 52 + y, "R"); else if (bayerAt(x + 1, y + 2) < y / 40) dot(g, 26 + x, 52 + y, "A");
+  /* the work desk: a monitor, a mug, a pine that never made it in */
+  rect(g, 10, 104, 62, 4, "W"); rect(g, 10, 104, 62, 1, "C"); rect(g, 13, 108, 4, 24, "D"); rect(g, 65, 108, 4, 24, "D"); rect(g, 17, 108, 48, 1, "O");
+  rect(g, 75, 92, 30, 24, "O"); rect(g, 74, 91, 30, 24, "C"); rect(g, 74, 91, 30, 1, "K"); rect(g, 77, 94, 24, 16, "O"); rect(g, 84, 115, 10, 3, "G"); rect(g, 80, 118, 18, 2, "G"); rect(g, 74, 120, 34, 3, "W"); rect(g, 76, 123, 4, 9, "D"); rect(g, 102, 123, 4, 9, "D");
+  /* a ticket worth keeping */
+  rect(g, 212, 40, 46, 24, "D"); rect(g, 212, 40, 46, 1, "B"); rect(g, 214, 42, 42, 20, "L"); rect(g, 214, 42, 42, 2, "A"); rect(g, 214, 60, 42, 2, "A"); for (let y = 45; y < 60; y += 2) dot(g, 246, y, "B");
+  signText(g, "NO. 9", 218, 48, "R", 1, ""); rect(g, 249, 48, 5, 1, "D"); rect(g, 249, 51, 5, 1, "D"); rect(g, 249, 54, 3, 1, "D");
+  /* marigolds, for whoever is on the long walk */
+  for (let i = 0; i < 40; i++) { const x = 200 + i * 3, y = 20 + Math.round(Math.sin(i / 39 * Math.PI * 3) * -5 + 5); rect(g, x, y, 3, 3, i % 3 === 0 ? "L" : "A"); dot(g, x + 1, y + 1, "B"); if (i % 4 === 0) dot(g, x + 1, y + 4, "M"); }
+  /* a sword that is not reasonable, leaning */
+  for (let i = 0; i < 92; i++) { const x = 272 + Math.round(i * 0.24), y = 34 + i; if (i < 72) { const w = i < 12 ? 2 + i : 14; rect(g, x - 1, y, w + 2, 1, "O"); rect(g, x, y, w, 1, "G"); rect(g, x, y, 3, 1, "K"); rect(g, x + w - 1, y, 1, 1, "S"); } else if (i < 76) { rect(g, x - 5, y, 25, 1, i === 72 ? "L" : "B"); } else { rect(g, x + 5, y, 5, 1, "O"); rect(g, x + 6, y, 3, 1, i % 4 < 2 ? "D" : "W"); } }
+  dot(g, 285, 88, "O"); dot(g, 286, 96, "O");
+  /* the stand under the reserved spot */
+  rect(g, 138, 96, 44, 4, "O"); rect(g, 138, 96, 44, 1, "C"); rect(g, 139, 97, 42, 2, "W"); rect(g, 145, 100, 30, 26, "O"); rect(g, 146, 100, 28, 25, "D"); rect(g, 146, 100, 3, 25, "W"); rect(g, 140, 125, 40, 4, "O"); rect(g, 141, 125, 38, 2, "W");
+  ROOM_BG = c;
+  return c;
+}
+function drawRoom(g, t) {
+  const N = NOOK, lit = N.page ? clamp((N.t - N.lit) / 1.2, 0, 1) : 0;
+  g.drawImage(bakeRoom(), 0, 0);
+  /* somebody left the editor open */
+  for (let i = 0; i < 6; i++) { const n = Math.floor(t * 0.8) + i, w = 4 + Math.floor(hash2(n, 7) * 14), a = (n % 3) * 2; rect(g, 79 + a, 96 + i * 2, Math.min(w, 20 - a), 1, n % 5 === 0 ? "A" : "M"); }
+  if (Math.floor(t * 2) % 2) rect(g, 79, 108, 3, 1, "K");
+  /* a glass of something green that hums */
+  const hum = Math.sin(t * 2) > 0;
+  rect(g, 34, 95, 9, 9, "O"); rect(g, 35, 96, 7, 7, hum ? "M" : "T"); rect(g, 36, 97, 3, 2, "K"); rect(g, 33, 103, 11, 1, "G"); if (hum) { dot(g, 32, 94, "M"); dot(g, 44, 93, "M"); dot(g, 38, 91, "M"); }
+  g.drawImage(SPR.coffeeKettle.n, 49, 92);
+  /* the lamp cone */
+  if (lit > 0) for (let y = 0; y < 98; y++) { const hw = Math.round(6 + y * 0.42); for (let x = -hw; x <= hw; x++) if (bayerAt(160 + x, y) < 0.34 * lit * (1 - Math.abs(x) / (hw + 6))) dot(g, 160 + x, y, "L"); }
+  rect(g, 159, 0, 2, 5, "O"); rect(g, 153, 5, 14, 3, "O"); rect(g, 154, 5, 12, 2, "G"); rect(g, 157, 8, 6, 2, lit > 0 ? "K" : "S");
+  drawWinged(g, 160, 62 + Math.sin(t * 2) * 3, t, 2, lit < 0.35);
+  if (lit > 0) for (let i = 0; i < 8; i++) { const u = (t * 0.35 + i / 8) % 1; if (hash2(i, Math.floor(t * 5)) > 0.3) dot(g, 160 + Math.sin(i * 2.4 + t) * 26, 90 - u * 64, i % 2 ? "L" : "K"); }
+  /* the name card */
+  const name = lit > 0.35 ? N.page.name : "RESERVED", w = signW(name) + 10;
+  rect(g, 160 - w / 2 - 1, 104, w + 2, 15, "O"); rect(g, 160 - w / 2, 105, w, 13, lit > 0.35 ? "L" : "K"); signTextC(g, name, 160, 108, "O", 1, "");
+  /* the cast, off duty */
+  for (const [id, x, y, f] of [["ditche", 108, 116, false], ["sarual", 194, 116, true], ["barnaby", 228, 122, true], ["warden", 122, 134, false]]) { contactShadow(g, x + 8, y + 24, 7); drawChar(g, id, x, y, { flip: f, beat: Math.floor(t * 1.1 + x) & 1 }); }
+  if (N.t < 0.5) ditherFill(g, 1 - N.t / 0.5, "O");
+}
+const HEART = [".RR.RR.", "REERRRR", "RERRRRR", ".RRRRR.", "..RRR..", "...R..."];
+function drawBig2(g, t) {
+  const B = NOOK.big, page = NOOK.page;
+  ditherFill(g, clamp(B.t * 2, 0, 0.8), "O");
+  for (let i = 0; i < 16; i++) { const u = (B.t * (0.14 + hash2(i, 1) * 0.12) + hash2(i, 2)) % 1, x = hash2(i, 3) * 312 + Math.sin(B.t * 1.6 + i) * 5; if (B.t > 0.8) g.drawImage(wart("h", HEART), rnd(x), rnd(184 - u * 200)); }
+  const n = Math.floor(Math.max(0, B.t - 0.5) / 0.09), s = signW(page.big) * 4 < 306 ? 4 : 3;
+  /* set out in full first, so the letters appear in place and never slide */
+  const x0 = rnd(160 - signW(page.big) * s / 2);
+  if (n > 0) signText(g, page.big.slice(0, n), x0, 66, "L", s, "outline");
+  if (B.t > 2) signTextC(g, page.small, 160, 110, "K", signW(page.small) * 2 < 306 ? 2 : 1, "outline");
+}
+/* for whoever opens the developer tools first */
+console.log("WARDEN: You opened the console. I respect that. The survey on the wall lists nine places. I have been to ten.");
 
 /* =====================================================================
    WORLD RENDERING: everything lands on the locked 320x180 offscreen canvas
@@ -5882,7 +6631,7 @@ function drawLeaves(g, t, day) {
 function sceneTick(dt) {
   if (!G) return;
   ambientTick(dt); weatherTick(dt);
-  if (inCourt()) return;
+  if (inCourt() || nookFull()) return;
   steamClock.k -= dt; steamClock.w -= dt;
   if (steamClock.k <= 0) {
     steamClock.k = 0.1 + crand() * 0.05;
@@ -6539,6 +7288,7 @@ function drawWipe(g) {
 /* ---------- full frame ---------- */
 function renderWorld() {
   const g = WG, t = G.clock;
+  if (NOOK && drawNook(g, t)) return;
   if (inCourt()) { drawCourt(g, t); FX.drawParts(g); FX.drawRings(g); drawDemo(g); drawToast(g); drawWipe(g); return; }
   if (G.opening && drawOpening(g)) { drawOpeningOverlay(g); drawToast(g); drawWipe(g); return; }
   if (G.state === "victory" && drawSideEnding(g, t)) { if (CREDITS) drawCredits(g); drawDemo(g); drawToast(g); drawWipe(g); return; }
@@ -6577,8 +7327,10 @@ function renderWorld() {
   drawLantern(g, t);
   drawStallSigns(g);
   if (G.boss) drawBossGate(g);
+  drawFireRing(g, t);
   drawScene(g);
   drawGateHelp(g, t);
+  if (G.state === "play" || G.state === "modal") drawCompanion(g, t);
   if (G.state === "title") { if (!CREDITS) drawTitleCast(g, t); }
   else if (G.state === "play" || G.state === "modal") { drawDitcheTell(g, t); drawCastMarks(g, t); }
   drawParade(g);
@@ -6615,6 +7367,7 @@ function renderWorld() {
   }
   if (G.flare.t > 0 && G.flare.el < 0.45 && OPT.shake) FX.flash(g, 0.7 * (1 - G.flare.el / 0.45));
   if (G.opening) drawOpeningOverlay(g);
+  drawAsk(g, t);
   if (CREDITS) drawCredits(g);
   drawDemo(g);
   drawToast(g);
@@ -6683,6 +7436,7 @@ function hitTest(wx, wy) {
   if (inR(POS.waypost.x - 4, POS.waypost.y - 4, 20, 18)) return { kind: "post", key: "waypost", label: G.repair.active ? "BOLT THE WAYPOST" : "INSPECT THE WAYPOST" };
   if (G.repair.active && inR(BAR.x - 8, BAR.y - 16, BAR.w + 16, 40)) return { kind: "post", key: "waypost", label: "BOLT THE WAYPOST" };
   if (inR(POS.crate.x, POS.crate.y - 14, POS.crate.w, POS.crate.h + 14)) return { kind: "obj", key: "crate", label: "INSPECT THE LOOSE CRATE" };
+  if (!G.repair.active && inR(FIRE_AT.x - 9, FIRE_AT.y - 6, 18, 13)) return { kind: "obj", key: "fire", label: "REST BY THE FIRE" };
   if (inR(240, 100, 42, 76)) return { kind: "obj", key: "creek", label: G.verb === "inspect" ? "INSPECT THE CREEK BRIDGE" : fishBusy() ? "WORK THE LINE" : "CAST A LINE AT THE CREEK" };
   if (G.boss && G.repair.active && inR(280, 90, 32, 62)) return { kind: "post", key: "waypost", label: "STRIKE THE RIDGE GATE" };
   if (inR(280, 90, 32, 62)) return { kind: "obj", key: "gate", label: "INSPECT THE RIDGE GATE" };
@@ -7075,7 +7829,7 @@ function showTitle() {
   if (UI.vsBad) { UI.vsBad = false; notes.unshift("That challenge link is damaged. Ask for a fresh one."); }
   const vs = vsPending();
   if (OPT.diff !== "standard") notes.push("Difficulty: " + DIFFS[OPT.diff].name + ".");
-  notes.push("Badges: " + badgeCount() + " of " + BADGE_DEFS.length + (chiefWarden() ? ". Chief Warden of Roaring Pines." : "."));
+  notes.push("Badges: " + badgeCount() + " of " + BADGE_CORE.length + (chiefWarden() ? ". Chief Warden of Roaring Pines." : "."));
   showOverlay(
     "<h2 class=\"sr\">WRONG TURN AT ROARING PINES</h2>" +
     "<p class=\"cast\"><b>Warden</b> is lost and explicitly not camping. <b>Ditche</b> brokers parts and wants good coffee. <b>Sarual</b> stamps moss waivers. <b>Barnaby</b>, a beaver in a waistcoat, upholds maritime tree law.</p>" +
@@ -7128,7 +7882,7 @@ function showHelp(fromTitle, fromPause, back) {
     "<li><b>Tree Law Hearing:</b> once a day in the market, " + kt("press Tree Law Hearing (or H)", "tap Court or Tree Law Hearing") + " for a turn based battle with Barnaby. The clock stops. Read the stance: Argue beats bluster, Haggle beats fine print, and an Item beats a sob story. A win pays gold, XP and a Tree Law Shield. A loss costs a few coins.</li>" +
     "<li><b>Options:</b> " + kt("press O", "tap Options") + " for difficulty, text speed, text size, shake and flashes, sound, and the CRT screen.</li>" +
     "<li><b>Extras:</b> escape once to open the sound test, the scene theater and the cast gallery.</li>" +
-    "<li><b>Merit badges:</b> " + BADGE_DEFS.length + " small honors kept between runs. Open the case from the title screen, the journal or the victory card.</li>" +
+    "<li><b>Merit badges:</b> " + BADGE_CORE.length + " small honors kept between runs. Open the case from the title screen, the journal or the victory card.</li>" +
     "<li><b>Map and intro:</b> " + kt("press W", "tap Map") + " for the map of Roaring Pines, with prices by region, stage progress, and quest pins. The opening plays on your first run, and the title screen can replay it, or roll the credits.</li>" +
     "<li><b>Dusk rush (25s):</b> the market closes. " + kt("Press Repair Waypost, then hit Space or click the post", "Tap Repair, then tap Strike or the scene") + " when the marker crosses the gold zone. Each sweet hit saves a Brass Rivet. " + kt("Click", "Tap") + " thieves to shoo them.</li>" +
     "<li><b>The Ridge Gate:</b> Stage 3 is a boss fight. Sweet hits take 20 off its 100 HP and misses still chip 7. Halfway down it speeds up and calls more thieves, and the dusk bell enrages it, so start early and keep the lantern fed.</li>" +
@@ -7211,22 +7965,29 @@ function showEpilogue() {
   const q = !G.signed && scoreQualifies(rate.score);
   showOverlay(
     "<h2>EPILOGUE</h2><div class=\"epi\">" + ep.map(([w, t]) => "<p><b>" + SPEAKER_NAME[w] + ":</b> " + t + "</p>").join("") + "</div>" +
-    (q ? "<p class=\"hint\">NEW HIGH SCORE: " + rate.score + ". Enter your initials. " + kt("Up and down change a letter.", "Tap a box and type.") + "</p><div class=\"inis\"><input class=\"ini\" maxlength=\"1\" aria-label=\"First initial\"><input class=\"ini\" maxlength=\"1\" aria-label=\"Second initial\"><input class=\"ini\" maxlength=\"1\" aria-label=\"Third initial\"></div>" : "") +
+    (q ? "<p class=\"hint\">NEW HIGH SCORE: " + rate.score + ". Enter your initials.</p>" + iniBoxes(kt("Up and down change a letter.", "Tap a box and type.")) : "") +
     "<div class=\"btns\">" + (q ? "<button class=\"cmd\" id=\"bSign\" type=\"button\">Sign the Hall of Fame</button>" : "<button class=\"cmd\" id=\"bHall2\" type=\"button\">Hall of Fame</button>") + "<button class=\"cmd\" id=\"bBack2\" type=\"button\">Back</button></div>", "victory");
   Snd.duck(0.6);
   ["ditche", "sarual", "barnaby"].forEach((w, i) => setTimeout(() => { if (G && $("modal").querySelector(".epi")) Snd.motif(w); }, 500 + i * 1500));
   bindBtn("bBack2", showVictory);
   bindBtn("bHall2", () => showHall(-1, showVictory));
   if (!q) return;
-  const ins = [...$("modal").querySelectorAll(".ini")];
-  const last = cleanInitials(Store.get("ini", "AAA"));
-  const save = () => {
-    const ini = ins.map(i => i.value || "A").join("");
+  const save = ini => {
     G.signed = true;
     const idx = scoreAdd(ini, rate.score, rate.title, mode, G.day);
     Snd.fx.stamp();
     showHall(idx, showVictory);
   };
+  const read = bindInitials(save);
+  bindBtn("bSign", () => save(read()));
+}
+/* three arcade letters, shared by the hall of fame and one other place */
+const INI_ORD = ["First", "Second", "Third"];
+const iniBoxes = tip => "<p class=\"hint\">" + tip + "</p><div class=\"inis\">" + INI_ORD.map(n => "<input class=\"ini\" maxlength=\"1\" aria-label=\"" + n + " initial\">").join("") + "</div>";
+function bindInitials(done) {
+  const ins = [...$("modal").querySelectorAll(".ini")];
+  const last = cleanInitials(Store.get("ini", "AAA"));
+  const read = () => ins.map(i => i.value || "A").join("");
   ins.forEach((el, i) => {
     el.value = last[i];
     el.addEventListener("focus", () => el.select());
@@ -7241,11 +8002,16 @@ function showEpilogue() {
       else if (ev.code === "ArrowLeft" && ins[i - 1]) { ev.preventDefault(); ins[i - 1].focus(); }
       else if (ev.code === "ArrowRight" && ins[i + 1]) { ev.preventDefault(); ins[i + 1].focus(); }
       else if (ev.code === "Backspace" && !el.value && ins[i - 1]) { ev.preventDefault(); ins[i - 1].focus(); }
-      else if (ev.code === "Enter") { ev.preventDefault(); save(); }
+      else if (ev.code === "Enter") { ev.preventDefault(); done(read()); }
     });
   });
-  bindBtn("bSign", save);
   ins[0].focus();
+  return read;
+}
+/* some initials get an answer */
+function hallReply(ini) {
+  const page = ini ? unseal(ini) : null, r = page ? ["sarual", page.hall] : INI_REPLY[ini];
+  return r ? "<p><b>" + SPEAKER_NAME[r[0]] + ":</b> " + r[1] + "</p>" + (page ? "<div class=\"btns\"><button class=\"cmd\" id=\"bHallLit\" type=\"button\">Follow The Light</button></div>" : "") : "";
 }
 function showHall(hl, back) {
   const t = scoresGet();
@@ -7253,8 +8019,10 @@ function showHall(hl, back) {
   showOverlay(
     "<h2>HALL OF FAME</h2>" +
     (t.length ? "<table class=\"hof\"><tr><th>#</th><th>NAME</th><th>SCORE</th><th>MODE</th><th>RATING</th></tr>" + rows + "</table><p class=\"hint\">Modes: N Standard, C Cozy, S Stern, P Detour Plus, D Daily.</p>" : "<p>No escapes on record yet. The pines are patient.</p>") +
+    hallReply(hl >= 0 && t[hl] ? t[hl].ini : "") +
     "<div class=\"btns\"><button class=\"cmd\" id=\"bHallBack\" type=\"button\">Back</button></div>");
   bindBtn("bHallBack", back);
+  bindBtn("bHallLit", () => enterRoom(back, t[hl].ini));
 }
 function journalIcon(e, known) {
   const c = document.createElement("canvas");
@@ -7285,7 +8053,7 @@ function showJournal(tab, back) {
   renderJournal();
 }
 function renderJournal() {
-  cacheTxt($("jcount"), journalCount() + " of " + JOURNAL.length + " entries");
+  cacheTxt($("jcount"), journalCount() + " of " + JOURNAL_CORE.length + " entries");
   document.querySelectorAll("#jtabs .mini").forEach(b => {
     const list = JOURNAL.filter(e => e.cat === b.dataset.t);
     b.textContent = b.dataset.t + " " + list.filter(e => journalSeen(e.id)).length + "/" + list.length;
@@ -7302,7 +8070,7 @@ function renderJournal() {
     const nm = document.createElement("b");
     nm.textContent = known ? e.name : "???";
     const tx = document.createElement("div");
-    tx.textContent = known ? e.text : (e.cat === "SECRETS" ? "Some codes are older than this game." : "Not yet discovered.");
+    tx.textContent = known ? e.text : (e.cat === "SECRETS" ? e.hint || "Some codes are older than this game." : "Not yet discovered.");
     body.appendChild(nm); body.appendChild(tx);
     if (known) {
       const sm = document.createElement("small");
@@ -7576,6 +8344,7 @@ function goalText() {
 }
 function goalBase() {
   if (!G || G.state === "title" || G.state === "intro") return "";
+  if (NOOK) return nookGoal();
   if (G.state === "battle") return "<b>HEARING:</b> read the stance. Argue beats bluster, Haggle beats fine print, an Item beats a sob story.";
   if (G.state === "victory") return "<b>ESCAPED.</b> Merry Christmas.";
   if (G.repair.active) return "<b>BOLTING:</b> " + kt("Space or click", "tap Strike or the scene") + " when the marker is in the gold zone.";
@@ -7633,7 +8402,7 @@ function refreshActions() {
 }
 function refreshBoard() {
   const b = $("board"), body = $("dlgBody");
-  const m = G.state === "play" ? boardModel() : G.state === "battle" ? courtBoard() : null;
+  const m = NOOK ? nookBoard() : G.state === "play" ? boardModel() : G.state === "battle" ? courtBoard() : null;
   if (!m) { if (!b.hidden) { b.hidden = true; body.classList.remove("hasBoard"); b._sig = ""; } return; }
   b.hidden = false; body.classList.add("hasBoard");
   if (b._k !== m.kind) { b._k = m.kind; b.className = m.kind; }
@@ -7739,6 +8508,7 @@ function stageDown(ev) {
   if (CREDITS) { endCredits(); ev.preventDefault(); return; }
   if (UI.scene === "ending") { endScene(); ev.preventDefault(); return; }
   if (Dlg.cut) { ev.preventDefault(); if (!skipCorner(...pointerWorld(ev))) Dlg.advance(); return; }
+  if (NOOK) { nookClick(...pointerWorld(ev)); ev.preventDefault(); return; }
   if (endingSkip()) { ev.preventDefault(); return; }
   if (inCourt()) { courtClick(...pointerWorld(ev)); ev.preventDefault(); return; }
   if (!G || G.state !== "play") return;
@@ -7757,6 +8527,7 @@ function stageDown(ev) {
   applyVerbTo(h.key);
 }
 function stageMove(ev) {
+  if (NOOK) { $("stagewrap").style.cursor = nookHover(...pointerWorld(ev)) ? "pointer" : "default"; return; }
   if (inCourt()) {
     const [cx, cy] = pointerWorld(ev), B = G.battle, over = cx >= 201 && cy >= 122;
     if (over && B.phase === "menu") B.cur = (cx > 258 ? 1 : 0) + (cy > 150 ? 2 : 0);
@@ -7787,6 +8558,7 @@ let dbgOn = false;
 window.addEventListener("keydown", ev => {
   const inInput = ev.target && ev.target.tagName === "INPUT";
   if (ev.code === "Backquote") { ev.preventDefault(); toggleDbg(); return; }
+  if (ev.code === "Escape" && NOOK && $("nkNo")) { ev.preventDefault(); nookLeave(); return; }
   if (inInput) { if (ev.code === "Escape" && ev.target.id === "dbgInput") { toggleDbg(); } return; }
   konamiFeed(ev.code);
   Snd.init();
@@ -7805,6 +8577,7 @@ window.addEventListener("keydown", ev => {
     if ((ev.code === "Escape" || (ev.code === "KeyP" && UI.paused)) && G.state === "modal") { ev.preventDefault(); closeModal(); }
     return;
   }
+  if (NOOK && nookKey(ev)) { ev.preventDefault(); return; }
   if (["Escape", "Space", "Enter"].includes(ev.code) && endingSkip()) { ev.preventDefault(); return; }
   if (inCourt()) { if (courtKey(ev.code)) ev.preventDefault(); return; }
   if (ev.code === "KeyP") { togglePause(); return; }
@@ -7841,7 +8614,7 @@ window.addEventListener("keyup", ev => {
   if (ev.code === "Space") { ev.preventDefault(); if (G.pour.state === "filling") pourUp(); fishRelease(); }
 });
 document.querySelectorAll(".verb").forEach(b => b.addEventListener("click", () => { Snd.init(); Snd.fx.select(); setVerb(b.dataset.v); }));
-$("board").addEventListener("click", ev => { const b = ev.target.closest("button[data-i]"); if (!b) return; Snd.init(); if (G.state === "play") boardAct(+b.dataset.i); else if (inCourt()) { const m = courtBoard(); if (m && m.buttons[+b.dataset.i] && m.buttons[+b.dataset.i].enabled) m.buttons[+b.dataset.i].fn(); } refreshBoard(); });
+$("board").addEventListener("click", ev => { const b = ev.target.closest("button[data-i]"); if (!b) return; Snd.init(); if (G.state === "play") boardAct(+b.dataset.i); else if (NOOK || inCourt()) { const m = NOOK ? nookBoard() : courtBoard(); if (m && m.buttons[+b.dataset.i] && m.buttons[+b.dataset.i].enabled) m.buttons[+b.dataset.i].fn(); } refreshBoard(); });
 $("btnPour").addEventListener("click", () => { Snd.init(); openPour(); });
 $("btnRefuel").addEventListener("click", () => { Snd.init(); refuel(); });
 $("btnFish").addEventListener("click", () => { Snd.init(); fishAction(); });
@@ -7999,6 +8772,7 @@ $("dbgInput").addEventListener("keydown", ev => {
 /* which track should be playing right now, and how hard */
 function musicFor() {
   const s = G.state;
+  if (NOOK && nookMusic()) return nookMusic();
   if (s === "victory") return "victory";
   if (s === "battle") return "court";
   if (s === "loss") return "none";
@@ -8009,6 +8783,7 @@ function musicFor() {
   return phase() === "dusk" ? "dusk" : "market";
 }
 function musicIntensity() {
+  if (NOOK) return NOOK.kind === "mimic" && NOOK.rage ? 1 : 0;
   if (inCourt()) return G.battle.rage ? 1 : 0;
   if (G.boss && G.boss.hp > 0) return G.boss.enraged ? 2 : G.boss.phase >= 2 ? 1 : 0;
   if (G.state === "play" && phase() === "dusk") return G.fuel < 15 ? 2 : G.fuel < 30 ? 1 : 0;
@@ -8101,7 +8876,7 @@ function padMenuPress(n) {
     else { const b = $("modal").querySelector("button:not([disabled])"); if (b) b.click(); }
   } else if (n === "b" || n === "start") {
     if (G.state === "modal") { Snd.init(); closeModal(); return; }
-    const back = $("modal").querySelector("#bBack, #jBack, #bHallBack, #bBack2, #cKeep, #cX, #mapClose, #optBack, #sideX, #xBack, #bgBack");
+    const back = $("modal").querySelector("#bBack, #jBack, #bHallBack, #bBack2, #cKeep, #cX, #mapClose, #optBack, #sideX, #xBack, #bgBack, #nkNo");
     if (back) back.click();
   }
 }
@@ -8120,7 +8895,9 @@ function padPress(n) {
     return;
   }
   if ((n === "a" || n === "start") && endingSkip()) return;
+  if (NOOK && n === "start") { nookBack(); return; }
   if (Dlg.cut) { if (n === "a" || n === "b" || n === "x") Dlg.advance(); return; }
+  if (NOOK) { nookPad(n); return; }
   if (n === "start") { togglePause(); return; }
   if (n === "back") { openJournal(); return; }
   if (n === "rs") { openMap(); return; }
@@ -8341,6 +9118,14 @@ function mapPin(g, x, y, t, sym, col) {
   dot(g, x - 1, y + b + 8, "O"); dot(g, x, y + b + 9, "O"); dot(g, x + 1, y + b + 8, "O");
   TC(g, sym, x, y + b + 1, "O", false);
 }
+/* a rubbed out patch of parchment. It winks now and then, and gets a mark once somebody has been there. */
+function mapSmudge(g, t, selId) {
+  const { x, y } = TENTH;
+  for (let j = -6; j <= 6; j++) for (let i = -9; i <= 9; i++) if (Math.hypot(i / 9, j / 6) < 1 && bayerAt(x + i, y + j) > 0.55 + Math.hypot(i / 9, j / 6) * 0.3) dot(g, x + i, y + j, "C");
+  const w = (t % 3.2) / 0.5;
+  if (tenthFound() || selId === "tenth") { rect(g, x - 5, y - 5, 11, 11, "O"); rect(g, x - 4, y - 4, 9, 9, "S"); TC(g, "?", x, y - 2, Math.floor(t * 2) % 2 ? "L" : "K", false); }
+  else if (w < 1) { const r = w < 0.3 || w > 0.7 ? 1 : 2; rect(g, x - r, y, r * 2 + 1, 1, "B"); rect(g, x, y - r, 1, r * 2 + 1, "B"); dot(g, x, y, "L"); }
+}
 function drawMap(g, t, selId) {
   g.drawImage(MAP_BG, 0, 0);
   drawMapRoads(g);
@@ -8349,8 +9134,9 @@ function drawMap(g, t, selId) {
   rect(g, 296, 160, 14, 14, "D"); rect(g, 297, 161, 12, 12, dusk ? "O" : "L");
   if (dusk) { rect(g, 300, 164, 5, 5, "K"); rect(g, 302, 164, 4, 4, "O"); } else { rect(g, 300, 164, 5, 5, "A"); }
   for (const loc of MAP_LOCS) mapIcon(g, loc.id, loc.x, loc.y, t, loc.id === selId);
+  mapSmudge(g, t, selId);
   /* selection brackets pulse around the chosen place */
-  const sel = MAP_BY[selId];
+  const sel = mapPlace(selId);
   if (sel) {
     const p = Math.floor(t * 3) % 2, r = 13 + p;
     for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
@@ -8378,10 +9164,12 @@ function drawMap(g, t, selId) {
 }
 const priceBit = k => { const it = Eco.items[k], pct = Math.round((it.p / it.base - 1) * 100); return ITEM_BY[k].name + " " + Math.round(it.p) + "G (" + (pct >= 0 ? "+" : "") + pct + "%)"; };
 function mapInfo(id) {
-  const loc = MAP_BY[id], L = [];
+  const loc = mapPlace(id), L = [];
   const news = region => (G.news && G.news.region === region ? "Latest wire: " + G.news.text : "");
   const cost = repairCost();
-  if (id === "market") {
+  if (id === "tenth") {
+    L.push("This spot is not on the survey. Somebody has rubbed it out with a thumb, and then put a light on.");
+  } else if (id === "market") {
     L.push("YOU ARE HERE. Ditche runs the parts stall" + (G.ditcheDisc > 0 ? " and sells to you at the crew rate." : "."));
     L.push("Kettle: " + G.kettle.cups + " cups. Your mug: " + (G.coffeeBonus > 0 ? "full, plus " + G.coffeeBonus + " haggle." : "empty.") + " Gold " + G.gold + ".");
     L.push(cupLine());
@@ -8424,16 +9212,23 @@ function mapInfo(id) {
   return { title: loc.name, lines: L, status: "DAY " + G.day + " OF 3, " + (phase() === "dusk" ? "DUSK RUSH" : "MARKET") + ", " + Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0") + " LEFT" };
 }
 function mapSelect(id, quiet) {
-  if (!MAP_BY[id]) return;
+  if (!mapPlace(id)) return;
   UI.map = { sel: id, back: UI.map ? UI.map.back : null };
   const m = mapInfo(id);
   $("mapInfo").innerHTML = "<b>" + m.title + "</b> <span class=\"hint\">" + m.status + "</span><br>" + m.lines.map(l => "<span>" + l + "</span>").join("<br>");
+  if (id === "tenth") {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "cmd"; b.id = "mapStep"; b.textContent = "Step Off The Map";
+    const d = document.createElement("div");
+    d.style.marginTop = "8px"; d.appendChild(b); $("mapInfo").appendChild(d);
+    bindBtn("mapStep", () => { if (UI.resume === "play" && G.boss) { Snd.fx.error(); return; } enterRoom(null); });
+  }
   document.querySelectorAll("#mapLocs button").forEach(b => b.classList.toggle("on", b.dataset.id === id));
   if (!quiet) Snd.fx.blip();
 }
 function mapStep(d) {
-  const i = MAP_LOCS.findIndex(l => l.id === UI.map.sel);
-  mapSelect(MAP_LOCS[(i + d + MAP_LOCS.length) % MAP_LOCS.length].id);
+  const L = mapPlaces(), i = Math.max(0, L.findIndex(l => l.id === UI.map.sel));
+  mapSelect(L[(i + d + L.length) % L.length].id);
 }
 function mapFit() {
   const cv = $("mapCv");
@@ -8448,7 +9243,7 @@ function showMap(back) {
     "<div class=\"btns\"><button class=\"cmd\" id=\"mapClose\" type=\"button\">Close</button><button class=\"cmd\" id=\"mapJournal\" type=\"button\">Journal</button></div>", "map");
   UI.map = { sel: "market", back: back || closeModal };
   const host = $("mapLocs");
-  MAP_LOCS.forEach(l => {
+  mapPlaces().forEach(l => {
     const b = document.createElement("button");
     b.type = "button"; b.className = "mini"; b.dataset.id = l.id; b.textContent = l.short;
     b.addEventListener("click", () => { Snd.init(); mapSelect(l.id); });
@@ -8459,7 +9254,7 @@ function showMap(back) {
     const r = $("mapCv").getBoundingClientRect();
     const x = (ev.clientX - r.left) / r.width * MAP_W, y = (ev.clientY - r.top) / r.height * MAP_H;
     let best = null, bd = 20;
-    for (const l of MAP_LOCS) { const d = Math.hypot(l.x - x, l.y - y); if (d < bd) { bd = d; best = l; } }
+    for (const l of MAP_LOCS.concat([TENTH])) { const d = Math.hypot(l.x - x, l.y - y); if (d < bd && (l !== TENTH || d < 13)) { bd = d; best = l; } }
     if (best) mapSelect(best.id);
   });
   bindBtn("mapClose", () => UI.map.back());
@@ -8698,7 +9493,7 @@ const CREDIT_H = { big: 20, sub: 9, head: 12, line: 9, cast: 27 };
 function startCredits(from) {
   if (CREDITS) return;
   hideOverlay();
-  const raw = creditItems(from === "victory");
+  const raw = from === "camp" ? CAMP_CREDITS : creditItems(from === "victory");
   let y = 0;
   const items = raw.map(r => {
     const h = r[0] === "gap" ? r[1] : CREDIT_H[r[0]];
@@ -8714,6 +9509,7 @@ function endCredits() {
   CREDITS = null;
   Snd.fx.select();
   if (!G) return;
+  if (from === "camp") { campWake(); return; }
   if (from === "victory" && G.state === "victory") showVictory();
   else if (G.state === "title") { if (UI.scene) { UI.scene = null; showExtras("SCENES"); } else showTitle(); }
 }
@@ -8755,8 +9551,8 @@ function drawCredits(g) {
    never touch a save, a badge, the journal, a score or the locked seed.
    ===================================================================== */
 const extrasUnlocked = () => winsCount() > 0;
-const SOUND_TRACKS = [["title", "Wrong Turn"], ["market", "Crossroads Market"], ["dusk", "Dusk Rush"], ["flare", "Wayfinder Flare"], ["court", "Tree Law Hearing"], ["boss", "The Ridge Gate"], ["victory", "The Good Cup"]];
-const SOUND_JINGLES = [["fanfare", "Fanfare"], ["carol", "Carol"], ["stageClear", "Stage Clear"], ["level", "Level Up"], ["flare", "Flare"], ["bossIntro", "Gate Wakes"], ["bossDown", "Gate Falls"], ["bell", "Dusk Bell"], ["thunder", "Thunder"], ["swirl", "Encounter"], ["lose", "Lantern Out"]];
+const SOUND_TRACKS = [["title", "Wrong Turn"], ["market", "Crossroads Market"], ["dusk", "Dusk Rush"], ["flare", "Wayfinder Flare"], ["court", "Tree Law Hearing"], ["boss", "The Ridge Gate"], ["victory", "The Good Cup"], ["nook", "Off The Map"]];
+const SOUND_JINGLES = [["fanfare", "Fanfare"], ["carol", "Carol"], ["stageClear", "Stage Clear"], ["level", "Level Up"], ["flare", "Flare"], ["bossIntro", "Gate Wakes"], ["bossDown", "Gate Falls"], ["bell", "Dusk Bell"], ["thunder", "Thunder"], ["swirl", "Encounter"], ["wish", "An Answer"], ["lose", "Lantern Out"]];
 const castLast = (who, n) => () => CAST_QUESTS[who].steps[n].done;
 const SCENES = [
   { id: "opening", name: "The Wrong Turn", run: () => startOpening(true) },
@@ -8769,6 +9565,8 @@ const SCENES = [
   { id: "ending", name: "Merry Christmas", run: () => { sandboxGame({ state: "victory", stages: 3, day: 3, ending: { t: 0 } }); UI.scene = "ending"; hideOverlay(); Snd.fx.carol(1); } },
   { id: "ask", name: "The Last Ask", ok: () => endingCount() > 0, lines: () => SIDE_ASK, o: { stages: 2, day: 3, dayTime: 0 } },
   ...SIDE_ORDER.map(id => ({ id: "end_" + id, name: "Ending: " + SIDES[id].end.toLowerCase().replace(/(^| )[a-z]/g, m => m.toUpperCase()), ok: () => endingSeen(id), run: () => playEnding(id) })),
+  { id: "camp", name: "Fine. Camping.", ok: () => journalSeen("s_camp") > 0, run: () => { sandboxGame({ state: "cut", stages: 1, day: 2, dayTime: 70 }); UI.scene = "camp"; hideOverlay(); nookOpen("camp", endScene); campBegin(); } },
+  { id: "tenth", name: "The Tenth Place", ok: tenthFound, run: () => { UI.scene = null; enterRoom(() => showExtras("SCENES")); } },
   { id: "credits", name: "Credits", run: () => { UI.scene = "credits"; startCredits("title"); } }
 ];
 const GALLERY = [
@@ -8791,6 +9589,7 @@ function sandboxGame(o) {
   Dlg.clear(); FX.clear();
 }
 function leaveSandbox() {
+  NOOK = null; CREDITS = null;
   UI.scene = null; UI.snd = null; UI.fishHold = false;
   G = freshGame(); Dlg.clear(); FX.clear(); Snd.duck(1); Snd.fx.hissStop();
   G.weather.lv = 0;
@@ -9003,14 +9802,15 @@ function drawDemo(g) {
    ===================================================================== */
 const QUICK_GUARD = 350, QUICK_SLOTS = 6;
 UI.quick = { mode: "", at: 0, held: false };
-const quickLeave = () => (UI.scene ? endScene : G.opening ? skipOpening : null);
+const quickLeave = () => (UI.scene ? endScene : G.opening ? skipOpening : nookFull() && NOOK.kind !== "mimic" ? nookLeave : null);
 /* what the bar should show right now, or null when a menu is open */
 function quickModel() {
   if (!G || DEMO || $("overlay").classList.contains("show")) return null;
   const btn = (label, on, fn) => ({ label, on: !!on, fn });
   if (CREDITS) return { mode: "credits", hold: btn("SKIP", true, endCredits), row: [] };
   if (UI.scene === "ending") return { mode: "ending", hold: btn("LEAVE", true, endScene), row: [] };
-  if (Dlg.cut) return { mode: "cut", hold: btn("NEXT", true, () => Dlg.advance()), top: quickLeave() ? [btn(UI.scene ? "LEAVE" : "SKIP", true, quickLeave())] : [], row: [] };
+  if (Dlg.cut) return { mode: "cut", hold: btn("NEXT", true, () => Dlg.advance()), top: quickLeave() ? [btn(UI.scene || NOOK ? "LEAVE" : "SKIP", true, quickLeave())] : [], row: [] };
+  if (NOOK) return nookQuick(btn);
   if (inCourt()) {
     const B = G.battle;
     if (B.phase === "menu") return { mode: "menu", row: COURT_CMDS.map(c => btn(c.name, true, () => courtChoose(c.id))) };
@@ -9063,7 +9863,7 @@ function touchHit(x, y) {
   return null;
 }
 /* the corner label in the opening and the scene theater is a button too */
-function skipCorner(x, y) { const f = Dlg.cut && quickLeave(); if (!f || x < 232 || y < 158) return false; f(); return true; }
+function skipCorner(x, y) { const f = Dlg.cut && quickLeave(); if (!f || (NOOK && !UI.scene) || x < 232 || y < 158) return false; f(); return true; }
 /* the old secret works with swipes on the title screen: eight swipes, then two taps */
 let swipeAt = null;
 window.addEventListener("touchstart", ev => { const t = ev.changedTouches[0]; swipeAt = G && G.state === "title" && !DEMO && ev.touches.length === 1 && !(ev.target.closest && ev.target.closest("button")) ? [t.clientX, t.clientY] : null; }, { passive: true });
@@ -9417,7 +10217,7 @@ function runSelfTest() {
   /* ---- journal, hall of fame, epilogue ---- */
   t("journal has 57 unique entries across all tabs", () => {
     const ids = new Set(JOURNAL.map(e => e.id));
-    return JOURNAL.length === 57 && ids.size === 57 && JOURNAL_TABS.every(tab => JOURNAL.some(e => e.cat === tab)) && JOURNAL.every(e => noDash(e.name + e.text));
+    return JOURNAL_CORE.length === 57 && ids.size === JOURNAL.length && JOURNAL.length === 60 && JOURNAL_TABS.every(tab => JOURNAL.some(e => e.cat === tab)) && JOURNAL.every(e => noDash(e.name + e.text));
   });
   t("discovering an entry counts it once and queues a toast", () => {
     META.j = { seen: {}, shoos: {} }; META.toast = null;
@@ -9564,7 +10364,7 @@ function runSelfTest() {
   t("music data is valid and every game state maps to a track", () => {
     const names = Snd.tracks().join();
     const at = (o, f) => { play(o); if (f) f(); return musicFor(); };
-    return Snd.validate().length === 0 && names === "title,market,dusk,flare,boss,court,victory" &&
+    return Snd.validate().length === 0 && names === "nook,title,market,dusk,flare,boss,court,victory" &&
       at({ state: "title" }) === "title" && at({ dayTime: 3 }) === "market" && at({ dayTime: MARKET_LEN + 1 }) === "dusk" &&
       at({ dayTime: MARKET_LEN + 1 }, () => { G.flare.t = 5; }) === "flare" && at({ state: "victory" }) === "victory" && at({ state: "loss" }) === "none" &&
       at({ stages: 2, dayTime: MARKET_LEN + 1 }, () => { G.stock.planks = 20; G.stock.rivets = 20; startRepair(); }) === "boss";
@@ -9754,7 +10554,7 @@ function runSelfTest() {
     $("mapJournal").click(); const back = !!$("jgrid"); closeModal();
     return j && m && back && G.state === "play" && !!$("btnMap");
   });
-  t("the journal has a Quests tab and the journal count is 57", () => JOURNAL.length === 57 && JOURNAL_TABS.includes("QUESTS") && JOURNAL.filter(e => e.cat === "QUESTS").length === 16);
+  t("the journal has a Quests tab and the journal count is 57", () => JOURNAL_CORE.length === 57 && JOURNAL_TABS.includes("QUESTS") && JOURNAL.filter(e => e.cat === "QUESTS").length === 16);
 
   /* ---- the opening and the credits ---- */
   t("the opening has ten lines across four scenes with clean words from the cast", () =>
@@ -9971,7 +10771,7 @@ function runSelfTest() {
     return a && b && c && d;
   });
   t("thirty seven merit badges with unique ids, readable text and real icons", () =>
-    BADGE_DEFS.length === 37 && new Set(BADGE_DEFS.map(d => d.id)).size === 37 && BADGE_DEFS.every(d => d.name === d.name.toUpperCase() && noDash(d.name + d.desc) && !!ICON[d.ico] && (d.test || d.event)));
+    BADGE_CORE.length === 37 && new Set(BADGE_DEFS.map(d => d.id)).size === BADGE_DEFS.length && BADGE_DEFS.every(d => d.name === d.name.toUpperCase() && noDash(d.name + d.desc) && !!ICON[d.ico] && (d.test || d.event)));
   t("a badge is earned once, kept in the store, and extra toasts queue instead of overwriting", () => {
     calm(); Store.set("badges", {}); META.toast = null; META.toastQ = [];
     G.totalTrades = 1; G.nat20s = 1; badgeScan();
@@ -10306,9 +11106,70 @@ function runSelfTest() {
     showTitle(); const a = !!$("bMusic"); play(); pauseGame(false); const b = !!$("bMusic") && UI.paused; closeModal(); hideOverlay(); return a && b;
   });
 
+  /* ---- secrets ---- */
+  const lines = () => { let n = 0; while (Dlg.cut && n++ < 80) Dlg.advance(); return n; };
+  /* visitors get a screen wipe that automated browsers skip, so finish it by hand */
+  const flush = () => { const w = WIPE; WIPE = null; if (w && !w.fired) w.fn(); };
+  const pick = i => { NOOK.ask.t = 1; nookPick(i); lines(); };
+  const quiet = o => play(Object.assign({ day: 1, dayTime: 5, nextEvT: 999, nextReqT: 999 }, o));
+  t("the fire takes no for an answer, and costs nothing", () => {
+    quiet(); const was = [G.gold, G.fuel, G.dayTime].join();
+    inspect("fire"); const asked = NOOK && NOOK.ask && G.state === "cut"; for (let i = 0; i < 40; i++) update(0.05);
+    pick(1); return asked && !NOOK && G.state === "play" && [G.gold, G.fuel, G.dayTime].join() === was;
+  });
+  t("eight times yes ends in a tent, then back to the same second", () => {
+    quiet(); const was = [G.gold, G.fuel, G.dayTime, G.stages, G.xp].join();
+    const had = endingCount(); askFire();
+    for (let i = 0; i < FIRE_YES - 1; i++) pick(0);
+    const still = NOOK.kind === "fire"; NOOK.ask.t = 1; nookPick(0); flush(); const camp = NOOK.kind === "camp" && journalSeen("s_camp") > 0; renderWorld(); lines();
+    const roll = !!CREDITS; renderWorld(); endCredits(); lines();
+    return still && camp && roll && !NOOK && !CREDITS && G.state === "play" && [G.gold, G.fuel, G.dayTime, G.stages, G.xp].join() === was && endingCount() === had;
+  });
+  t("the crate gives five hints and then its teeth, once a run", () => {
+    quiet(); let kinds = [];
+    for (let i = 0; i < MIMIC_TAPS; i++) { kinds.push(!!NOOK); Dlg.clear(); inspect("crate"); }
+    const fight = NOOK && NOOK.kind === "mimic"; NOOK.result = "lost"; mimicEnd(); G.mimic.n = 5; inspect("crate");
+    return kinds.every(k => !k) && fight && !NOOK && G.mimic.done;
+  });
+  const brawl = (choose, grit) => {
+    quiet(); G.stats.grit = grit || 1; G.mimic.n = MIMIC_TAPS - 1; inspect("crate");
+    let steps = 0; while (NOOK && steps++ < 6000) { if (NOOK.phase === "menu") mimicDo(choose(NOOK)); update(0.05); if (steps % 40 === 0) renderWorld(); }
+    return steps;
+  };
+  t("the crate pays when it loses and never costs a thing when it wins", () => {
+    let won = 0, lost = 0, bad = 0;
+    for (let i = 0; i < 24; i++) {
+      const n = brawl(N => (N.lim >= 100 ? "limit" : i % 3 === 2 && G.stock.planks > 0 ? "feed" : i % 4 === 3 && N.hp > 10 ? "guard" : "bonk"));
+      const gold = G.gold - 65, s = G.stock;
+      if (n >= 6000 || G.state !== "play" || s.planks !== 2) bad++;
+      if (gold === MIMIC_PAY.gold && s.rivets === 1 + MIMIC_PAY.rivets) won++; else if (gold === 0 && s.rivets === 1) lost++; else bad++;
+    }
+    return { ok: !bad && won > lost, info: "won " + won + ", lost " + lost };
+  });
+  t("the crate rides the snapshot, and old saves load without one", () => {
+    quiet(); G.mimic = { n: 3, done: true }; takeSnapshot(); return G.snapshot.mimic.done && restoreMimic(undefined).n === 0 && restoreMimic({ n: 99, done: 1 }).n === 9;
+  });
+  t("the tenth place: off the list until it is found, and the sealed page stays shut", () => {
+    META.j.seen.s_room = 0; const nine = mapPlaces().length;
+    quiet(); openMap(); mapSelect("tenth"); drawMapNow(); const door = !!$("mapStep");
+    enterRoom(null); flush(); const inside = NOOK.kind === "room" && G.state === "cut"; renderWorld(); lines();
+    const ask = $("modal").querySelectorAll(".ini").length === 3; $("nkSay").click(); lines(); const out = !NOOK && G.state === "play" && !$("overlay").classList.contains("show");
+    enterRoom(null); flush(); lines(); $("modal").querySelector(".ini").dispatchEvent(new KeyboardEvent("keydown", { code: "Escape", bubbles: true, cancelable: true })); const esc = !NOOK && G.state === "play";
+    let open = 0; ["AAA", "ZZZ", "", null, "TREE", "a1"].concat(Object.keys(INI_REPLY)).forEach(k => { if (unseal(k)) open++; });
+    return nine === 9 && door && inside && ask && out && esc && mapPlaces().length === 10 && open === 0;
+  });
+  t("extra secrets never stand between anybody and the Gold Edition", () => JOURNAL.filter(e => e.bonus).length === 3 && BADGE_DEFS.filter(d => d.bonus).length === 2 && !JOURNAL_CORE.some(e => e.bonus) && !BADGE_CORE.some(d => d.bonus));
+  t("secret lines are plain ASCII with no dashes, and the shop talk is true", () => {
+    const text = JSON.stringify([FIRE_NO, CAMP_LINES, CAMP_CREDITS, MIMIC_BITES, MIMIC_CMDS, MIMIC_HINT, ROOM_LINES, ROOM_AGAIN, ROOM_WRONG, INI_REPLY]);
+    const worn = new Set(SPRITES_16X24.barnaby.join("").replace(/\./g, "")).size;
+    return noDash(text) && /^[\x20-\x7e]*$/.test(text) && worn === 10 && Object.keys(SPRITE_PALETTE).length === 16 && FIRE_NO.length === FIRE_YES - 1;
+  });
+  t("secret art is square: every row the same width, palette colors only", () => [WING_BODY, WING_UP, WING_DN, HEART].every(a => a.every(r => r.length === a[0].length && [...r].every(c => c in SPRITE_PALETTE))));
+  t("some initials get an answer, and most do not", () => /SARUAL/.test(hallReply("AAA")) && hallReply("QQX") === "" && hallReply("") === "" && Object.keys(INI_REPLY).every(k => k.length === 3 && SPEAKER_NAME[INI_REPLY[k][0]]));
+
   /* ---- put everything back ---- */
   Store.mem = null;
-  META.j = JSON.parse(j0); META.toast = null; META.toastQ = []; UI.fishHold = false; WIPE = null; PARADE = null; konamiAt = konami0; DEMO = null; UI.scene = null; UI.snd = null; UI.idle = 0; Snd.hush(1);
+  META.j = JSON.parse(j0); META.toast = null; META.toastQ = []; UI.fishHold = false; WIPE = null; PARADE = null; konamiAt = konami0; DEMO = null; NOOK = null; UI.scene = null; UI.snd = null; UI.idle = 0; Snd.hush(1);
   RNG.locked = rngSave.locked;
   if (rngSave.locked) RNG.init(rngSave.seed); else RNG.init((Date.now() ^ 0x9E3779B9) >>> 0);
   META.preLock = null; CREDITS = null; AMB.birds = [];

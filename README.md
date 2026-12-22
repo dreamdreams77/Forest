@@ -131,6 +131,7 @@ The sky follows the day clock through seven keyframes (dawn, morning, noon, afte
 - **Daily Detour:** one shared seed per calendar day, so everyone gets the same market and the same shocks. Your best score of the day is kept.
 - **Challenge a friend:** after an escape, **Challenge a Friend** on the victory card makes a link such as `?vs=93ci-79-s-kai-lw`. It holds your seed, your score, the difficulty and, if you like, your initials. Whoever opens it gets the same seed, the same opening prices and the same weather, plays on the difficulty you used, and sees your score as the target. The victory card then says who won, and they can send their own score back. Saves, Retry Day and New Run all keep the challenge. There is no server, so nothing is uploaded, and the score in a link is a boast and not a proof.
 - There is one secret code from the golden age of console games. Try it on the title screen.
+- There are other secrets. This file is not going to list them, and neither is Sarual. The Secrets tab of the journal is a fair place to start wondering.
 - Day changes and the title menu use a short dithered screen wipe. It is skipped when the operating system asks for reduced motion.
 
 ### Attract mode
@@ -220,7 +221,7 @@ Any standard gamepad works. The first button press connects it (a small toast co
 
 ## Self test
 
-Open `index.html?selftest` (add `?selftest` to the address). The game runs about 180 checks on itself in the page and shows a PASS or FAIL list: canvas size, palette rules, sprite grids, pure black and white pixels in rendered frames, seeded RNG, starting prices and elasticity, repair costs, recipes and their exact lines, haggle math, mood shifts, perks, request and event caps over many simulated days, journal and hall of fame rules, Detour Plus, Daily Detour, challenge links, the secret code, the screen wipe, the Ridge Gate boss rules, music data and state mapping, save and load, a fake gamepad, the sky at six times of day, the three questlines end to end, fishing from cast to catch, the map, the opening, the credits and every merit badge. It runs in memory, never touches your saved data, and puts the title screen back when it finishes. The result is also in the tab title and in `window.__selftest`.
+Open `index.html?selftest` (add `?selftest` to the address). The game runs about 190 checks on itself in the page and shows a PASS or FAIL list: canvas size, palette rules, sprite grids, pure black and white pixels in rendered frames, seeded RNG, starting prices and elasticity, repair costs, recipes and their exact lines, haggle math, mood shifts, perks, request and event caps over many simulated days, journal and hall of fame rules, Detour Plus, Daily Detour, challenge links, the secret code, the screen wipe, the Ridge Gate boss rules, music data and state mapping, save and load, a fake gamepad, the sky at six times of day, the three questlines end to end, fishing from cast to catch, the map, the opening, the credits and every merit badge. It runs in memory, never touches your saved data, and puts the title screen back when it finishes. The result is also in the tab title and in `window.__selftest`.
 
 ## How it is built
 
