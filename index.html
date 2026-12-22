@@ -8,18 +8,19 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Crect width='8' height='8' fill='%23181d2c'/%3E%3Crect x='3' width='2' height='1' fill='%2369758c'/%3E%3Crect x='2' y='1' width='4' height='1' fill='%23b86b28'/%3E%3Crect x='2' y='2' width='4' height='4' fill='%23e89c3a'/%3E%3Crect x='3' y='3' width='2' height='2' fill='%23ffd97d'/%3E%3Crect x='2' y='6' width='4' height='1' fill='%23b86b28'/%3E%3C/svg%3E">
 <style>
 :root{
+  --fs:1;
   --ink:#181d2c; --parch:#f0e4cc; --gold:#ffd97d; --amber:#e89c3a; --brass:#b86b28;
   --crema:#c9966b; --wax:#a63437; --moss:#4d7858; --slate:#3d4659; --slate2:#69758c;
   --pine:#2f5a52; --win-top:#3257d8; --win-mid:#1c2fa4; --win-bot:#0e1a66;
 }
 *{box-sizing:border-box}
 html,body{margin:0;min-height:100%;background:var(--ink);color:var(--parch);
-  font-family:"Courier New",ui-monospace,Menlo,Consolas,monospace;font-size:13px;line-height:1.3;
+  font-family:"Courier New",ui-monospace,Menlo,Consolas,monospace;font-size:calc(13px*var(--fs));line-height:1.3;
   -webkit-font-smoothing:none}
 body{overflow-x:hidden}
 button{font-family:inherit;font-size:inherit;color:inherit;cursor:pointer}
 #app{max-width:1380px;margin:0 auto;padding:8px;display:grid;gap:8px;
-  grid-template-columns:minmax(0,1fr) 372px;
+  grid-template-columns:minmax(0,1fr) calc(212px + 160px*var(--fs));
   grid-template-areas:"top top" "hud hud" "stage side" "bottom side";align-items:start}
 @media (max-width:1000px){
   #app{grid-template-columns:minmax(0,1fr);grid-template-areas:"top" "hud" "stage" "bottom" "side"}
@@ -28,7 +29,7 @@ button{font-family:inherit;font-size:inherit;color:inherit;cursor:pointer}
   html,body{height:100%;overflow:hidden}
   #app{height:100vh;height:100dvh;grid-template-rows:auto auto auto minmax(0,1fr)}
   #side{align-self:stretch;overflow-y:auto;min-height:0;padding-right:2px;scrollbar-width:thin;scrollbar-color:var(--slate2) var(--ink)}
-  #bottom{align-self:start;height:196px}
+  #bottom{align-self:start;height:calc(196px*var(--fs))}
   #bottom>.win{height:100%;overflow:hidden}
   #dlg{min-height:0}
 }
@@ -36,7 +37,7 @@ button{font-family:inherit;font-size:inherit;color:inherit;cursor:pointer}
 .win{background:linear-gradient(180deg,var(--win-top) 0%,var(--win-mid) 46%,var(--win-bot) 100%);
   border:4px double var(--parch);border-radius:6px;padding:6px 9px;
   box-shadow:0 4px 0 #0b0e1c,0 9px 18px rgba(24,29,44,.7);text-shadow:1px 1px 0 var(--ink);position:relative}
-.win .title{color:var(--gold);letter-spacing:2px;font-weight:bold;margin:0 0 4px;font-size:12px}
+.win .title{color:var(--gold);letter-spacing:2px;font-weight:bold;margin:0 0 4px;font-size:calc(12px*var(--fs))}
 .cmd{background:linear-gradient(180deg,#3d63e4,#1d33ad);border:2px solid var(--parch);border-radius:4px;
   padding:5px 9px;text-shadow:1px 1px 0 var(--ink);box-shadow:0 2px 0 #0b0e1c;text-transform:none}
 .cmd:hover:not(:disabled){color:var(--gold);border-color:var(--gold)}
@@ -44,14 +45,14 @@ button{font-family:inherit;font-size:inherit;color:inherit;cursor:pointer}
 .cmd:disabled{opacity:.42;cursor:not-allowed}
 .cmd.on{border-color:var(--gold);color:var(--gold);background:linear-gradient(180deg,#5a7cff,#2a44c8)}
 .cmd.on::before{content:"\25B6 ";color:var(--amber)}
-.cmd.sm{padding:3px 7px;font-size:12px}
-.mini{background:transparent;border:2px solid var(--parch);border-radius:4px;padding:2px 7px;font-size:11px}
+.cmd.sm{padding:3px 7px;font-size:calc(12px*var(--fs))}
+.mini{background:transparent;border:2px solid var(--parch);border-radius:4px;padding:2px 7px;font-size:calc(11px*var(--fs))}
 .mini:hover:not(:disabled){color:var(--gold);border-color:var(--gold)}
 .mini:disabled{opacity:.45;cursor:not-allowed}
 /* ---------- top bar and HUD ---------- */
 #top{grid-area:top;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:4px 9px}
-#top h1{margin:0;font-size:16px;letter-spacing:3px;color:var(--gold)}
-#goal{flex:1 1 200px;min-width:0;font-size:12px;color:var(--parch);text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:2px 8px;background:var(--ink);border:2px solid var(--slate2);border-radius:3px;min-height:22px}
+#top h1{margin:0;font-size:calc(16px*var(--fs));letter-spacing:3px;color:var(--gold)}
+#goal{flex:1 1 200px;min-width:0;font-size:calc(12px*var(--fs));color:var(--parch);text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:2px 8px;background:var(--ink);border:2px solid var(--slate2);border-radius:3px;min-height:22px}
 #goal b{color:var(--gold)}
 #goal:empty{visibility:hidden}
 @media (max-width:1000px){#goal{white-space:normal;order:3;flex-basis:100%}}
@@ -60,7 +61,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-o
 #toggles{display:flex;gap:6px;flex-wrap:wrap}
 #hud{grid-area:hud;display:flex;gap:10px 14px;align-items:center;flex-wrap:wrap;padding:5px 9px}
 .hf{display:flex;align-items:center;gap:6px;white-space:nowrap}
-.hf .k{color:var(--gold);font-size:11px;letter-spacing:1px}
+.hf .k{color:var(--gold);font-size:calc(11px*var(--fs));letter-spacing:1px}
 .hf b{min-width:34px;text-align:right}
 .hf.wide{flex:1 1 150px;min-width:150px}
 .bar{position:relative;flex:1;height:12px;background:var(--ink);border:2px solid var(--parch);border-radius:3px;overflow:hidden}
@@ -86,13 +87,13 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-o
 #dlg{display:flex;gap:10px;min-height:118px}
 #portraitBox{flex:0 0 78px;height:78px;background:var(--slate);border:3px double var(--parch);border-radius:3px;display:flex;align-items:flex-end;justify-content:center;overflow:hidden}
 #portrait{width:72px;height:72px;image-rendering:pixelated}
-#dlgBody{flex:1;min-width:0;font-size:13px;display:flex;flex-direction:column}
+#dlgBody{flex:1;min-width:0;font-size:calc(13px*var(--fs));display:flex;flex-direction:column}
 #dlgLog{flex:1 1 auto;min-height:0;overflow:hidden}
 #dlgBody.hasBoard #dlgLog{display:flex;flex-direction:column;justify-content:flex-end}
 #dlgBody.hasBoard #dlgLog p:nth-last-child(n+3){display:none}
-#board{flex:none;margin-top:5px;background:var(--ink);border:2px solid var(--amber);border-radius:4px;padding:3px 7px 5px;font-size:12px}
+#board{flex:none;margin-top:5px;background:var(--ink);border:2px solid var(--amber);border-radius:4px;padding:3px 7px 5px;font-size:calc(12px*var(--fs))}
 #board.event{border-color:var(--gold)}
-#board .bh{display:flex;justify-content:space-between;gap:8px;color:var(--gold);letter-spacing:1px;font-weight:bold;font-size:11px}
+#board .bh{display:flex;justify-content:space-between;gap:8px;color:var(--gold);letter-spacing:1px;font-weight:bold;font-size:calc(11px*var(--fs))}
 #board .bx{margin:1px 0 4px;color:var(--parch);line-height:1.3}
 #board .bb{display:flex;gap:6px;flex-wrap:wrap}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
@@ -100,90 +101,90 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-o
 #dlgLog p:last-child{opacity:1}
 #dlgLog .who{color:var(--gold);margin-right:6px;letter-spacing:1px}
 #dlgLog .act{font-style:italic}
-#dlgHint{position:absolute;right:10px;bottom:4px;color:var(--gold);font-size:11px;display:none}
+#dlgHint{position:absolute;right:10px;bottom:4px;color:var(--gold);font-size:calc(11px*var(--fs));display:none}
 #dlg.cut #dlgHint{display:block;animation:blink 1s steps(2) infinite}
 @keyframes blink{50%{opacity:.2}}
 #verbs .vrow{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:5px}
 #targets{display:flex;flex-wrap:wrap;gap:3px 4px;margin-bottom:5px;min-height:20px}
-#targets .chip{background:var(--ink);border:2px solid var(--slate2);border-radius:10px;padding:0 7px;font-size:11px}
+#targets .chip{background:var(--ink);border:2px solid var(--slate2);border-radius:10px;padding:0 7px;font-size:calc(11px*var(--fs))}
 #targets .chip:hover{border-color:var(--gold);color:var(--gold)}
-#targets .lbl{font-size:11px;color:var(--gold);align-self:center}
+#targets .lbl{font-size:calc(11px*var(--fs));color:var(--gold);align-self:center}
 /* ---------- side: market and sheet ---------- */
 #side{grid-area:side;display:grid;gap:8px;min-width:0}
-#news{min-height:44px;background:var(--ink);border:2px solid var(--slate2);border-radius:3px;padding:4px 6px;margin-bottom:6px;font-size:12px;color:var(--parch)}
+#news{min-height:44px;background:var(--ink);border:2px solid var(--slate2);border-radius:3px;padding:4px 6px;margin-bottom:6px;font-size:calc(12px*var(--fs));color:var(--parch)}
 #news b{color:var(--gold)}
 .mrow{background:rgba(24,29,44,.45);border:2px solid transparent;border-radius:4px;padding:4px 5px;margin-bottom:5px;cursor:pointer}
 .mrow.sel{border-color:var(--gold);background:rgba(24,29,44,.7)}
 .mrow .r1{display:flex;align-items:center;gap:6px}
 .mrow .nm{flex:1;font-weight:bold}
 .mrow .have{color:var(--gold)}
-.mrow .tag{font-size:10px;color:var(--ink);background:var(--amber);border-radius:3px;padding:0 4px;text-shadow:none;display:none}
+.mrow .tag{font-size:calc(10px*var(--fs));color:var(--ink);background:var(--amber);border-radius:3px;padding:0 4px;text-shadow:none;display:none}
 .mrow .tag.bad{background:var(--wax);color:var(--parch)}
-.mrow .odds{font-size:10px;color:var(--parch);background:var(--slate2);border-radius:3px;padding:0 4px;text-shadow:none;display:none}
+.mrow .odds{font-size:calc(10px*var(--fs));color:var(--parch);background:var(--slate2);border-radius:3px;padding:0 4px;text-shadow:none;display:none}
 .mrow.sel .odds.on{display:inline-block}
 .mrow .r2{display:flex;align-items:center;gap:6px;margin-top:3px}
 canvas.spark{width:104px;height:26px;image-rendering:pixelated;background:var(--ink);border:1px solid var(--slate2);flex:0 0 auto}
-.mrow .pr{display:flex;flex-direction:column;font-size:11px;flex:1;min-width:0;line-height:1.25}
+.mrow .pr{display:flex;flex-direction:column;font-size:calc(11px*var(--fs));flex:1;min-width:0;line-height:1.25}
 .mrow .pr .up{color:var(--gold)}
 .mrow .bt{display:flex;gap:4px}
 canvas.ic{width:24px;height:24px;image-rendering:pixelated;flex:0 0 auto}
-.stat{display:grid;grid-template-columns:78px 1fr auto;gap:6px;align-items:center;margin-bottom:5px;font-size:12px}
+.stat{display:grid;grid-template-columns:calc(78px*var(--fs)) 1fr auto;gap:6px;align-items:center;margin-bottom:5px;font-size:calc(12px*var(--fs))}
 .stat .pips{display:flex;gap:2px}
 .stat .pips span{width:9px;height:9px;background:var(--ink);border:1px solid var(--parch)}
 .stat .pips span.f{background:var(--amber)}
-.stat small{display:block;color:var(--crema);font-size:10px}
+.stat small{display:block;color:var(--crema);font-size:calc(10px*var(--fs))}
 #xpline{display:flex;justify-content:space-between;color:var(--gold);margin-bottom:6px}
 #satchel,#buffs{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:6px}
 #gear{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-bottom:6px}
-.gslot{background:var(--ink);border:2px dashed var(--slate2);border-radius:4px;padding:3px 4px;font-size:10px;line-height:1.2;min-height:46px;display:flex;flex-direction:column;gap:2px;color:var(--slate2);text-shadow:none}
-.gslot .gh{display:flex;align-items:center;gap:4px;letter-spacing:1px;font-size:10px}
+.gslot{background:var(--ink);border:2px dashed var(--slate2);border-radius:4px;padding:3px 4px;font-size:calc(10px*var(--fs));line-height:1.2;min-height:46px;display:flex;flex-direction:column;gap:2px;color:var(--slate2);text-shadow:none}
+.gslot .gh{display:flex;align-items:center;gap:4px;letter-spacing:1px;font-size:calc(10px*var(--fs))}
 .gslot .ic{opacity:.35}
 .gslot.on{border-style:solid;border-color:var(--gold);color:var(--parch)}
 .gslot.on .ic{opacity:1}
 .gslot.on .gh{color:var(--gold)}
 #perks{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}
-#quest{font-size:11px;line-height:1.35;margin-bottom:6px;color:var(--parch)}
+#quest{font-size:calc(11px*var(--fs));line-height:1.35;margin-bottom:6px;color:var(--parch)}
 #quest b{color:var(--gold)}
 .trust{display:grid;gap:3px;margin-bottom:5px}
-.trow{display:flex;align-items:center;gap:6px;font-size:11px}
-.trow b{width:62px;color:var(--parch);font-weight:normal;letter-spacing:1px}
-.trow small{color:var(--crema);font-size:10px}
+.trow{display:flex;align-items:center;gap:6px;font-size:calc(11px*var(--fs))}
+.trow b{width:calc(62px*var(--fs));color:var(--parch);font-weight:normal;letter-spacing:1px}
+.trow small{color:var(--crema);font-size:calc(10px*var(--fs))}
 .trow .pips{display:flex;gap:2px}
 .trow .pips span{width:9px;height:9px;background:var(--ink);border:1px solid var(--parch)}
 .trow .pips span.f{background:var(--amber)}
-.qline{font-size:11px;line-height:1.35}
-.gold{color:var(--gold);font-size:11px;letter-spacing:1px}
-.perk{background:var(--ink);border:2px solid var(--slate2);border-radius:10px;padding:0 7px;font-size:10px;color:var(--slate2);text-shadow:none;cursor:help}
+.qline{font-size:calc(11px*var(--fs));line-height:1.35}
+.gold{color:var(--gold);font-size:calc(11px*var(--fs));letter-spacing:1px}
+.perk{background:var(--ink);border:2px solid var(--slate2);border-radius:10px;padding:0 7px;font-size:calc(10px*var(--fs));color:var(--slate2);text-shadow:none;cursor:help}
 .perk.on{border-color:var(--amber);color:var(--gold)}
-.plus{color:var(--ink);background:var(--amber);border-radius:3px;padding:0 5px;font-size:10px;min-width:0!important;text-shadow:none}
+.plus{color:var(--ink);background:var(--amber);border-radius:3px;padding:0 5px;font-size:calc(10px*var(--fs));min-width:0!important;text-shadow:none}
 .jtabs{display:flex;flex-wrap:wrap;gap:5px;margin:4px 0 8px}
 .jtabs .mini.on{border-color:var(--gold);color:var(--gold)}
 .jgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px;max-height:44vh;overflow-y:auto;padding-right:3px}
-.jcard{display:flex;gap:8px;background:var(--ink);border:2px solid var(--slate2);border-radius:4px;padding:5px;font-size:12px;line-height:1.3;text-shadow:none}
+.jcard{display:flex;gap:8px;background:var(--ink);border:2px solid var(--slate2);border-radius:4px;padding:5px;font-size:calc(12px*var(--fs));line-height:1.3;text-shadow:none}
 .jcard.known{border-color:var(--amber)}
 .jcard b{color:var(--gold)}
-.jcard small{display:block;color:var(--crema);font-size:10px;margin-top:2px}
+.jcard small{display:block;color:var(--crema);font-size:calc(10px*var(--fs));margin-top:2px}
 .jic{flex:0 0 40px;width:40px;height:40px;image-rendering:pixelated}
-.hof{width:100%;border-collapse:collapse;font-size:12px;margin:4px 0}
-.hof th{color:var(--gold);text-align:left;font-weight:normal;letter-spacing:1px;font-size:10px}
+.hof{width:100%;border-collapse:collapse;font-size:calc(12px*var(--fs));margin:4px 0}
+.hof th{color:var(--gold);text-align:left;font-weight:normal;letter-spacing:1px;font-size:calc(10px*var(--fs))}
 .hof td,.hof th{padding:2px 6px;border-bottom:1px solid var(--slate2)}
 .hof tr.me td{color:var(--gold)}
 .hof td.n{text-align:right}
 .inis{display:flex;gap:6px;margin:6px 0}
-.ini{width:40px;height:44px;text-align:center;font-family:inherit;font-size:26px;background:var(--ink);color:var(--gold);border:3px solid var(--parch);border-radius:4px;text-transform:uppercase;padding:0}
+.ini{width:40px;height:44px;text-align:center;font-family:inherit;font-size:calc(26px*var(--fs));background:var(--ink);color:var(--gold);border:3px solid var(--parch);border-radius:4px;text-transform:uppercase;padding:0}
 .ini:focus{border-color:var(--gold);outline:none}
 .epi p{margin:0 0 6px}
-.sat{background:var(--ink);border:2px solid var(--slate2);border-radius:4px;padding:3px;display:flex;align-items:center;gap:4px;font-size:11px}
+.sat{background:var(--ink);border:2px solid var(--slate2);border-radius:4px;padding:3px;display:flex;align-items:center;gap:4px;font-size:calc(11px*var(--fs))}
 .sat:hover{border-color:var(--gold)}
 .sat.used{opacity:.5}
-.buff{background:var(--ink);border:2px solid var(--amber);border-radius:10px;padding:1px 8px;font-size:11px;color:var(--gold)}
-.hint{font-size:11px;color:var(--crema)}
+.buff{background:var(--ink);border:2px solid var(--amber);border-radius:10px;padding:1px 8px;font-size:calc(11px*var(--fs));color:var(--gold)}
+.hint{font-size:calc(11px*var(--fs));color:var(--crema)}
 /* ---------- overlay screens ---------- */
 #overlay{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(24,29,44,.84);z-index:50;padding:12px;overflow:auto}
 #overlay.show{display:flex}
 #overlay.map .modal{max-width:1040px;width:auto}
 #mapCv{display:block;image-rendering:pixelated;border:3px solid var(--parch);border-radius:3px;background:var(--ink);cursor:pointer;margin:0 auto 8px;max-width:100%}
-#mapInfo{background:var(--ink);border:2px solid var(--slate2);border-radius:4px;padding:6px 8px;font-size:12px;line-height:1.35;text-shadow:none;margin-bottom:6px}
+#mapInfo{background:var(--ink);border:2px solid var(--slate2);border-radius:4px;padding:6px 8px;font-size:calc(12px*var(--fs));line-height:1.35;text-shadow:none;margin-bottom:6px}
 #mapInfo b{color:var(--gold)}
 .maplocs{display:flex;flex-wrap:wrap;gap:4px}
 #overlay.victory{background:rgba(24,29,44,.25);align-items:flex-end}
@@ -191,25 +192,80 @@ canvas.ic{width:24px;height:24px;image-rendering:pixelated;flex:0 0 auto}
 #overlay.title .modal{pointer-events:auto;max-width:660px}
 #overlay.title .cast b{color:var(--gold)}
 .modal{max-width:560px;width:100%}
-.modal h2{margin:0 0 6px;color:var(--gold);letter-spacing:2px;font-size:18px}
+.modal h2{margin:0 0 6px;color:var(--gold);letter-spacing:2px;font-size:calc(18px*var(--fs))}
 .modal p{margin:0 0 8px}
 .modal .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.modal .btns.small{margin-top:7px}
 .modal ul{margin:0 0 8px 16px;padding:0}
 .modal li{margin-bottom:3px}
 .slotrow{display:flex;gap:10px;align-items:center;margin:6px 0 10px}
 .slot{flex:1;min-height:42px;background:var(--ink);border:2px dashed var(--slate2);border-radius:4px;padding:5px;display:flex;align-items:center;gap:6px}
 .slot.full{border-style:solid;border-color:var(--gold)}
-.banner{color:var(--gold);font-size:19px;line-height:1.3;margin:6px 0}
+.banner{color:var(--gold);font-size:calc(19px*var(--fs));line-height:1.3;margin:6px 0}
 /* ---------- debug console ---------- */
-#dbg{position:absolute;inset:6px;display:none;flex-direction:column;gap:4px;background:rgba(14,26,102,.9);border:3px double var(--parch);border-radius:4px;padding:6px 8px;z-index:20;line-height:1.25;font-size:11px;text-shadow:none}
+#dbg{position:absolute;inset:6px;display:none;flex-direction:column;gap:4px;background:rgba(14,26,102,.9);border:3px double var(--parch);border-radius:4px;padding:6px 8px;z-index:20;line-height:1.25;font-size:calc(11px*var(--fs));text-shadow:none}
 #dbg.show{display:flex}
 #dbgStats{color:var(--gold);display:flex;flex-wrap:wrap;gap:4px 14px}
 #dbgStates{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:1px 10px;color:var(--parch);max-height:22%;overflow:hidden}
 #dbgLog{flex:1;overflow-y:auto;background:var(--ink);border:2px solid var(--slate2);padding:4px 6px;white-space:pre-wrap;word-break:break-word}
 #dbgLog .w{color:var(--gold)}
 #dbgIn{display:flex;gap:6px;align-items:center}
-#dbgIn input{flex:1;background:var(--ink);color:var(--parch);border:2px solid var(--slate2);padding:3px 5px;font-family:inherit;font-size:12px;outline:none}
+#dbgIn input{flex:1;background:var(--ink);color:var(--parch);border:2px solid var(--slate2);padding:3px 5px;font-family:inherit;font-size:calc(12px*var(--fs));outline:none}
 #dbgIn input:focus{border-color:var(--gold)}
+/* ---------- options, control test, extras ---------- */
+.optrow{display:grid;grid-template-columns:calc(138px*var(--fs)) minmax(0,1fr);gap:3px 8px;align-items:center;margin-bottom:7px}
+.optrow .ol{color:var(--gold);font-size:calc(11px*var(--fs));letter-spacing:1px}
+.optrow .ob{display:flex;flex-wrap:wrap;gap:5px}
+.optrow .onote{grid-column:1 / -1}
+.ob .mini,.snd .mini{background:var(--ink);min-height:26px}
+.mini.on{border-color:var(--gold);color:var(--ink);background:var(--gold);text-shadow:none}
+.jtabs .mini.on{color:var(--gold);background:transparent;text-shadow:inherit}
+.optsample{background:var(--ink);border:2px solid var(--slate2);border-radius:4px;padding:5px 8px;font-size:calc(13px*var(--fs));min-height:calc(46px*var(--fs));text-shadow:none}
+.optsample b{color:var(--gold)}
+.ctgrid{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px}
+.ctb{background:var(--ink);border:2px solid var(--slate2);border-radius:4px;padding:3px 8px;font-size:calc(12px*var(--fs));color:var(--crema);text-shadow:none}
+.ctb.seen{border-color:var(--moss);color:var(--parch)}
+.ctb.now{background:var(--gold);border-color:var(--gold);color:var(--ink)}
+.snd{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px}
+.sh{color:var(--gold);font-size:calc(11px*var(--fs));letter-spacing:1px;margin:4px 0}
+#galCv{display:block;image-rendering:pixelated;width:192px;height:192px;border:3px solid var(--parch);border-radius:3px;background:var(--ink);flex:0 0 auto}
+.gal{display:flex;gap:12px;flex-wrap:wrap}
+.gal .gt{flex:1 1 200px;font-size:calc(12px*var(--fs))}
+.gal .gt b{color:var(--gold)}
+/* ---------- larger text on a desktop: let the page scroll instead of clipping ---------- */
+@media (min-width:1001px) and (min-height:540px){
+  .bigtext,.bigtext body{height:auto;overflow-y:auto}
+  .bigtext #app{height:auto}
+  .bigtext #stage{position:sticky;top:0;z-index:5;background:var(--ink)}
+  .bigtext #side{overflow:visible}
+  .bigtext #bottom{height:auto}
+  .bigtext #bottom>.win{height:auto;overflow:visible}
+}
+/* ---------- phones: the scene stays pinned while the controls scroll ---------- */
+@media (max-width:480px){.optrow{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:700px){
+  #app{padding:0 8px 8px;gap:6px;grid-template-areas:"stage" "top" "hud" "bottom" "side"}
+  #stage{position:sticky;top:0;z-index:5;margin:0 -8px;background:var(--ink)}
+  #stagewrap{border-width:0}
+}
+@media (min-width:600px) and (max-height:539px){
+  #app{padding:0 8px 8px;gap:6px;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);grid-template-areas:"stage top" "stage hud" "stage bottom" "stage side";grid-template-rows:auto auto auto 1fr}
+  #stage{position:sticky;top:0;margin:0}
+  #stagewrap{border-width:0}
+  #bottom{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:700px),(min-width:600px) and (max-height:539px){
+  #top h1,#btnSfx,#btnMusic,#btnCrt{display:none}
+  #toggles{flex:1 1 100%;gap:4px;justify-content:space-between}
+  #toggles .mini{flex:1 1 auto;padding:2px 4px}
+  #top,#hud{padding:4px 6px}
+  #hud{gap:4px 10px}
+  #dlg{min-height:96px}
+}
+@media (pointer:coarse){
+  .cmd,.mini,.ob .mini,.snd .mini,#targets .chip{min-height:36px}
+  .cmd.sm{padding:6px 10px}
+}
 </style>
 </head>
 <body>
@@ -224,6 +280,7 @@ canvas.ic{width:24px;height:24px;image-rendering:pixelated;flex:0 0 auto}
       <button class="mini" id="btnPause" type="button">PAUSE</button>
       <button class="mini" id="btnMap" type="button">MAP</button>
       <button class="mini" id="btnJournal" type="button">JOURNAL</button>
+      <button class="mini" id="btnOpt" type="button">OPTIONS</button>
       <button class="mini" id="btnHelp" type="button">HELP</button>
     </div>
   </header>
@@ -272,6 +329,7 @@ canvas.ic{width:24px;height:24px;image-rendering:pixelated;flex:0 0 auto}
         <button id="btnRefuel" class="cmd sm" type="button">Refuel Lantern</button>
         <button id="btnRepair" class="cmd sm" type="button">Repair Waypost</button>
         <button id="btnFish" class="cmd sm" type="button">Cast Line</button>
+        <button id="btnCourt" class="cmd sm" type="button">Tree Law Hearing</button>
       </div>
       <div class="hint" id="verbHint"></div>
     </div>
@@ -650,7 +708,8 @@ function textW(str) { return str.length * 4 - 1; }
    ===================================================================== */
 const Snd = (() => {
   let ctx = null, master = null, sfxBus = null, musBus = null, noiseBuf = null;
-  const st = { sfx: true, music: true, duck: 1, paused: false };
+  const st = { sfx: true, music: true, duck: 1, paused: false, hush: 1 };
+  let rainBus = null;
   let hiss = null, musicTimer = null, nextT = 0, step = 0, analyser = null, anaBuf = null;
   const mf = m => 440 * Math.pow(2, (m - 69) / 12);
   function init() {
@@ -660,7 +719,7 @@ const Snd = (() => {
     ctx = new AC();
     master = ctx.createGain(); master.gain.value = 0.9; master.connect(ctx.destination);
     analyser = ctx.createAnalyser(); analyser.fftSize = 1024; anaBuf = new Float32Array(1024); master.connect(analyser);
-    sfxBus = ctx.createGain(); sfxBus.gain.value = st.sfx ? 0.9 : 0; sfxBus.connect(master);
+    sfxBus = ctx.createGain(); sfxBus.gain.value = st.sfx ? 0.9 * st.hush : 0; sfxBus.connect(master);
     musBus = ctx.createGain(); musBus.gain.value = st.music ? 0.5 * st.duck : 0; musBus.connect(master);
     noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
     const d = noiseBuf.getChannelData(0);
@@ -696,6 +755,14 @@ const Snd = (() => {
     src.start(t0, Math.random() * 0.5);
     if (!o.loop) src.stop(t0 + o.dur + 0.05);
     return { src, g, flt };
+  }
+  /* an endless filtered noise bed that starts silent */
+  function noiseLoop() {
+    const src = ctx.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
+    const flt = ctx.createBiquadFilter(); flt.type = "bandpass"; flt.frequency.value = 2600; flt.Q.value = 0.4;
+    const g = ctx.createGain(); g.gain.value = 0;
+    src.connect(flt); flt.connect(g); g.connect(sfxBus); src.start();
+    return { src, g, v: 0 };
   }
   /* a square plus an octave-down saw reads as a small brass section */
   const brass = (fs, d, dur, vol) => fs.forEach(f => {
@@ -782,6 +849,15 @@ const Snd = (() => {
       tone({ f: 64, f2: 38, dur: 1.6, vol: 0.16, type: "sawtooth", attack: 0.05 });
       tone({ f: 98, dur: 1.8, vol: 0.1, type: "sine", delay: 0.1 }); tone({ f: 147, dur: 1.6, vol: 0.05, type: "sine", delay: 0.1 });
       brass([82], 0.35, 0.5, 0.06); brass([87], 0.9, 0.9, 0.06);
+    },
+    /* weather and the encounter swirl */
+    thunder() {
+      noise({ freq: 240, q: 0.5, dur: 1.6, vol: 0.2, delay: 0.25 }); noise({ freq: 90, q: 0.7, dur: 2.2, vol: 0.24, delay: 0.4 });
+      tone({ f: 70, f2: 34, dur: 1.8, vol: 0.1, type: "sine", delay: 0.35, attack: 0.05 });
+    },
+    swirl() {
+      tone({ f: 180, f2: 1500, dur: 0.5, vol: 0.07, type: "sawtooth" }); tone({ f: 1500, f2: 220, dur: 0.55, vol: 0.07, type: "square", delay: 0.5 });
+      noise({ freq: 1400, q: 0.6, dur: 1.0, vol: 0.06 });
     },
     bossHit() {
       tone({ f: 180, f2: 90, dur: 0.18, vol: 0.2, type: "sine" });
@@ -876,6 +952,22 @@ const Snd = (() => {
         { c: [60, 64, 67], b: 48, l: [[0, 76, 1], [1, 79, 1], [2, 84, 2], [4, 83, 1], [5, 79, 1], [6, 76, 2]] },
         { c: [62, 66, 69], b: 50, l: [[0, 78, 1], [1, 81, 1], [2, 86, 2], [4, 85, 1], [5, 81, 1], [6, 78, 2]] },
         { c: [59, 63, 66], b: 47, l: [[0, 75, 1], [1, 78, 1], [2, 83, 2], [4, 87, 2], [6, 86, 1], [7, 83, 1]] }
+      ]
+    },
+    /* a pompous little minor key march for the hearing */
+    court: {
+      bpm: 126, up: 0.05, arp: { p: [0, 2, 1, 2, 0, 2, 1, 2], vol: 0.022, type: "square", oct: 12 }, arp2: 0.016,
+      bass: { at: [0, 2, 4, 6], vol: 0.07, len: 1.1, type: "triangle", fifth: true }, lead: { vol: 0.04, type: "square" },
+      drums: { k: "x...x...", s: "..x...xx", h: "x.x.x.x.", k2: "x.x.x.x." },
+      bars: [
+        { c: [55, 58, 62], b: 43, l: [[0, 74, 1], [1, 74, 1], [2, 79, 2], [4, 78, 1], [5, 79, 1], [6, 74, 2]] },
+        { c: [55, 58, 62], b: 43, l: [[0, 70, 1], [1, 72, 1], [2, 74, 2], [4, 70, 2], [6, 67, 2]] },
+        { c: [60, 63, 67], b: 48, l: [[0, 75, 1], [1, 75, 1], [2, 79, 2], [4, 77, 1], [5, 75, 1], [6, 72, 2]] },
+        { c: [62, 66, 69], b: 50, l: [[0, 74, 1], [1, 72, 1], [2, 70, 1], [3, 69, 1], [4, 66, 2], [6, 74, 2]] },
+        { c: [55, 58, 62], b: 43, l: [[0, 79, 1], [1, 79, 1], [2, 82, 2], [4, 81, 1], [5, 79, 1], [6, 74, 2]] },
+        { c: [63, 67, 70], b: 51, l: [[0, 75, 2], [2, 79, 2], [4, 82, 2], [6, 79, 2]] },
+        { c: [60, 63, 67], b: 48, l: [[0, 84, 1], [1, 82, 1], [2, 79, 2], [4, 75, 2], [6, 72, 2]] },
+        { c: [62, 66, 69], b: 50, l: [[0, 78, 1], [1, 78, 1], [2, 81, 2], [4, 74, 4]] }
       ]
     },
     victory: {
@@ -973,7 +1065,16 @@ const Snd = (() => {
   };
   return {
     st, fx, init,
-    setSfx(on) { st.sfx = on; if (sfxBus) sfxBus.gain.value = on ? 0.9 : 0; if (!on) fx.hissStop(); },
+    setSfx(on) { st.sfx = on; if (sfxBus) sfxBus.gain.value = on ? 0.9 * st.hush : 0; if (!on) fx.hissStop(); },
+    /* the attract demo keeps its voice down */
+    hush(v) { st.hush = v; if (sfxBus) sfxBus.gain.value = st.sfx ? 0.9 * v : 0; },
+    /* a steady rain bed under everything else, level 0 to 1 */
+    rain(v) {
+      if (!ctx) return;
+      if (!rainBus) { if (v <= 0) return; const n = noiseLoop(); rainBus = n; }
+      if (Math.abs((rainBus.v || 0) - v) < 0.02 && !(v === 0 && rainBus.v)) return;
+      rainBus.v = v; rainBus.g.gain.setTargetAtTime(v * 0.055, ctx.currentTime, 0.2);
+    },
     setMusic(on) { st.music = on; if (musBus) musBus.gain.value = on ? 0.5 * st.duck : 0; },
     duck(v) { st.duck = v; if (musBus && st.music) musBus.gain.value = 0.5 * v; },
     pause() { st.paused = true; fx.hissStop(); if (ctx && ctx.state === "running") ctx.suspend(); },
@@ -1158,12 +1259,26 @@ const DIE_FRAMES = [0, 0.18, 0.36, 0.54, 0.72, 0.9].map(bakeDie);
 /* =====================================================================
    IN-CANVAS JRPG WINDOW (palette only): Bayer dithered slate to ink fill, double border
    ===================================================================== */
+const winCache = new Map();
 function drawWin(g, x, y, w, h) {
-  x = rnd(x); y = rnd(y);
+  x = rnd(x); y = rnd(y); w = rnd(w); h = rnd(h);
+  /* windows are baked once per size and Bayer offset, because the hearing draws some very large ones */
+  const key = w + "," + h + "," + (x & 3) + "," + (y & 3);
+  let c = winCache.get(key);
+  if (!c) {
+    if (winCache.size > 200) winCache.clear();
+    const r = mkCanvas(w, h);
+    bakeWin(r[1], x & 3, y & 3, w, h);
+    c = r[0]; winCache.set(key, c);
+  }
+  g.drawImage(c, x, y);
+}
+function bakeWin(g, bx, by, w, h) {
+  const x = 0, y = 0;
   for (let yy = 0; yy < h; yy++) {
     const t = yy / Math.max(1, h - 1);
     for (let xx = 0; xx < w; xx++) {
-      g.fillStyle = bayerAt(x + xx, y + yy) < (1 - t) * 0.85 ? PAL.S : PAL.O;
+      g.fillStyle = bayerAt(bx + xx, by + yy) < (1 - t) * 0.85 ? PAL.S : PAL.O;
       g.fillRect(x + xx, y + yy, 1, 1);
     }
   }
@@ -1893,6 +2008,148 @@ const Display = (() => {
 })();
 
 /* =====================================================================
+   OPTIONS: text speed, difficulty, text size, and screen shake. OPT holds
+   the player's choices and is saved with the other settings. Difficulty
+   is copied onto the run (G.diff) so a save keeps its own, and it can be
+   changed from the pause menu. The easiest setting a run ever used is
+   what counts for the score. The Daily Detour is always Standard, so
+   everyone plays the same game. Standard is the tuned original.
+   ===================================================================== */
+const OPT = { text: "normal", diff: "standard", size: "normal", shake: true };
+const TEXT_SPEED = {
+  slow: { name: "Slow", rate: 0.5, hold: 1.6 },
+  normal: { name: "Normal", rate: 1, hold: 1 },
+  fast: { name: "Fast", rate: 2.2, hold: 0.8 },
+  instant: { name: "Instant", rate: 1000, hold: 1 }
+};
+const TEXT_SIZE = { normal: { name: "Normal", fs: 1 }, large: { name: "Large", fs: 1.2 }, huge: { name: "Huge", fs: 1.4 } };
+/* clock: how fast the sun moves, drain: lantern, raid: seconds between thieves, bolt: gold zone pixels, fish: window width, court: Barnaby's case */
+const DIFFS = {
+  cozy: { name: "Cozy", rank: 0, clock: 0.72, drain: 0.6, raid: 1.4, bolt: 5, fish: 0.05, court: 0.8, gold: 15, score: 0, mode: "C",
+    desc: "A longer day, a lantern that burns 40 percent slower, fewer thieves, wider gold zones, and 15 extra gold to start." },
+  standard: { name: "Standard", rank: 1, clock: 1, drain: 1, raid: 1, bolt: 0, fish: 0, court: 1, gold: 0, score: 0, mode: "N",
+    desc: "The detour as designed." },
+  stern: { name: "Stern", rank: 2, clock: 1, drain: 1.12, raid: 0.85, bolt: -2, fish: -0.03, court: 1.2, gold: 0, score: 30, mode: "S",
+    desc: "A hungrier lantern, busier thieves and narrower gold zones. Escaping without easing off adds 30 to the score." }
+};
+const DIFF_ORDER = ["cozy", "standard", "stern"];
+const txt = () => TEXT_SPEED[OPT.text] || TEXT_SPEED.normal;
+const diffNow = () => DIFFS[G && G.diff] || DIFFS.standard;
+/* the easiest difficulty this run has used, which is what the score and the badge look at */
+const diffEasiest = () => DIFFS[G && G.easiest] || diffNow();
+function setRunDiff(id) {
+  if (!G || !DIFFS[id] || G.daily) return false;
+  G.diff = id;
+  if (!DIFFS[G.easiest] || DIFFS[id].rank < DIFFS[G.easiest].rank) G.easiest = id;
+  return true;
+}
+function applyTextSize() { document.documentElement.classList.toggle("bigtext", OPT.size !== "normal"); document.documentElement.style.setProperty("--fs", String((TEXT_SIZE[OPT.size] || TEXT_SIZE.normal).fs)); }
+function loadOptions(o) {
+  if (!o || typeof o !== "object") return;
+  if (TEXT_SPEED[o.text]) OPT.text = o.text;
+  if (DIFFS[o.diff]) OPT.diff = o.diff;
+  if (TEXT_SIZE[o.size]) OPT.size = o.size;
+  if (typeof o.shake === "boolean") OPT.shake = o.shake;
+}
+const runActive = () => !!G && !["title", "intro", "victory", "loss"].includes(G.state) && !G.sandbox;
+
+/* each row: a label, its choices, how to read it and how to set it */
+const OPTION_ROWS = [
+  { id: "diff", label: "DIFFICULTY", opts: () => DIFF_ORDER.map(k => [k, DIFFS[k].name]), get: () => (runActive() || G.state === "intro" ? G.diff : OPT.diff),
+    set(v) { if (runActive() || G.state === "intro") { if (!setRunDiff(v)) return false; } OPT.diff = v; return true; },
+    note: () => (G.daily && G.state !== "title" ? "The Daily Detour is always Standard." : DIFFS[OPTION_ROWS[0].get()].desc) },
+  { id: "text", label: "TEXT SPEED", opts: () => Object.keys(TEXT_SPEED).map(k => [k, TEXT_SPEED[k].name]), get: () => OPT.text, set(v) { OPT.text = v; UI.sample = 0; return true; } },
+  { id: "size", label: "TEXT SIZE", opts: () => Object.keys(TEXT_SIZE).map(k => [k, TEXT_SIZE[k].name]), get: () => OPT.size, set(v) { OPT.size = v; applyTextSize(); layout(); return true; } },
+  { id: "shake", label: "SHAKE AND FLASHES", opts: () => [["on", "On"], ["off", "Off"]], get: () => (OPT.shake ? "on" : "off"), set(v) { OPT.shake = v === "on"; return true; } },
+  { id: "music", label: "MUSIC", opts: () => [["on", "On"], ["off", "Off"]], get: () => (Snd.st.music ? "on" : "off"), set(v) { Snd.setMusic(v === "on"); return true; } },
+  { id: "sfx", label: "SOUND EFFECTS", opts: () => [["on", "On"], ["off", "Off"]], get: () => (Snd.st.sfx ? "on" : "off"), set(v) { Snd.setSfx(v === "on"); return true; } },
+  { id: "crt", label: "SCREEN", opts: () => [["crt", "CRT"], ["raw", "Raw Pixels"]], get: () => Display.mode, set(v) { if (!Display.setMode(v)) return false; onDisplayChange(); layout(); return true; } }
+];
+const OPTION_SAMPLE = "Sarual types at the speed you pick. Every letter is stamped.";
+function showOptions(back) {
+  showOverlay(
+    "<h2>OPTIONS</h2><div id=\"optRows\"></div>" +
+    "<div class=\"optsample\"><b>SAMPLE</b> <span id=\"optSample\"></span></div>" +
+    "<div class=\"btns\"><button class=\"cmd\" id=\"optBack\" type=\"button\">Done</button><button class=\"cmd\" id=\"optPad\" type=\"button\">Test Controls</button></div>");
+  const host = $("optRows");
+  OPTION_ROWS.forEach(r => {
+    const d = document.createElement("div");
+    d.className = "optrow"; d.dataset.id = r.id; d.setAttribute("role", "group"); d.setAttribute("aria-label", r.label);
+    const lb = document.createElement("span"); lb.className = "ol"; lb.textContent = r.label; d.appendChild(lb);
+    const bx = document.createElement("div"); bx.className = "ob";
+    r.opts().forEach(([v, name]) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "mini"; b.dataset.v = v; b.textContent = name;
+      b.addEventListener("click", () => {
+        Snd.init();
+        if (r.set(v) === false) { Snd.fx.error(); return; }
+        Snd.fx.select(); syncToggleLabels(); saveSettings(); refreshOptions();
+      });
+      bx.appendChild(b);
+    });
+    d.appendChild(bx);
+    if (r.note) { const n = document.createElement("div"); n.className = "hint onote"; d.appendChild(n); }
+    host.appendChild(d);
+  });
+  UI.sample = 0;
+  bindBtn("optBack", back || closeModal);
+  bindBtn("optPad", () => showControlTest(() => showOptions(back)));
+  refreshOptions();
+}
+function refreshOptions() {
+  OPTION_ROWS.forEach(r => {
+    const d = document.querySelector("#optRows [data-id=" + r.id + "]");
+    if (!d) return;
+    const cur = r.get();
+    d.querySelectorAll(".ob .mini").forEach(b => { const on = b.dataset.v === cur; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); });
+    if (r.note) cacheTxt(d.querySelector(".onote"), r.note());
+  });
+}
+function openOptions() {
+  if (!G) return;
+  if (G.state === "play") { pauseForModal(); showOptions(closeModal); }
+  else if (G.state === "title" && !DEMO) showOptions(showTitle);
+  else Snd.fx.error();
+}
+
+/* ---------- a live tester for whatever is plugged in: pads, keys, mouse and touch ---------- */
+const PAD_LABEL = { a: "A", b: "B", x: "X", y: "Y", lb: "LB", rb: "RB", lt: "LT", rt: "RT", back: "BACK", start: "START", ls: "L STICK", rs: "R STICK", up: "UP", down: "DOWN", left: "LEFT", right: "RIGHT" };
+function showControlTest(back) {
+  showOverlay(
+    "<h2>TEST CONTROLS</h2><p id=\"ctPad\"></p><div id=\"ctGrid\" class=\"ctgrid\"></div>" +
+    "<p class=\"hint\" id=\"ctOther\">Press a key, click, or tap here to see it register.</p>" +
+    "<p class=\"hint\">A controller cannot leave this page while it is being tested, so use the button, or hold B for a second.</p>" +
+    "<div class=\"btns\"><button class=\"cmd\" id=\"ctBack\" type=\"button\">Back</button></div>");
+  const g = $("ctGrid");
+  Object.keys(PAD_LABEL).forEach(k => { const s = document.createElement("span"); s.className = "ctb"; s.dataset.k = k; s.textContent = PAD_LABEL[k]; g.appendChild(s); });
+  UI.ctest = { back, seen: {}, holdB: 0 };
+  $("modal").querySelector("#ctOther").textContent = "Press a key, click, or tap here to see it register.";
+  bindBtn("ctBack", () => { UI.ctest = null; back(); });
+}
+function controlTestTick(dt) {
+  const C = UI.ctest;
+  if (!C || !$("ctGrid")) { UI.ctest = null; return; }
+  const p = Pad.pad;
+  cacheTxt($("ctPad"), p ? "Controller found: " + String(p.id || "unnamed").replace(/[^ -~]/g, "").slice(0, 60) + (p.mapping === "standard" ? ". Standard layout." : ". Unusual layout, so buttons may be swapped.") : "No controller found yet. Plug one in and press any button on it.");
+  document.querySelectorAll("#ctGrid .ctb").forEach(s => {
+    const on = !!(p && Pad.prev[s.dataset.k]);
+    if (on) C.seen[s.dataset.k] = true;
+    s.classList.toggle("now", on); s.classList.toggle("seen", !!C.seen[s.dataset.k]);
+  });
+  C.holdB = p && Pad.prev.b ? C.holdB + dt : 0;
+  if (C.holdB > 1) { const b = C.back; UI.ctest = null; Snd.fx.back(); b(); }
+}
+function controlTestNote(s) { if (UI.ctest && $("ctOther")) $("ctOther").textContent = s; }
+function optionsTick(dt) {
+  if (UI.ctest) controlTestTick(dt);
+  const el = $("optSample");
+  if (!el) return;
+  UI.sample = (UI.sample || 0) + 70 * dt * txt().rate;
+  if (UI.sample > OPTION_SAMPLE.length + 90 * Math.max(1, Math.min(4, txt().rate))) UI.sample = txt().rate > 100 ? OPTION_SAMPLE.length : 0;
+  cacheTxt(el, OPTION_SAMPLE.slice(0, Math.floor(UI.sample)));
+}
+
+/* =====================================================================
    GAME CONTENT TABLES
    ===================================================================== */
 const DAY_LEN = 75, MARKET_LEN = 50, FLARE_FREEZE = 8;
@@ -1968,7 +2225,7 @@ const Eco = {
       it.s += (1 - it.s) * th + 0.035 * Math.sqrt(dt) * RNG.gauss();
       it.d += (1 - it.d) * th + 0.035 * Math.sqrt(dt) * RNG.gauss();
       it.s = clamp(it.s, 0.3, 2.6); it.d = clamp(it.d, 0.3, 2.6);
-      it.target = it.base * Math.pow(it.d / it.s, 1 / it.eps);
+      it.target = it.base * Math.pow((it.d * wxDem(k)) / (it.s * wxSup(k)), 1 / it.eps);
       it.p += (it.target - it.p) * (1 - Math.exp(-dt / 1.7));
       it.p *= 1 + 0.004 * Math.sqrt(dt) * RNG.gauss();
       it.p = clamp(it.p, it.base * 0.35, it.base * 3.2);
@@ -2031,7 +2288,8 @@ function freshGame() {
     req: null, nextReqT: 11, reqToday: 0, reqDone: 0, reqFailed: 0, lastMission: "",
     evt: null, nextEvT: 12, evToday: { market: 0, dusk: 0 }, lastEvent: "", calm: 0, fogBank: 0, ghostFly: null,
     plus: false, daily: "", perks: {}, boss: null, cup: { step: 0, asked: false, poured: false }, opening: null,
-    qs: QS_DEFAULT(), fish: FISH_NEW(), bs: BS_NEW(), newBadges: []
+    qs: QS_DEFAULT(), fish: FISH_NEW(), bs: BS_NEW(), newBadges: [],
+    diff: "standard", easiest: "standard", sandbox: false, weather: WEATHER_NEW(), court: COURT_NEW(), battle: null
   };
 }
 const phase = () => (G.dayTime < MARKET_LEN ? "market" : "dusk");
@@ -2054,11 +2312,12 @@ const Dlg = {
   },
   /* one blip per three letters, in the speaker's own voice */
   voice(a, b) {
+    b = Math.min(b, a + 6);
     for (let i = a; i < b; i++) if (this.cur.text[i] !== " " && ((this.vc = (this.vc || 0) + 1) % 3) === 0) Snd.voice(this.cur.who);
   },
   sayAll(arr) { arr.forEach(([w, t, a]) => this.say(w, t, a)); },
   begin(l) {
-    this.cur = l; this.typed = 0; this.hold = 1.5 + l.text.length * 0.022;
+    this.cur = l; this.typed = 0; this.hold = (1.5 + l.text.length * 0.022) * txt().hold;
     this.lines.push({ who: l.who, text: "", act: l.act });
     if (this.lines.length > 3) this.lines.shift();
     this.lastWho = l.who; this.dirty = true; portraitTo(l.who);
@@ -2067,7 +2326,7 @@ const Dlg = {
   update(dt) {
     if (this.cut) return;
     if (this.cur) {
-      const n = Math.min(this.cur.text.length, this.typed + 70 * dt);
+      const n = Math.min(this.cur.text.length, this.typed + 70 * txt().rate * dt);
       if (Math.floor(n) !== Math.floor(this.typed)) { this.dirty = true; this.voice(Math.floor(this.typed), Math.floor(n)); }
       this.typed = n;
       this.lines[this.lines.length - 1].text = this.cur.text.slice(0, Math.floor(this.typed));
@@ -2090,7 +2349,7 @@ const Dlg = {
   },
   cutUpdate(dt) {
     if (!this.cut || !this.cur) return;
-    const n = Math.min(this.cur.text.length, this.typed + 80 * dt);
+    const n = Math.min(this.cur.text.length, this.typed + 80 * txt().rate * dt);
     if (Math.floor(n) !== Math.floor(this.typed)) { this.dirty = true; this.voice(Math.floor(this.typed), Math.floor(n)); }
     this.typed = n;
     this.lines[this.lines.length - 1].text = this.cur.text.slice(0, Math.floor(this.typed));
@@ -2118,7 +2377,7 @@ const say = (who, text, act, prio) => Dlg.say(who, text, act, prio);
 function floater(text, x, y, col) { G.floaters.push({ text, x, y, col: col || "L", age: 0, life: 1.3 }); }
 function showBanner(text, col) { G.banner = { text, col: col || "L", age: 0, life: 2.4 }; }
 const REDUCED_MOTION = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-function shake(amp, t) { if (REDUCED_MOTION) return; G.shake.amp = Math.max(G.shake.amp, amp); G.shake.t = Math.max(G.shake.t, t); }
+function shake(amp, t) { if (REDUCED_MOTION || !OPT.shake) return; G.shake.amp = Math.max(G.shake.amp, amp); G.shake.t = Math.max(G.shake.t, t); }
 function gainXp(n, x, y) { G.xp += n; floater("+" + n + " XP", x == null ? 160 : x, y == null ? 100 : y, "K"); uiDirty.sheet = true; }
 function gainLimit(n) {
   const was = G.limit;
@@ -2377,7 +2636,7 @@ function startRepair() {
     Snd.fx.error(); return;
   }
   G.stock.planks -= c.p; G.stock.rivets -= c.r;
-  G.repair = { active: true, stage: G.stages, r: c.r, p: c.p, saved: 0, tries: 0, hits: 0, x: 0, dir: 1, speed: 66, zoneX: 0, zoneW: 12 + (G.favors.waiver > 0 ? 6 : 0), marks: [], lock: 0, finish: 0 };
+  G.repair = { active: true, stage: G.stages, r: c.r, p: c.p, saved: 0, tries: 0, hits: 0, x: 0, dir: 1, speed: 66, zoneX: 0, zoneW: 12 + diffNow().bolt + (G.favors.waiver > 0 ? 6 : 0), marks: [], lock: 0, finish: 0 };
   if (G.favors.waiver > 0) { G.favors.waiver--; say("sarual", "Moss waiver applied. The sweet zone is six pixels kinder. Do not make me regret the stamp."); }
   newZone();
   G.wState = "bolt";
@@ -2501,10 +2760,10 @@ function updateBoss(dt) {
 }
 /* thieves come faster as the gate gets angrier */
 function raidInterval() {
-  let t = G.plus ? PLUS.raidEvery : 4.5;
+  let t = (G.plus ? PLUS.raidEvery : 4.5) * skyNow().raid;
   if (bossActive()) t = (G.boss.phase >= 2 ? 2.3 : 3.3) * (G.plus ? 0.88 : 1);
   if (G.boss && G.boss.enraged) t *= 0.6;
-  return t;
+  return t * diffNow().raid;
 }
 
 function completeStage() {
@@ -2659,7 +2918,7 @@ function updateRaiders(dt) {
       const dx = tg.x - r.x, dy = tg.y - r.y, d = Math.hypot(dx, dy);
       if (d < 6) stealFrom(r);
       else {
-        const sp = def.speed * dt * (G.fogBank > 0 ? 0.75 : 1);
+        const sp = def.speed * dt * (G.fogBank > 0 ? 0.75 : 1) * skyNow().thief;
         r.x += (dx / d) * sp; r.y += (dy / d) * sp;
         if (r.type === "ghost") r.y += Math.sin(r.t * 3 + r.ph) * 0.35;
       }
@@ -2769,7 +3028,8 @@ function talkTo(who) {
       "Arr, Warden. Any plank left unattended past dusk be salvage under Maritime Tree Law. Keep an eye on them, matey.",
       "I be a consultant, not a thief. The difference be paperwork.",
       "The waistcoat be tailored. The tail be unionized.",
-      "When the lantern burns low, the planks belong to the tide. Or to me. Mostly me."
+      "When the lantern burns low, the planks belong to the tide. Or to me. Mostly me.",
+      "Think ye know Tree Law better than me, matey? Press Tree Law Hearing and prove it on the stump."
     ];
     say("barnaby", L[n % L.length]);
   }
@@ -2842,7 +3102,7 @@ function tryCombine(a, b) {
 function takeSnapshot() {
   G.snapshot = JSON.parse(JSON.stringify({
     gold: G.gold, stock: G.stock, fuel: G.fuel, limit: G.limit, xp: G.xp, stats: G.stats, stages: G.stages,
-    sat: G.sat, crafted: G.crafted, ditcheDisc: G.ditcheDisc, kettle: G.kettle, talkN: G.talkN, signTip: G.signTip, favors: G.favors, cup: G.cup, qs: G.qs, fish: { log: G.fish.log, pity: G.fish.pity }
+    sat: G.sat, crafted: G.crafted, ditcheDisc: G.ditcheDisc, kettle: G.kettle, talkN: G.talkN, signTip: G.signTip, favors: G.favors, cup: G.cup, qs: G.qs, fish: { log: G.fish.log, pity: G.fish.pity, slips: G.fish.slips }, court: G.court
   }));
   G.snapshot.eco = Eco.snapshot();
 }
@@ -2850,6 +3110,7 @@ function startDay(isRetry) {
   Dlg.clear();
   G.dayTime = 0; G.flare = { t: 0, el: 0, ringT: 0 }; G.raiders = []; G.raidTimer = 1.5;
   G.fuelWarn = G.fuel < 15 ? 2 : G.fuel < 30 ? 1 : 0;
+  G.battle = null; weatherDay();
   G.coffeeBonus = 0; G.tradeXpToday = 0; G.tradesToday = 0; G.tips = {}; G.deals = {};
   G.die = null; G.pour = { state: "idle", level: 0, lo: 0.6, hi: 0.76, t: 0, msg: "" }; G.repair = { active: false }; G.boss = null;
   fishDayReset();
@@ -2879,7 +3140,7 @@ function lanternWarning(critical) {
   else say("barnaby", "Lantern be runnin' low, matey. A plank in the flame buys another 25 percent.");
 }
 function rateRun() {
-  const score = G.gold + (3 - G.day) * 60 + G.nat20s * 20 + G.shoos * 3 + G.reqDone * 5 + Math.round(G.fuel / 5) + (G.plus ? PLUS.scoreBonus : 0) + (cupReserve() ? CUP_BONUS_SCORE : 0) + (sarualStamp() ? CAST_BONUS_SCORE : 0) + (barnCharter() ? CAST_BONUS_SCORE : 0) + (fellowship() ? FELLOWSHIP_SCORE : 0);
+  const score = G.gold + (3 - G.day) * 60 + G.nat20s * 20 + G.shoos * 3 + G.reqDone * 5 + Math.round(G.fuel / 5) + (G.plus ? PLUS.scoreBonus : 0) + (cupReserve() ? CUP_BONUS_SCORE : 0) + (sarualStamp() ? CAST_BONUS_SCORE : 0) + (barnCharter() ? CAST_BONUS_SCORE : 0) + (fellowship() ? FELLOWSHIP_SCORE : 0) + G.court.wins * COURT_SCORE + diffEasiest().score;
   const title = score >= 200 ? "TRAIL LEGEND, NEVER LOST" : score >= 120 ? "CERTIFIED NOT CAMPER" : score >= 60 ? "ACCIDENTAL TOURIST" : "BARELY STAMPED";
   return { score, title };
 }
@@ -2894,6 +3155,7 @@ function onDusk() {
   uiDirty.all = true;
 }
 function endDay() {
+  if (G.sandbox) { G.dayTime = MARKET_LEN + 1; return; }
   G.raiders = [];
   if (G.day >= 3) { loseGame("expired"); return; }
   G.state = "summary";
@@ -2902,6 +3164,7 @@ function endDay() {
 }
 function loseGame(reason) {
   if (G.state === "loss") return;
+  if (G.sandbox) { G.fuel = 100; return; }
   G.state = "loss"; G.lossReason = reason;
   Save.markRetry();
   Snd.fx.hissStop(); Snd.fx.lose(); Dlg.clear();
@@ -2912,7 +3175,7 @@ function retryDay() {
   G.gold = s.gold; G.stock = s.stock; G.limit = s.limit; G.xp = s.xp; G.stats = s.stats; G.stages = s.stages;
   G.sat = s.sat; G.crafted = s.crafted; G.ditcheDisc = s.ditcheDisc; G.kettle = s.kettle; G.talkN = s.talkN; G.signTip = s.signTip; G.favors = s.favors;
   G.cup = s.cup || { step: 0, asked: false, poured: false };
-  G.qs = restoreQs(s.qs); restoreFish(s.fish);
+  G.qs = restoreQs(s.qs); restoreFish(s.fish); G.court = restoreCourt(s.court);
   G.bs.retries++;
   G.perks = {}; checkPerks(true);
   G.fuel = Math.max(s.fuel, 75);
@@ -2933,6 +3196,7 @@ function newRun(opts) {
   G = freshGame();
   G.plus = !!opts.plus; G.daily = opts.daily ? dailyDate() : "";
   if (G.plus) { G.gold = PLUS.gold; G.startGold = PLUS.gold; }
+  if (!G.daily) { G.diff = G.easiest = OPT.diff; G.gold += diffNow().gold; G.startGold = G.gold; }
   Eco.init();
   G.verb = keepUi.verb;
   Dlg.clear(); FX.clear();
@@ -2941,6 +3205,7 @@ function newRun(opts) {
   uiDirty.all = true;
 }
 function startVictory() {
+  if (G.sandbox) return;
   G.state = "victory";
   G.ending = { t: 0 };
   Store.set("wins", winsCount() + 1);
@@ -2969,7 +3234,7 @@ function aiStates() {
     ["Warden", G.repair.active ? "WARDEN_BOLTING_ON_PURPOSE" : (G.pour.state !== "idle" || G.kettle.cups === 0 || G.coffeeBonus === 0 && G.state === "play") ? "WARDEN_SEEKING_DARK_ROAST" : "WARDEN_DENYING_BEING_LOST"],
     ["Ditche", dusk ? "DITCHE_PACKING_THE_COLLECTION" : G.coffeeBonus === 0 ? "DITCHE_AWAITING_SECOND_MUG" : "DITCHE_WALKING_THE_RUNWAY"],
     ["Sarual", G.coffeeBonus > 0 ? "SARUAL_FILING_COFFEE_BREAK" : "SARUAL_STAMPING_MOSS_WAIVER"],
-    ["Barnaby", dusk || bn || G.barn ? "BARNABY_INVOKING_TREE_LAW" : "BARNABY_LOITERING_LEGALLY"],
+    ["Barnaby", dusk || bn || G.barn || inCourt() ? "BARNABY_INVOKING_TREE_LAW" : "BARNABY_LOITERING_LEGALLY"],
     ["Squirrel", sq ? "SQUIRREL_EYEING_MAP_SCRAP" : "SQUIRREL_NAPPING_ON_RIVETS"],
     ["Ghost", gh ? "GHOST_JUDGING_MARGINS" : "GHOST_DRIFTING_UNFILED"]
   ];
@@ -2992,6 +3257,7 @@ function update(rawDt) {
   const dt = rawDt;
   FX.update(dt);
   if (G.news) G.news.age += dt;
+  if (G.state === "battle") { updateBattle(dt); return; }
   if (G.state !== "play") return;
 
   G.simT += dt;
@@ -3002,11 +3268,12 @@ function update(rawDt) {
   updateBoss(dt);
   const wasDusk = phase() === "dusk";
   if (!timeFrozen()) {
-    G.dayTime = Math.min(G.dayTime + dt, G.repair.active ? DAY_LEN : DAY_LEN + 1);
-    const drain = (phase() === "dusk" ? 2.2 * (hasPerk("heart") ? 0.9 : 1) : 0.8) * dt * (G.calm > 0 ? 0.5 : 1) * (G.plus ? PLUS.drain : 1) * (G.boss && G.boss.enraged ? 1.5 : 1);
+    G.dayTime = Math.min(G.dayTime + dt * diffNow().clock, G.repair.active ? DAY_LEN : DAY_LEN + 1);
+    const drain = (phase() === "dusk" ? 2.2 * (hasPerk("heart") ? 0.9 : 1) : 0.8) * dt * (G.calm > 0 ? 0.5 : 1) * (G.plus ? PLUS.drain : 1) * (G.boss && G.boss.enraged ? 1.5 : 1) * skyNow().drain * diffNow().drain;
     G.fuel = Math.max(0, G.fuel - drain);
   }
   if (!wasDusk && phase() === "dusk") onDusk();
+  updateWeather();
   if (G.fuel <= 0) { loseGame("lantern"); return; }
   if (G.fuel < 15 && G.fuelWarn < 2) { G.fuelWarn = 2; lanternWarning(true); }
   else if (G.fuel < 30 && G.fuelWarn < 1) { G.fuelWarn = 1; lanternWarning(false); }
@@ -3396,6 +3663,10 @@ const JOURNAL_TABS = ["PEOPLE", "CRITTERS", "GOODS", "RECIPES", "EVENTS", "QUEST
     calm: ["Moonlit Calm", "Theft is suspended and the lantern burns at half speed."],
     fog: ["Fog Bank", "Fog slows every thief by a quarter."]
   };
+  add("e_court", "EVENTS", "Tree Law Hearing", "Barnaby against the Warden, on a stump, before a ghost and three squirrels. Bluster folds to argument, fine print bends to a haggle, and a sob story wants a snack.", { spr: "barnaby" });
+  add("w_rain", "EVENTS", "Rain", "Planks and coffee climb, the lantern burns a little faster, and the fish bite sooner.");
+  add("w_mist", "EVENTS", "Mist", "Rivets climb, thieves lose their way, and the Golden Trout grows bold.");
+  add("w_storm", "EVENTS", "Storm", "Fallen pines make planks cheap. Coffee and trout climb, the lantern burns fast, and most thieves stay home.");
   EVENT_DEFS.forEach(e => add("e_" + e.id, "EVENTS", EV[e.id][0], EV[e.id][1]));
   add("q_cup", "QUESTS", "The Perfect Cup", "Ditche wants one good cup, and will not say why. Four jobs, one reserve tin, and a very long wait since the last decent sip.", { spr: "ditche" });
   add("q_sip", "QUESTS", "First Sip", "One Dark Roast Coffee, handed over for a single, suspicious sip. Acceptable, barely.", { icon: "coffee" });
@@ -3426,7 +3697,7 @@ function journalSeen(id) { return META.j.seen[id] || 0; }
 function journalCount() { return JOURNAL.filter(e => META.j.seen[e.id]).length; }
 function jot(id) {
   const e = JOURNAL_BY[id];
-  if (!e) return;
+  if (!e || (G && G.sandbox)) return;
   const fresh = !META.j.seen[id];
   META.j.seen[id] = (META.j.seen[id] || 0) + 1;
   Store.set("journal", META.j);
@@ -3436,7 +3707,7 @@ function jot(id) {
     uiDirty.journal = true;
   }
 }
-function tallyShoo(type) { META.j.shoos[type] = (META.j.shoos[type] || 0) + 1; Store.set("journal", META.j); }
+function tallyShoo(type) { if (G && G.sandbox) return; META.j.shoos[type] = (META.j.shoos[type] || 0) + 1; Store.set("journal", META.j); }
 
 /* ---------- perks: stat milestones with a name and an effect ---------- */
 const PERKS = [
@@ -3475,9 +3746,9 @@ function checkPerks(silent) {
 const Save = {
   VERSION: 1,
   write() {
-    if (!G || !G.snapshot) return false;
+    if (!G || !G.snapshot || G.sandbox) return false;
     const c = { startGold: G.startGold, totalTrades: G.totalTrades, nat20s: G.nat20s, shoos: G.shoos, reqDone: G.reqDone, reqFailed: G.reqFailed, bs: G.bs };
-    Store.set("save", { v: this.VERSION, at: Date.now(), day: G.day, plus: !!G.plus, daily: G.daily || "", seed: RNG.seed, retry: false, snap: G.snapshot, c });
+    Store.set("save", { v: this.VERSION, at: Date.now(), day: G.day, plus: !!G.plus, daily: G.daily || "", diff: G.diff, easiest: G.easiest, seed: RNG.seed, retry: false, snap: G.snapshot, c });
     return true;
   },
   valid(d) {
@@ -3506,7 +3777,8 @@ const Save = {
   },
   describe(d) {
     const mode = d.plus ? ", Detour Plus" : d.daily ? ", Daily " + d.daily : "";
-    return "Day " + d.day + " of 3, " + d.snap.stages + " of 3 Waypost stages, " + d.snap.gold + " gold" + mode;
+    const df = DIFFS[d.diff] && d.diff !== "standard" ? ", " + DIFFS[d.diff].name : "";
+    return "Day " + d.day + " of 3, " + d.snap.stages + " of 3 Waypost stages, " + d.snap.gold + " gold" + mode + df;
   },
   /* rebuilds a game from the slot and shows the day intro. Returns false if the slot is unusable. */
   load() {
@@ -3521,11 +3793,12 @@ const Save = {
       const s = JSON.parse(JSON.stringify(d.snap));
       G = freshGame();
       G.plus = !!d.plus; G.daily = d.daily || ""; G.day = d.day;
+      G.diff = DIFFS[d.diff] ? d.diff : "standard"; G.easiest = DIFFS[d.easiest] ? d.easiest : G.diff;
       Object.assign(G, d.c);
       G.gold = s.gold; G.stock = s.stock; G.limit = s.limit; G.xp = s.xp; G.stats = s.stats; G.stages = s.stages;
       G.sat = s.sat; G.crafted = s.crafted; G.ditcheDisc = s.ditcheDisc || 0; G.kettle = s.kettle; G.talkN = s.talkN; G.signTip = s.signTip || 0; G.favors = s.favors;
       G.cup = s.cup ? { step: s.cup.step, asked: !!s.cup.asked, poured: !!s.cup.poured } : { step: 0, asked: false, poured: false };
-      G.qs = restoreQs(s.qs); restoreFish(s.fish);
+      G.qs = restoreQs(s.qs); restoreFish(s.fish); G.court = restoreCourt(s.court);
       G.bs = Object.assign(BS_NEW(), d.c.bs || {});
       G.fuel = d.retry ? Math.max(s.fuel, 75) : s.fuel;
       G.snapshot = s;
@@ -3617,6 +3890,7 @@ function epilogue() {
   if (G.plus) s += " Detour Plus, no less. I upgraded your stamp.";
   if (cupReserve()) d = "The Reserve tin is empty and my faith in people is full. Come back for a cup any time, darling.";
   if (sarualStamp()) s = "The Priority Stamp is retired with honors, Warden. Every form in your file is stamped, and the file has a small flag now.";
+  if (G.court.wins >= 2) b = "Beaten at me own bar " + G.court.wins + " times, matey. I be retaining ye as counsel, effective yesterday.";
   if (barnCharter()) b = "The charter hangs from the bridge post, matey, and the creek be yours to fish. I be proud, and a little damp.";
   const out = [["ditche", d], ["sarual", s], ["barnaby", b]];
   if (fellowship()) out.push(["warden", "Ditche, Sarual and Barnaby. Three jobs each, one very odd family. For the record, not camping."]);
@@ -4105,17 +4379,22 @@ function charterDusk() {
    own seeded stream so fishing never disturbs the market or the events.
    Barnaby's CREEK CHARTER (p5e) leans on the catch log kept here.
    ===================================================================== */
-const FISH_PER_DAY = 3, FISH_X = 240, FISH_REEL_MAX = 14, FISH_BITE_WINDOW = 0.85;
+const FISH_PER_DAY = 3, FISH_X = 240, FISH_REEL_MAX = 16, FISH_BITE_WINDOW = 1.1;
 const FISH_TYPES = {
-  trout:  { name: "CREEK TROUT",  w: 60, zone: 0.24, fv: 0.34, fi: 1.30, gain: 0.40, loss: 0.20 },
+  trout:  { name: "CREEK TROUT",  w: 60, zone: 0.26, fv: 0.30, fi: 1.40, gain: 0.42, loss: 0.17 },
   boot:   { name: "OLD BOOT",     w: 14, zone: 0.32, fv: 0.20, fi: 1.80, gain: 0.55, loss: 0.10 },
-  pike:   { name: "MOSS PIKE",    w: 14, zone: 0.20, fv: 0.50, fi: 0.95, gain: 0.38, loss: 0.24 },
-  golden: { name: "GOLDEN TROUT", w: 0,  zone: 0.18, fv: 0.62, fi: 0.80, gain: 0.34, loss: 0.26 }
+  pike:   { name: "MOSS PIKE",    w: 14, zone: 0.21, fv: 0.44, fi: 1.05, gain: 0.38, loss: 0.22 },
+  golden: { name: "GOLDEN TROUT", w: 0,  zone: 0.20, fv: 0.50, fi: 0.95, gain: 0.34, loss: 0.22 }
 };
+/* how the gold window answers the button: gentle enough to steer with human reflexes */
+const FISH_PHYS = { push: 1.9, drag: 2.6 };
+/* every Golden Trout that slips away tires a little: the window is wider next time, up to three times */
+const FISH_MERCY = 0.045;
+const fishZone = d => clamp(d.zone + 0.012 * (G.stats.grit - 1) + (d === FISH_TYPES.golden ? FISH_MERCY * Math.min(3, G.fish.slips) : 0) + skyNow().zone + diffNow().fish, 0.12, 0.46);
 const FISH_ORDER = ["trout", "boot", "pike", "golden"];
 const FISH_NEW = () => ({
   state: "idle", casts: 0, t: 0, type: null, wait: 0, biteT: 0, f: 0.5, tgt: 0.5, ft: 1, z: 0.5, vz: 0, p: 0.3, resultT: 0,
-  msg: "", ok: false, linger: 0, reelT: 0, pity: 0, log: { trout: 0, boot: 0, pike: 0, golden: 0, lost: 0 }
+  msg: "", ok: false, linger: 0, reelT: 0, pity: 0, slips: 0, log: { trout: 0, boot: 0, pike: 0, golden: 0, lost: 0 }
 });
 const FRNG = { r: mulberry32(1), init(s) { this.r = mulberry32(s >>> 0); }, range(a, b) { return a + (b - a) * this.r(); } };
 function fishSeed() { return ((RNG.seed ^ Math.imul(G.day, 2246822519) ^ 0xF15AC3) >>> 0); }
@@ -4130,17 +4409,19 @@ function restoreFish(f) {
   F.log = { trout: 0, boot: 0, pike: 0, golden: 0, lost: 0 };
   if (f && f.log) for (const k in F.log) F.log[k] = Math.max(0, f.log[k] | 0);
   F.pity = f ? Math.max(0, f.pity | 0) : 0;
+  F.slips = f ? Math.max(0, f.slips | 0) : 0;
 }
 const bobberPos = () => ({ x: 262, y: G.stages >= 2 ? 164 : 151 });
 /* the Barnaby quest step that wants the Golden Trout is open */
 const goldenWanted = () => !!G && !!G.qs && G.qs.barnaby.step === 2 && G.qs.barnaby.asked;
 function goldenChance() {
-  return Math.min(0.85, 0.05 + 0.04 * G.fish.pity + (goldenWanted() ? 0.3 : 0));
+  return Math.min(0.85, 0.05 + 0.04 * G.fish.pity + (goldenWanted() ? 0.35 : 0) + (G.fish.slips > 0 && !G.fish.log.golden ? 0.15 : 0) + skyNow().gold);
 }
 function pickFish() {
   if (FRNG.r() < goldenChance()) return "golden";
-  let x = FRNG.range(0, 88);
-  for (const k of ["trout", "boot", "pike"]) { x -= FISH_TYPES[k].w; if (x < 0) return k; }
+  const wOf = k => FISH_TYPES[k].w * (k === "pike" ? skyNow().pike : 1), kinds = ["trout", "boot", "pike"];
+  let x = FRNG.range(0, kinds.reduce((a, k) => a + wOf(k), 0));
+  for (const k of kinds) { x -= wOf(k); if (x < 0) return k; }
   return "trout";
 }
 /* a new day, a retry, or a load: the line comes in and the casts reset (the log and pity carry on) */
@@ -4201,6 +4482,7 @@ function fishCatch() {
   const F = G.fish, k = F.type, def = FISH_TYPES[k];
   const b = bobberPos();
   F.log[k]++;
+  if (G.weather.kind === "storm") G.bs.stormFish++;
   if (k === "golden") F.pity = 0; else F.pity++;
   F.state = "result"; F.resultT = 2.0; F.ok = true; F.line = "";
   UI.fishHold = false;
@@ -4221,10 +4503,11 @@ function fishCatch() {
 function fishLose(why) {
   const F = G.fish;
   F.log.lost++;
+  if (F.type === "golden") F.slips++;
   F.state = "result"; F.resultT = 1.6; F.ok = false; F.msg = why;
   UI.fishHold = false;
   Snd.fx.bad();
-  say("warden", F.type === "golden" ? "It slipped the line. Golden, fast, and extremely rude." : "It got away. I will tell people it was enormous.");
+  say("warden", F.type === "golden" ? "It slipped the line. Golden, fast, and extremely rude. It looked tired, though. Next time." : "It got away. I will tell people it was enormous.");
 }
 function updateFish(dt) {
   const F = G.fish;
@@ -4238,7 +4521,7 @@ function updateFish(dt) {
     if (F.t >= 0.45) {
       F.state = "wait"; F.t = 0; F.casts++;
       F.type = pickFish();
-      F.wait = FRNG.range(1.3, 3.4) - 0.1 * (G.stats.logi - 1);
+      F.wait = (FRNG.range(1.3, 3.4) - 0.1 * (G.stats.logi - 1)) * skyNow().wait;
       const b = bobberPos();
       FX.splash(b.x, b.y, b.y + 4, 6); Snd.fx.plop();
     }
@@ -4254,10 +4537,10 @@ function updateFish(dt) {
     if (F.biteT <= 0) { F.state = "result"; F.resultT = 1.4; F.ok = false; F.msg = "IT GOT AWAY"; F.log.lost++; Snd.fx.bad(); say("barnaby", "Too slow on the hook, matey. The bobber be a fine clock and a poor friend."); }
   } else if (F.state === "reel") {
     const d = FISH_TYPES[F.type];
-    const zw = clamp(d.zone + 0.012 * (G.stats.grit - 1), 0.1, 0.42);
+    const zw = fishZone(d);
     F.reelT += dt;
     /* the gold window: held pushes it right, released lets it drift left, with drag */
-    F.vz += ((UI.fishHold ? 1 : -1) * 2.4 - F.vz * 2.2) * dt;
+    F.vz += ((UI.fishHold ? 1 : -1) * FISH_PHYS.push - F.vz * FISH_PHYS.drag) * dt;
     F.z += F.vz * dt;
     const lo = zw / 2, hi = 1 - zw / 2;
     if (F.z < lo) { F.z = lo; F.vz = Math.max(0, F.vz); }
@@ -4336,7 +4619,7 @@ function drawFishing(g, t) {
     TC(g, "SPACE OR CLICK", cx, wyn + 21, "K");
   } else if (F.state === "reel") {
     const d = FISH_TYPES[F.type];
-    const zw = clamp(d.zone + 0.012 * (G.stats.grit - 1), 0.1, 0.42);
+    const zw = fishZone(d);
     T(g, "REEL IT IN", wxn + 6, wyn + 5, "K");
     T(g, "HOLD", wxn + ww - 22, wyn + 5, "A");
     const by0 = BAR.y - 1, bw = BAR.innerW;
@@ -4362,14 +4645,14 @@ function drawFishing(g, t) {
   }
 }
 /* =====================================================================
-   MERIT BADGES: thirty small honors, kept in local storage across runs.
+   MERIT BADGES: small honors, kept in local storage across runs.
    Most are plain tests over the run counters and are checked twice a
    second; a few are events that grant themselves. Earning one shows a
    toast, and the case opens from the title screen. Filling the whole
    journal earns the Gold Edition, and earning every badge earns the
    title of Chief Warden. None of it changes the numbers of a run.
    ===================================================================== */
-const BS_NEW = () => ({ nat1s: 0, pours: 0, pourTries: 0, flares: 0, retries: 0, bestBolt: 0, gateFlawless: false });
+const BS_NEW = () => ({ nat1s: 0, pours: 0, pourTries: 0, flares: 0, retries: 0, bestBolt: 0, gateFlawless: false, courtLow: 0, stormFish: 0, skies: {} });
 const bWon = () => G.state === "victory";
 const BADGE_DEFS = [
   { id: "first_sale", name: "FIRST SALE", desc: "Make your first trade.", ico: "rivets", test: () => G.totalTrades >= 1 },
@@ -4401,6 +4684,11 @@ const BADGE_DEFS = [
   { id: "plus", name: "DETOUR PLUS", desc: "Escape on Detour Plus.", ico: "rivets", test: () => bWon() && G.plus },
   { id: "daily", name: "DAILY DRIVER", desc: "Escape a Daily Detour.", ico: "form", test: () => bWon() && !!G.daily },
   { id: "fortune", name: "SMALL FORTUNE", desc: "Escape holding 150 gold or more.", ico: "rivets", test: () => bWon() && G.gold >= 150 },
+  { id: "counsel", name: "LEGAL COUNSEL", desc: "Win a Tree Law Hearing.", ico: "permit", test: () => G.court.wins >= 1 },
+  { id: "unruffled", name: "UNRUFFLED", desc: "Win a hearing without your composure falling below half.", ico: "mug", test: () => G.bs.courtLow >= 50 },
+  { id: "skies", name: "ALL WEATHER", desc: "Trade through rain, mist and a storm in one run.", ico: "scrap", test: () => !!(G.bs.skies && G.bs.skies.rain && G.bs.skies.mist && G.bs.skies.storm) },
+  { id: "stormfish", name: "STORM ANGLER", desc: "Land a fish while a storm is overhead.", ico: "trout", secret: true, test: () => G.bs.stormFish >= 1 },
+  { id: "stern", name: "STERN STUFF", desc: "Escape on Stern without easing off.", ico: "rivets", test: () => bWon() && G.easiest === "stern" },
   { id: "notes", name: "COMPLETE FIELD NOTES", desc: "Fill every entry in the journal. Earns the Gold Edition.", ico: "beans", test: () => journalCount() >= JOURNAL.length }
 ];
 const BADGE_BY = {};
@@ -4412,7 +4700,7 @@ const chiefWarden = () => badgeCount() >= BADGE_DEFS.length;
 
 function badgeEarn(id) {
   const d = BADGE_BY[id];
-  if (!d) return false;
+  if (!d || (G && G.sandbox)) return false;
   const have = badgesGot();
   if (have[id]) return false;
   have[id] = Date.now();
@@ -4426,7 +4714,7 @@ function badgeEarn(id) {
 /* event badges grant themselves */
 function badgeGrant(id) { return badgeEarn(id); }
 function badgeScan() {
-  if (!G || !G.bs || !G.fish || !G.qs) return;
+  if (!G || G.sandbox || !G.bs || !G.fish || !G.qs) return;
   const have = badgesGot();
   for (const d of BADGE_DEFS) {
     if (have[d.id] || !d.test) continue;
@@ -4487,6 +4775,544 @@ function showBadges(back) {
   });
   bindBtn("bgBack", back || closeModal);
 }
+/* =====================================================================
+   WEATHER: rain, mist and storms roll over the clearing. A day has three
+   watches (morning, afternoon, dusk) and each gets its own sky, picked
+   from a stream seeded by the run and the day, so a locked seed keeps
+   its weather and the market dice are never disturbed. The sky leans on
+   prices, the lantern, the thieves and the fish. The forecast is posted
+   on the day card and the map, so a careful trader can plan around it.
+   ===================================================================== */
+const WATCH_LEN = 25;
+const WATCH_NAME = ["Morning", "Afternoon", "Dusk"];
+const WEATHER = {
+  clear: { name: "CLEAR", drain: 1, raid: 1, thief: 1, sup: {}, dem: {}, wait: 1, zone: 0, gold: 0, pike: 1, sky: 0, rain: 0, fog: 0,
+    fx: "No surprises." },
+  rain: { name: "RAIN", drain: 1.1, raid: 1, thief: 1, sup: { planks: 0.85 }, dem: { coffee: 1.12 }, wait: 0.65, zone: 0.02, gold: 0, pike: 1, sky: 0.3, rain: 60, fog: 0.05,
+    fx: "Planks and coffee cost more, the lantern burns 10 percent faster, and fish bite sooner." },
+  mist: { name: "MIST", drain: 1, raid: 1, thief: 0.8, sup: { rivets: 0.85, coffee: 0.92 }, dem: {}, wait: 0.9, zone: 0, gold: 0.08, pike: 1, sky: 0.16, rain: 0, fog: 0.26,
+    fx: "Rivets cost more, thieves lose their way, and the Golden Trout grows bold." },
+  storm: { name: "STORM", drain: 1.25, raid: 1.35, thief: 1, sup: { planks: 1.3, trout: 0.8 }, dem: { coffee: 1.2 }, wait: 0.6, zone: -0.02, gold: 0.1, pike: 3, sky: 0.5, rain: 120, fog: 0.08,
+    fx: "Fallen pines make planks cheap, coffee and trout climb, the lantern burns 25 percent faster, and most thieves stay home." }
+};
+const WEATHER_LINES = {
+  rain: [["sarual", "Rain. Every form in the corridor is now a soggy form. Planks and coffee will climb."], ["ditche", "Rain, darling. The runway glistens, and coffee just became jewelry."]],
+  mist: [["barnaby", "Mist on the creek, matey. The golden ones swim close when they think no one be looking."], ["sarual", "Mist. The rivet carts are lost at the toll bridge. I can hear them being lost."]],
+  storm: [["barnaby", "Storm, matey! The pines be dropping timber for free, and Tree Law weeps with joy."], ["ditche", "Thunder, darling. Very dramatic. Mind the lantern, it burns quicker in this wind."]],
+  clear: [["warden", "Clear skies. I would like it noted that I predicted this."], ["sarual", "The sky has withdrawn its objection. Prices will settle."]]
+};
+const WEATHER_NEW = () => ({ kind: "clear", plan: ["clear", "clear", "clear"], watch: 0, lv: 0, bolt: 6, flash: 0, bx: 160, bseed: 1 });
+const skyNow = () => WEATHER[(G && G.weather && G.weather.kind) || "clear"] || WEATHER.clear;
+const watchAt = t => clamp(Math.floor(t / WATCH_LEN), 0, 2);
+/* the plan for a day depends only on the seed and the day */
+function weatherPlan(seed, day) {
+  const r = mulberry32((seed ^ Math.imul(day, 3266489917) ^ 0x5EA5) >>> 0), plan = [];
+  for (let i = 0; i < 3; i++) {
+    const x = r(), keep = r();
+    let k = x < 0.46 ? "clear" : x < 0.68 ? "rain" : x < 0.86 ? "mist" : "storm";
+    if (i > 0 && keep < 0.3) k = plan[i - 1];
+    /* the first morning teaches the ropes, so it is always clear, and Day 1 never storms */
+    if (day === 1 && i === 0) k = "clear";
+    if (day === 1 && k === "storm") k = "rain";
+    plan.push(k);
+  }
+  return plan;
+}
+function forecastText(seed, day) {
+  return weatherPlan(seed, day).map((k, i) => WATCH_NAME[i] + " " + WEATHER[k].name.toLowerCase()).join(", ") + ".";
+}
+function weatherDay() {
+  const W = G.weather = WEATHER_NEW();
+  W.plan = weatherPlan(RNG.seed, G.day);
+  setWeather(W.plan[0], true);
+}
+function setWeather(k, quiet) {
+  const W = G.weather;
+  if (W.kind === k && !quiet) return;
+  W.kind = k; W.bolt = 3 + crand() * 4;
+  if (k !== "clear") { jot("w_" + k); G.bs.skies[k] = true; }
+  if (!quiet) {
+    if (k !== "clear" && phase() === "market") showBanner(k === "rain" ? "RAIN ROLLS IN" : k === "mist" ? "MIST SETTLES" : "STORM BREAKS", "K");
+    const l = WEATHER_LINES[k][Math.floor(crand() * WEATHER_LINES[k].length)];
+    say(l[0], l[1]);
+  }
+  uiDirty.market = true; uiDirty.news = true;
+}
+function updateWeather() {
+  const W = G.weather, w = watchAt(G.dayTime);
+  if (w !== W.watch) { W.watch = w; setWeather(W.plan[w]); }
+}
+/* supply and demand multipliers, read by the economy every step */
+const wxSup = k => skyNow().sup[k] || 1;
+const wxDem = k => skyNow().dem[k] || 1;
+
+/* ---------- drawing: ticks even while a menu is open, so the sky never freezes ---------- */
+function weatherLive() { return !!G && !!G.weather && !["title", "intro", "victory", "battle"].includes(G.state) && !G.opening; }
+function weatherTick(dt) {
+  if (!G || !G.weather) return;
+  const W = G.weather, on = weatherLive() && W.kind !== "clear";
+  if (W.shown !== W.kind && W.kind !== "clear") W.shown = W.kind;
+  W.lv = clamp(W.lv + (on ? dt / 2.5 : -dt / 2.5), 0, 1);
+  const wet = W.lv * (WEATHER[W.shown || "clear"].rain / 120);
+  Snd.rain(weatherLive() && G.state !== "summary" ? wet : 0);
+  if (W.flash > 0) W.flash -= dt;
+  if (W.kind === "storm" && G.state === "play") {
+    W.bolt -= dt;
+    if (W.bolt <= 0) {
+      W.bolt = 7 + crand() * 7; W.flash = 0.22; W.bx = 60 + crand() * 200; W.bseed = Math.floor(crand() * 1e6);
+      Snd.fx.thunder(); shake(1, 0.25);
+    }
+  }
+}
+function drawWeatherSky(g) {
+  const W = G.weather;
+  if (!W || W.lv <= 0 || G.state === "title") return;
+  const d = WEATHER[W.shown || "clear"];
+  ditherFill(g, d.sky * W.lv, "S");
+  if (d === WEATHER.storm) ditherFill(g, 0.22 * W.lv, "O");
+  if (W.flash > 0 && OPT.shake && !REDUCED_MOTION) {
+    if (W.flash > 0.12) ditherFill(g, 0.3, "K");
+    /* the bolt: a jagged walk down to the tree line */
+    const r = mulberry32(W.bseed);
+    let x = W.bx, y = 0;
+    while (y < 96) {
+      const nx = x + (r() - 0.5) * 22, ny = y + 7 + r() * 9;
+      plotLine(g, x, y, nx, ny, "K"); plotLine(g, x + 1, y, nx + 1, ny, "L");
+      if (r() < 0.25) plotLine(g, nx, ny, nx + (r() - 0.5) * 34, ny + 14, "L");
+      x = nx; y = ny;
+    }
+  }
+}
+function drawWeather(g, t) {
+  const W = G.weather;
+  if (!W || W.lv <= 0 || G.state === "title" || G.state === "victory") return;
+  const d = WEATHER[W.shown || "clear"];
+  if (d.fog > 0.2) {
+    /* a second bank of fog drifts higher up, over the tree line */
+    g.drawImage(fogCanvas, Math.round(Math.sin(t * 0.13) * 14) - 14, FOG_Y0 - 42);
+    g.drawImage(fogCanvas, Math.round(Math.sin(t * 0.13) * 14) + WORLD_W - 14, FOG_Y0 - 42);
+  }
+  if (!d.rain) return;
+  const n = Math.round(d.rain * W.lv * (REDUCED_MOTION ? 0.4 : 1)), storm = d === WEATHER.storm, sp = storm ? 330 : 240, lean = storm ? 0.5 : 0.25;
+  for (let i = 0; i < n; i++) {
+    const v = sp * (0.8 + hash2(i, 7) * 0.4);
+    const y = (hash2(i, 1) * 200 + t * v) % 200 - 10;
+    const x = ((hash2(i, 2) * 360 - y * lean - t * 6) % 360 + 360) % 360 - 20;
+    const c = i % 5 === 0 ? "K" : "G";
+    dot(g, x, y, c); dot(g, x - lean, y + 1, c); dot(g, x - lean * 2, y + 2, "G");
+    if (storm) dot(g, x - lean * 3, y + 3, "G");
+  }
+  /* splashes on the ground, a fresh set eight times a second */
+  const k = Math.floor(t * 8);
+  for (let i = 0; i < n / 6; i++) {
+    const x = Math.floor(hash2(i, k) * 320), y = 150 + Math.floor(hash2(i + 50, k) * 28);
+    dot(g, x, y, "K"); if ((i + k) % 2) { dot(g, x - 1, y - 1, "G"); dot(g, x + 1, y - 1, "G"); }
+  }
+}
+/* =====================================================================
+   THE TREE LAW HEARING: an optional turn based battle against Barnaby.
+   Once a day in the market, press Tree Law Hearing (or H). The day clock
+   stops. Barnaby argues from one of three stances, and each stance bends
+   to one kind of answer: BLUSTER folds to ARGUE, FINE PRINT bends to a
+   HAGGLE, and a SOB STORY wants an ITEM. The Warden's bar is Composure,
+   Barnaby's is his Case. Losing costs a few coins, never the run.
+   ===================================================================== */
+const COURT_NEW = () => ({ day: 0, wins: 0 });
+const COURT_CMDS = [
+  { id: "argue", name: "ARGUE", tip: "D20 PLUS LOGISTICS. BEATS BLUSTER." },
+  { id: "haggle", name: "HAGGLE", tip: "D20 PLUS CHARM. BEATS FINE PRINT. CALMS HIM." },
+  { id: "item", name: "ITEM", tip: "SPEND A GOOD. BEATS A SOB STORY." },
+  { id: "flee", name: "FLEE", tip: "ADJOURN. MAY NOT WORK." }
+];
+const COURT_DC = 8;
+const STANCES = {
+  bluster: { name: "BLUSTER", weak: "argue", tough: "haggle", lines: [
+    "That plank be MINE, by the ancient law of I saw it first!",
+    "I have sunk forty ships! In a bathtub! It still counts!",
+    "No court on land or lake can hold this tail!"
+  ] },
+  fine: { name: "FINE PRINT", weak: "haggle", tough: "argue", lines: [
+    "Section twelve, clause nine, footnote four. A plank at rest be a plank in rest.",
+    "The word unattended appears here. It be very small, and very binding.",
+    "Per the tide table, your lawful window closed on a Tuesday."
+  ] },
+  sob: { name: "SOB STORY", weak: "item", tough: "", lines: [
+    "I be but one small beaver, with one waistcoat, and so many cousins.",
+    "The dam leaks, matey. The dam always leaks.",
+    "Not one soul brought a snack to this hearing. Not one."
+  ] }
+};
+const STANCE_KEYS = ["bluster", "fine", "sob"];
+const COURT_ATTACKS = [
+  { name: "TREE LAW, SECTION 12", lo: 7, hi: 10 },
+  { name: "SALVAGE CLAIM", lo: 6, hi: 11 },
+  { name: "A STERN WAGGLE OF THE TAIL", lo: 8, hi: 9 }
+];
+const COURT_ITEMS = {
+  coffee: { dmg: 0, heal: 18, text: "A hot cup steadies the nerves. Composure returns." },
+  trout: { dmg: 9, stun: true, text: "Barnaby stops to eat the evidence." },
+  planks: { dmg: 13, text: "Exhibit A: one plank, fully attended." },
+  rivets: { dmg: 12, text: "Down to brass tacks. Or rivets." },
+  permit: { dmg: 18, keep: true, text: "The Official Shortcut Permit. The gallery gasps." }
+};
+const COURT_GOLD = 25, COURT_GOLD_STEP = 5, COURT_FEE = 8, COURT_SCORE = 10;
+const courtReward = () => COURT_GOLD + COURT_GOLD_STEP * G.court.wins;
+const courtOpen = () => !!G && G.state === "play" && phase() === "market" && G.court.day !== G.day;
+const inCourt = () => !!G && G.state === "battle" && !!G.battle;
+function restoreCourt(c) { return c && typeof c === "object" ? { day: Math.max(0, c.day | 0), wins: Math.max(0, c.wins | 0) } : COURT_NEW(); }
+
+function startHearing() {
+  if (!G || G.state !== "play") return false;
+  if (phase() !== "market") { say("barnaby", "Court be closed at dusk, matey. After dark I represent only meself."); Snd.fx.error(); return false; }
+  if (G.court.day === G.day) { say("sarual", "One hearing a day, Warden. The stump needs time to dry."); Snd.fx.error(); return false; }
+  if (G.die || G.pour.state !== "idle" || G.repair.active || G.flare.t > 0 || G.barn || fishBusy()) { Snd.fx.error(); return false; }
+  G.court.day = G.day;
+  jot("e_court");
+  const hp = Math.round((70 + 12 * G.court.wins + 5 * (G.day - 1)) * diffNow().court * (G.plus ? 1.1 : 1));
+  const comp = 42 + 4 * G.stats.grit;
+  const skip = REDUCED_MOTION || (navigator.webdriver && !window.__FORCEWIPE);
+  const [snap, sg] = mkCanvas(WORLD_W, WORLD_H);
+  sg.drawImage(WORLD, 0, 0);
+  G.battle = {
+    phase: skip ? "intro" : "swirl", t: 0, snap: sg.getImageData(0, 0, WORLD_W, WORLD_H), hp, hpMax: hp, hpShown: hp, comp, compMax: comp, compShown: comp,
+    turn: 1, stance: "bluster", claim: "", calm: false, stun: false, windup: false, permitUsed: false, low: comp,
+    cur: 0, icur: 0, q: [], msg: null, mt: 0, hitB: 0, hitW: 0, pops: [], result: "", seenTip: false, rage: false
+  };
+  G.state = "battle";
+  G.hover = null; UI.fishHold = false;
+  Dlg.clear(); FX.clear();
+  Snd.fx.swirl(); Snd.motif("barnaby");
+  if (skip) courtIntro();
+  uiDirty.all = true;
+  return true;
+}
+/* the message queue: each step shows a line, runs its effect once, and moves on by itself or on a press */
+function cq(text, fn, who) { G.battle.q.push({ text, fn, who }); }
+function courtIntro() {
+  const B = G.battle;
+  B.phase = "act"; B.t = 0;
+  cq("THE TREE LAW HEARING IS NOW IN SESSION. THE GHOST PRESIDES.", null, "sys");
+  if (!Store.get("courtTip", false)) {
+    cq("SARUAL: BLUSTER FOLDS TO AN ARGUMENT. FINE PRINT BENDS TO A HAGGLE. A SOB STORY WANTS A SNACK.", null, "sarual");
+    if (!G.sandbox) Store.set("courtTip", true);
+  }
+  cq("", () => courtStance(), null);
+  courtNext();
+}
+function courtStance() {
+  const B = G.battle;
+  let k = RNG.pick(STANCE_KEYS), n = 0;
+  while (k === B.stance && n++ < 2) k = RNG.pick(STANCE_KEYS);
+  B.stance = k;
+  B.claim = RNG.pick(STANCES[k].lines);
+  /* in the second half of the case, every third turn he raises the tail: calm him or feed him, or take a double hit */
+  B.windup = B.hp <= B.hpMax / 2 && B.turn % 3 === 0;
+}
+function courtNext() {
+  const B = G.battle;
+  B.msg = B.q.shift() || null; B.mt = 0;
+  if (!B.msg) { if (B.result) endHearing(); else { B.phase = "menu"; B.cur = clamp(B.cur, 0, 3); } return; }
+  B.phase = "act";
+  if (B.msg.fn) B.msg.fn();
+  if (B.msg && !B.msg.text) { courtNext(); return; }
+  if (B.msg && B.msg.text) say(B.msg.who && SPEAKER_NAME[B.msg.who] ? B.msg.who : "sys", courtSentence(B.msg.text), false, true);
+}
+/* the canvas font is all capitals, the message window reads better in sentence case */
+function courtSentence(s) {
+  s = s.replace(/^SARUAL: /, "");
+  return s.toLowerCase().replace(/(^|[.!?] +)([a-z])/g, (m, a, b) => a + b.toUpperCase()).replace(/\b(warden|ditche|sarual|barnaby|tree law)\b/g, w => w.replace(/\b[a-z]/g, c => c.toUpperCase())).replace(/\bd20\b/g, "D20");
+}
+function courtPop(text, side, col) { G.battle.pops.push({ text, side, col, t: 0 }); }
+function courtMult(kind) { const s = STANCES[G.battle.stance]; return s.weak === kind ? 1.6 : s.tough === kind ? 0.6 : 1; }
+function courtHurt(n, label) {
+  const B = G.battle;
+  n = Math.max(1, Math.round(n));
+  B.hp = Math.max(0, B.hp - n); B.hitB = 0.35;
+  courtPop(String(n), "b", "L");
+  if (label) courtPop(label, "b2", "A");
+  Snd.fx.bossHit(); shake(2, 0.15); rumble(120, 0.5);
+}
+function courtHit(n) {
+  const B = G.battle;
+  n = Math.max(1, Math.round(n));
+  B.comp = Math.max(0, B.comp - n); B.low = Math.min(B.low, B.comp); B.hitW = 0.35;
+  courtPop(String(n), "w", "R");
+  Snd.fx.knock(); shake(2, 0.15); rumble(160, 0.6);
+}
+const courtGoods = () => ["coffee", "trout", "planks", "rivets"].concat(G.crafted.permit ? ["permit"] : []);
+const courtHas = k => (k === "permit" ? G.crafted.permit && !G.battle.permitUsed : G.stock[k] > 0);
+const courtItemName = k => (k === "permit" ? "PERMIT" : SHORT_NAME[k].toUpperCase() + " X" + G.stock[k]);
+
+function courtChoose(id) {
+  if (!inCourt()) return;
+  const B = G.battle;
+  if (B.phase !== "menu") return;
+  B.cur = COURT_CMDS.findIndex(c => c.id === id);
+  if (id === "item") { B.phase = "item"; B.icur = Math.max(0, courtGoods().findIndex(courtHas)); Snd.fx.select(); return; }
+  Snd.fx.select();
+  const nat = RNG.int(1, 20);
+  if (id === "flee") {
+    if (nat + G.stats.grit >= 9) { cq("YOU ROLL " + nat + ". THE WARDEN ADJOURNS, BRISKLY, AND NOT IN A CAMPING DIRECTION.", () => { B.result = "fled"; Snd.fx.back(); }, "warden"); courtNext(); return; }
+    cq("YOU ROLL " + nat + ". A SQUIRREL JUROR IS HOLDING YOUR COAT.", () => Snd.fx.error(), "warden");
+    courtReply(); courtNext(); return;
+  }
+  const argue = id === "argue", stat = argue ? G.stats.logi : G.stats.charm, total = nat + stat, m = courtMult(id);
+  const roll = "D20 " + nat + " + " + stat + " = " + total + ". ";
+  if (nat === 20 || (nat !== 1 && total >= COURT_DC)) {
+    let dmg = (argue ? 9 + RNG.int(0, 4) : 7 + RNG.int(0, 3)) + 2 * stat;
+    dmg *= m * (nat === 20 ? 2 : 1);
+    const tail = nat === 20 ? "OBJECTION SUSTAINED, IN TRIPLICATE!" : m > 1 ? (argue ? "THE BLUSTER FOLDS." : "THE FINE PRINT BENDS.") : m < 1 ? "HE SHRUGS MOST OF IT OFF." : argue ? "A FAIR POINT." : "A FAIR OFFER.";
+    cq(roll + tail, () => { courtHurt(dmg, nat === 20 ? "CRITICAL" : m > 1 ? "WEAK SPOT" : ""); if (!argue) B.calm = true; if (nat === 20) { Snd.fx.good(); FX.sparkBurst(78, 70, 24, 1.1); } }, "warden");
+  } else {
+    cq(roll + (nat === 1 ? "OVERRULED. THE GHOST SIGHS." : "OVERRULED, BUT IT STINGS A LITTLE."), () => { if (nat === 1) { Snd.fx.bad(); courtPop("MISS", "b", "G"); } else courtHurt(3); }, "warden");
+  }
+  courtReply(); courtNext();
+}
+function courtUse(k) {
+  if (!inCourt()) return;
+  const B = G.battle;
+  if (B.phase !== "item") return;
+  if (!courtHas(k)) { Snd.fx.error(); return; }
+  const it = COURT_ITEMS[k], m = courtMult("item");
+  if (k === "permit") B.permitUsed = true; else G.stock[k]--;
+  uiDirty.market = true; uiDirty.sheet = true;
+  Snd.fx.select();
+  cq(it.text.toUpperCase(), () => {
+    if (it.heal) { const h = Math.min(it.heal, B.compMax - B.comp); B.comp += h; courtPop("+" + h, "w", "L"); Snd.fx.good(); if (m > 1) { courtHurt(8, "HE WANTED ONE"); } }
+    else courtHurt(it.dmg * m, m > 1 ? "WEAK SPOT" : "");
+    if (it.stun) B.stun = true;
+  }, "warden");
+  courtReply(); courtNext();
+}
+/* Barnaby's half of the turn, then a fresh stance */
+function courtReply() {
+  const B = G.battle;
+  cq("", () => {
+    if (B.hp <= 0) { B.q.length = 0; courtWin(); return; }
+    const wasRage = B.rage;
+    B.rage = B.hp <= B.hpMax / 2;
+    const lead = [];
+    if (B.rage && !wasRage) lead.push({ text: "BARNABY BUTTONS THE WAISTCOAT. THIS IS NOW A SERIOUS HEARING.", fn: () => { Snd.fx.bossPhase(); }, who: "sys" });
+    if (B.stun) { B.stun = false; B.windup = false; lead.push({ text: "BARNABY IS CHEWING. THE COURT WAITS.", fn: null, who: "sys" }); }
+    else {
+      const a = RNG.pick(COURT_ATTACKS), tail = B.windup;
+      let d = RNG.int(a.lo, a.hi) + (B.rage ? 2 : 0);
+      if (tail) d *= 2;
+      if (B.calm) d *= 0.5;
+      const calm = B.calm;
+      lead.push({ text: (tail ? "THE TAIL GAVEL FALLS!" : "BARNABY CITES " + a.name + ".") + (calm ? " POLITELY." : ""), fn: () => { courtHit(d); if (tail) { Snd.fx.stamp(); shake(4, 0.3); } }, who: "barnaby" });
+    }
+    B.calm = false;
+    lead.push({ text: "", fn: () => { if (B.comp <= 0) { B.q.length = 0; courtLose(); return; } B.turn++; courtStance(); if (B.windup) B.q.unshift({ text: "BARNABY RAISES THE TAIL GAVEL. CALM HIM OR FEED HIM, WARDEN.", fn: () => Snd.fx.bossIntro(), who: "sarual" }); }, who: null });
+    B.q.unshift(...lead);
+  }, null);
+}
+function courtWin() {
+  const B = G.battle, gold = courtReward();
+  B.result = "won";
+  G.court.wins++; G.gold += gold; G.favors.immunity++; G.bs.courtLow = Math.max(G.bs.courtLow, Math.floor(100 * B.low / B.compMax));
+  cq("BARNABY RESTS THE CASE. THE WAISTCOAT DOES NOT.", () => { Snd.fx.bossDown(); FX.sparkBurst(78, 72, 34, 1.3); FX.ring(78, 76, 60, 2, 1, 1); }, "sys");
+  cq("RULED FOR THE WARDEN. " + gold + " GOLD AND A TREE LAW SHIELD.", () => { Snd.fx.coin(); Snd.fx.level(); }, "sarual");
+  G.xp += 25; uiDirty.sheet = true; uiDirty.market = true;
+}
+function courtLose() {
+  const B = G.battle, fee = Math.min(G.gold, COURT_FEE);
+  B.result = "lost";
+  G.gold -= fee;
+  cq("YOUR COMPOSURE LEAVES THE STUMP WITHOUT YOU.", () => Snd.fx.bad(), "warden");
+  cq("RULED FOR THE BEAVER. COURT COSTS: " + fee + " GOLD.", () => Snd.fx.stamp(), "sarual");
+  uiDirty.sheet = true; uiDirty.market = true;
+}
+function endHearing() {
+  const r = G.battle.result, gold = COURT_GOLD + COURT_GOLD_STEP * Math.max(0, G.court.wins - 1);
+  G.battle = null;
+  G.state = "play";
+  Dlg.clear();
+  if (r === "won") {
+    floater("+" + gold + "G", POS.warden.x + 8, POS.warden.y - 4, "L"); floater("+25 XP", POS.warden.x + 8, POS.warden.y - 16, "K");
+    gainLimit(12);
+    say("barnaby", "Well argued, matey. I be proud, and I be appealing. Tomorrow.");
+  } else if (r === "lost") say("barnaby", "The law be a harsh current, Warden. Come back tomorrow, with a snack.");
+  else say("barnaby", "Adjourned. Running from the law, matey? Very nautical.");
+  badgeScan();
+  uiDirty.all = true;
+}
+function updateBattle(dt) {
+  const B = G.battle;
+  if (!B) { G.state = "play"; return; }
+  B.t += dt;
+  B.hitB = Math.max(0, B.hitB - dt); B.hitW = Math.max(0, B.hitW - dt);
+  B.hpShown += (B.hp - B.hpShown) * Math.min(1, dt * 6); B.compShown += (B.comp - B.compShown) * Math.min(1, dt * 6);
+  for (const p of B.pops) p.t += dt;
+  B.pops = B.pops.filter(p => p.t < 1.2);
+  if (B.phase === "swirl") { if (B.t >= 1.15) courtIntro(); return; }
+  if (B.phase === "act" && B.msg) {
+    B.mt += dt;
+    const need = B.msg.text.length / (55 * Math.min(txt().rate, 20)) + 1.1 * txt().hold;
+    if (B.mt >= need) courtNext();
+  }
+}
+/* Space, Enter, a click or pad A */
+function courtPress() {
+  const B = G.battle;
+  if (!B) return;
+  if (B.phase === "act" && B.msg) {
+    const typed = B.msg.text.length / (55 * Math.min(txt().rate, 20));
+    if (B.mt < typed) B.mt = typed; else if (B.mt > 0.12) courtNext();
+  } else if (B.phase === "menu") courtChoose(COURT_CMDS[B.cur].id);
+  else if (B.phase === "item") courtUse(courtGoods()[B.icur]);
+}
+function courtBack() { const B = G.battle; if (B && B.phase === "item") { B.phase = "menu"; Snd.fx.back(); } }
+function courtMove(dx, dy) {
+  const B = G.battle;
+  if (!B) return;
+  if (B.phase === "menu") { B.cur = (B.cur ^ (dx ? 1 : 0)) ^ (dy ? 2 : 0); Snd.fx.blip(); }
+  else if (B.phase === "item") { const n = courtGoods().length; B.icur = (B.icur + (dx + dy > 0 ? 1 : n - 1)) % n; Snd.fx.blip(); }
+}
+function courtKey(code) {
+  if (code === "Space" || code === "Enter") courtPress();
+  else if (code === "Escape" || code === "Backspace") courtBack();
+  else if (code === "ArrowLeft") courtMove(-1, 0);
+  else if (code === "ArrowRight") courtMove(1, 0);
+  else if (code === "ArrowUp") courtMove(0, -1);
+  else if (code === "ArrowDown") courtMove(0, 1);
+  else if (/^Digit[1-5]$/.test(code)) {
+    const i = +code.slice(5) - 1, B = G.battle;
+    if (B.phase === "menu" && COURT_CMDS[i]) courtChoose(COURT_CMDS[i].id);
+    else if (B.phase === "item" && courtGoods()[i]) courtUse(courtGoods()[i]);
+  } else return false;
+  return true;
+}
+/* the message window mirrors the battle menu with real buttons, for touch, readers and large text */
+function courtBoard() {
+  const B = G.battle;
+  if (!B || (B.phase !== "menu" && B.phase !== "item")) return null;
+  const s = STANCES[B.stance];
+  if (B.phase === "item") return {
+    kind: "event", title: "PRESENT AN ITEM", timer: null, text: "", sub: "Coffee steadies you. A trout keeps him busy. The rest is evidence.",
+    buttons: courtGoods().map(k => ({ label: k === "permit" ? "Permit" : SHORT_NAME[k] + " x" + G.stock[k], enabled: courtHas(k), fn: () => courtUse(k) })).concat([{ label: "Back", enabled: true, fn: courtBack }])
+  };
+  return {
+    kind: "event", title: "BARNABY: " + s.name, timer: null, text: B.claim, sub: "Composure " + B.comp + " of " + B.compMax + ". Case " + B.hp + " of " + B.hpMax + "." + (B.windup ? " The tail is raised!" : ""),
+    buttons: COURT_CMDS.map(c => ({ label: cap(c.id), enabled: true, fn: () => courtChoose(c.id) }))
+  };
+}
+
+/* ---------- drawing ---------- */
+let COURT_BG = null, SWIRL = null;
+function bakeCourt() {
+  if (COURT_BG) return COURT_BG;
+  const [c, g] = mkCanvas(WORLD_W, WORLD_H), r = mulberry32(777);
+  g.drawImage(skyFor(0.62), 0, 0);
+  const HZ = 74;
+  const pine = (x, base, h, a, b) => { for (let i = 0; i < h; i++) { const hw = Math.round(1 + (i / h) * h * 0.25) + (i % 6 > 3 ? 1 : 0); rect(g, x - hw, base - h + i, hw * 2 + 1, 1, a); rect(g, x + (hw >> 1), base - h + i, hw - (hw >> 1) + 1, 1, b); } };
+  for (let x = -4; x < 330; x += 7 + Math.floor(r() * 6)) pine(x, HZ + 4, 30 + Math.floor(r() * 26), "P", "O");
+  for (let x = 4; x < 330; x += 34 + Math.floor(r() * 16)) if (Math.abs(x - 160) > 40) pine(x, HZ + 12, 64 + Math.floor(r() * 14), "T", "P");
+  for (let y = HZ; y < WORLD_H; y++) for (let x = 0; x < WORLD_W; x++) {
+    const n = vnoise(x * 0.08, y * 0.2) * 0.6 + (bayerAt(x, y) - 0.5) * 0.5, ring = Math.hypot((x - 160) / 2.6, y - 104) < 40;
+    g.fillStyle = PAL[ring ? (n < 0.18 ? "D" : n < 0.48 ? "W" : "C") : (n < 0.26 ? "O" : n < 0.5 ? "P" : n < 0.62 ? "D" : "T")]; g.fillRect(x, y, 1, 1);
+  }
+  /* the bench: one very large stump, with growth rings and a moss trim */
+  rect(g, 128, 50, 64, 34, "D"); rect(g, 128, 50, 3, 34, "O"); rect(g, 131, 50, 5, 34, "W"); rect(g, 189, 50, 3, 34, "O");
+  for (let x = 140; x < 188; x += 7) rect(g, x, 56, 1, 26, "O");
+  rect(g, 124, 45, 72, 7, "C"); rect(g, 124, 45, 72, 1, "K"); rect(g, 124, 51, 72, 1, "O"); for (let i = 0; i < 3; i++) rect(g, 138 + i * 6, 47 + (i % 2), 44 - i * 12, 1, "W");
+  rect(g, 122, 82, 76, 3, "O"); for (let x = 124; x < 196; x += 3) dot(g, x, 81 - (x % 2), "M");
+  rect(g, 142, 62, 36, 13, "O"); rect(g, 143, 63, 34, 11, "W"); TC(g, "TREE LAW", 160, 66, "L", false);
+  /* the clerk's desk and the jury log */
+  rect(g, 100, 70, 22, 12, "D"); rect(g, 100, 70, 22, 2, "W"); rect(g, 100, 81, 22, 1, "O");
+  rect(g, 200, 72, 50, 9, "W"); rect(g, 200, 72, 50, 1, "B"); rect(g, 200, 80, 50, 1, "O"); rect(g, 246, 72, 4, 9, "C"); dot(g, 248, 76, "D");
+  COURT_BG = c;
+  return c;
+}
+/* the classic encounter swirl: every ring of the frozen screen turns by its own angle, sampled without smoothing */
+function drawSwirl(g, B) {
+  if (!SWIRL) {
+    const n = WORLD_W * WORLD_H, a = new Float32Array(n), rr = new Float32Array(n);
+    for (let y = 0; y < WORLD_H; y++) for (let x = 0; x < WORLD_W; x++) { a[y * WORLD_W + x] = Math.atan2(y - 90, x - 160); rr[y * WORLD_W + x] = Math.hypot(x - 160, y - 90); }
+    const [c, cg] = mkCanvas(WORLD_W, WORLD_H);
+    SWIRL = { a, rr, c, cg, img: cg.createImageData(WORLD_W, WORLD_H) };
+  }
+  const u = clamp(B.t / 1.0, 0, 1), k = u * u * 9, zoom = 1 - u * 0.55;
+  const src = new Uint32Array(B.snap.data.buffer), dst = new Uint32Array(SWIRL.img.data.buffer);
+  for (let i = 0; i < dst.length; i++) {
+    const r = SWIRL.rr[i], an = SWIRL.a[i] + k * Math.max(0, 1 - r / 210);
+    const x = clamp(Math.round(160 + Math.cos(an) * r * zoom), 0, 319), y = clamp(Math.round(90 + Math.sin(an) * r * zoom), 0, 179);
+    dst[i] = src[y * WORLD_W + x];
+  }
+  SWIRL.cg.putImageData(SWIRL.img, 0, 0);
+  g.drawImage(SWIRL.c, 0, 0);
+  ditherFill(g, clamp((u - 0.45) / 0.55, 0, 1), "O");
+}
+function courtBar(g, x, y, w, v, max, label, col) {
+  drawWin(g, x, y, w, 19);
+  T(g, label, x + 5, y + 4, "K");
+  const s = Math.max(0, Math.round(v)) + "/" + max; T(g, s, x + w - 5 - textW(s), y + 4, "L");
+  rect(g, x + 4, y + 11, w - 8, 5, "O"); rect(g, x + 5, y + 12, w - 10, 3, "S");
+  rect(g, x + 5, y + 12, Math.round((w - 10) * clamp(v / max, 0, 1)), 3, col);
+}
+function wrapText(s, n) {
+  const out = []; let l = "";
+  for (const w of s.split(" ")) { if ((l + " " + w).trim().length > n) { out.push(l); l = w; } else l = (l + " " + w).trim(); }
+  if (l) out.push(l);
+  return out;
+}
+/* a cast sprite at double size, straight from the untouched grid */
+function drawBig(g, id, x, y, flip, flash) {
+  if (flash && Math.floor(G.clock * 24) % 2) return;
+  const s = SPR[id]; g.drawImage(flip ? s.m : s.n, 0, 0, 16, 24, rnd(x), rnd(y), 32, 48);
+}
+function drawCourt(g, t) {
+  const B = G.battle;
+  if (B.phase === "swirl") { drawSwirl(g, B); return; }
+  g.drawImage(bakeCourt(), 0, 0);
+  /* the ghost judge, Sarual at the clerk's desk, Ditche in the gallery, and a jury of squirrels */
+  drawSmall(g, "ghost", 154, 32 + Math.round(Math.sin(t * 1.8)), false);
+  drawChar(g, "ditche", 268, 52, { flip: true, beat: Math.floor(t * 1.1) & 1 });
+  g.save(); g.beginPath(); g.rect(96, 40, 30, 30); g.clip(); drawChar(g, "sarual", 103, 49, { beat: Math.floor(t * 0.9) & 1 }); g.restore();
+  for (let i = 0; i < 3; i++) drawSmall(g, "squirrel", 202 + i * 15, 61 - ((Math.floor(t * 3 + i * 1.3) % 4) === 0 ? 1 : 0), i === 1);
+  /* the two sides */
+  const bx = 58 + (B.hitB > 0 ? (Math.floor(t * 40) % 2 ? 2 : -2) : 0), bob = Math.floor(t * (B.rage ? 3 : 1.4)) & 1;
+  const lift = B.windup && B.phase !== "act" ? 2 + bob : bob;
+  contactShadow(g, 74, 119, 13); drawBig(g, "barnaby", bx, 74 - lift, false, B.hitB > 0.15);
+  const wxx = 226 + (B.hitW > 0 ? (Math.floor(t * 40) % 2 ? 2 : -2) : 0);
+  contactShadow(g, 242, 119, 13); drawBig(g, "warden", wxx, 72 - (Math.floor(t * 1.2) & 1), true, B.hitW > 0.15);
+  if (B.windup) { drawGlyph(g, QUEST_BANG, 73, 60 + bob, "R"); }
+  if (B.calm) TC(g, "CALM", 74, 64, "K");
+  courtBar(g, 4, 3, 112, B.hpShown, B.hpMax, "BARNABY'S CASE", B.rage ? "R" : "A");
+  courtBar(g, 204, 3, 112, B.compShown, B.compMax, "COMPOSURE", B.comp < B.compMax * 0.3 ? "R" : "M");
+  /* the windows */
+  drawWin(g, 3, 122, 196, 56); drawWin(g, 201, 122, 116, 56);
+  if (B.phase === "act" && B.msg) {
+    const n = Math.floor(B.mt * 55 * Math.min(txt().rate, 20)), ls = wrapText(B.msg.text, 45);
+    let left = n;
+    ls.forEach((l, i) => { if (left > 0) T(g, l.slice(0, left), 10, 130 + i * 9, "K"); left -= l.length + 1; });
+    if (n > B.msg.text.length && Math.floor(t * 3) % 2) T(g, "}", 188, 168, "L");
+  } else {
+    T(g, "STANCE: " + STANCES[B.stance].name, 10, 128, "L");
+    wrapText(B.claim.toUpperCase(), 45).slice(0, 3).forEach((l, i) => T(g, l, 10, 138 + i * 8, "K"));
+    const tip = B.phase === "menu" ? COURT_CMDS[B.cur].tip : { coffee: "COMPOSURE +18.", trout: "9 AND HE SKIPS A TURN.", planks: "13. EXHIBIT A.", rivets: "12. BRASS TACKS.", permit: "18. ONCE A HEARING. KEPT." }[courtGoods()[B.icur]];
+    T(g, tip, 10, 168, B.windup ? "R" : "C");
+  }
+  const dim = B.phase === "act";
+  if (B.phase === "item") {
+    courtGoods().forEach((k, i) => { const y = 127 + i * 10; T(g, courtItemName(k), 217, y, courtHas(k) ? (i === B.icur ? "L" : "K") : "G"); if (i === B.icur) T(g, ">", 208, y, "A"); });
+  } else COURT_CMDS.forEach((c, i) => {
+    const x = 216 + (i % 2) * 52, y = 134 + (i >> 1) * 20;
+    T(g, c.name, x, y, dim ? "G" : i === B.cur ? "L" : "K");
+    if (!dim && i === B.cur) T(g, ">", x - 8 + (Math.floor(t * 3) % 2), y, "A");
+  });
+  const PX = { b: [74, 62, 0], b2: [74, 54, 0.1], w: [242, 60, 0] };
+  for (const p of B.pops) { const [x, y] = PX[p.side], u = p.t / 1.2, s = /^[+0-9]+$/.test(p.text) ? 2 : 1, yy = y - Math.sin(Math.min(1, u * 1.6) * Math.PI / 2) * 14; if (s === 2) TS(g, p.text, x - textW(p.text), yy, p.col, 2); else TC(g, p.text, x, yy - 4, p.col); }
+  if (B.t < 0.5) ditherFill(g, 1 - B.t / 0.5, "O");
+}
+/* clicks on the drawn menu */
+function courtClick(x, y) {
+  const B = G.battle;
+  if (!B) return;
+  if (B.phase === "menu" && x >= 201 && y >= 122) { courtChoose(COURT_CMDS[(x > 258 ? 1 : 0) + (y > 150 ? 2 : 0)].id); return; }
+  if (B.phase === "item") { if (x >= 201 && y >= 122) { const i = Math.floor((y - 125) / 10), k = courtGoods()[i]; if (k) { B.icur = i; courtUse(k); } } else courtBack(); return; }
+  if (B.phase === "act") courtPress();
+}
 
 /* =====================================================================
    WORLD RENDERING: everything lands on the locked 320x180 offscreen canvas
@@ -4539,7 +5365,7 @@ function ambientTick(dt) {
   AMB.birdT -= dt;
   if (AMB.birdT <= 0) {
     AMB.birdT = 9 + crand() * 9;
-    if (live && tod < 0.62 && !REDUCED_MOTION) {
+    if (live && tod < 0.62 && !REDUCED_MOTION && !skyNow().rain) {
       const dir = crand() < 0.5 ? 1 : -1, y0 = 18 + crand() * 40, n = 2 + Math.floor(crand() * 3);
       for (let i = 0; i < n; i++) AMB.birds.push({ x: (dir > 0 ? -8 : 328) - dir * i * 7, y: y0 + (i % 2) * 5 + i * 1.5, vx: dir * (24 + crand() * 8), ph: crand() * 4 });
       if (G.state === "play") Snd.fx.chirp();
@@ -4572,7 +5398,8 @@ function drawLeaves(g, t, day) {
 }
 function sceneTick(dt) {
   if (!G) return;
-  ambientTick(dt);
+  ambientTick(dt); weatherTick(dt);
+  if (inCourt()) return;
   steamClock.k -= dt; steamClock.w -= dt;
   if (steamClock.k <= 0) {
     steamClock.k = 0.1 + crand() * 0.05;
@@ -4875,9 +5702,12 @@ function drawTimingBar(g) {
   const R = G.repair;
   if (!R.active) return;
   const done = R.finish > 0;
-  drawWin(g, BAR.x - 6, BAR.y - 15, BAR.w + 12, 38);
   const boss = !!G.boss && R.stage === 2;
-  T(g, boss ? "STRIKE " + (R.tries + (done ? 0 : 1)) + "  RIDGE GATE" : "BOLT " + Math.min(3, R.tries + (done ? 0 : 1)) + "/3  " + STAGE_NAMES[R.stage].toUpperCase(), BAR.x - 2, BAR.y - 11, "K");
+  const head = boss ? "STRIKE " + (R.tries + (done ? 0 : 1)) + "  RIDGE GATE" : "BOLT " + Math.min(3, R.tries + (done ? 0 : 1)) + "/3  " + STAGE_NAMES[R.stage].toUpperCase();
+  /* the window grows to fit the longest stage name */
+  const ww = Math.max(BAR.w + 12, textW(head) + 12), wx0 = rnd(BAR.x + BAR.w / 2 - ww / 2);
+  drawWin(g, wx0, BAR.y - 15, ww, 38);
+  TC(g, head, BAR.x + BAR.w / 2, BAR.y - 11, "K");
   rect(g, BAR.x, BAR.y, BAR.w, BAR.h, "K");
   rect(g, BAR.x + 1, BAR.y + 1, BAR.w - 2, BAR.h - 2, "O");
   rect(g, BAR.inner, BAR.y + 1, BAR.innerW, BAR.h - 2, "S");
@@ -5058,6 +5888,7 @@ function drawGhostFly(g) {
 /* small timers for dusk weather events */
 function drawStatusChips(g) {
   const chips = [];
+  if (G.weather.kind !== "clear" && G.state !== "title") chips.push([skyNow().name, G.weather.kind === "storm" ? "A" : "K"]);
   if (G.calm > 0) chips.push(["MOONLIT CALM " + Math.ceil(G.calm) + "S", "L"]);
   if (G.fogBank > 0) chips.push(["FOG BANK " + Math.ceil(G.fogBank) + "S", "K"]);
   let y = 4;
@@ -5211,6 +6042,7 @@ function drawWipe(g) {
 /* ---------- full frame ---------- */
 function renderWorld() {
   const g = WG, t = G.clock;
+  if (inCourt()) { drawCourt(g, t); FX.drawParts(g); FX.drawRings(g); drawDemo(g); drawToast(g); drawWipe(g); return; }
   if (G.opening && drawOpening(g)) { drawOpeningOverlay(g); drawToast(g); drawWipe(g); return; }
   const night = (G.state === "victory") ? 0.04 : (G.state === "title" || G.state === "intro") ? 0.3 : nightLevel();
   const tod = todNow();
@@ -5218,6 +6050,7 @@ function renderWorld() {
   drawStars(g, t, tod);
   drawSun(g, tod);
   drawClouds(g, t, tod, G.day);
+  drawWeatherSky(g);
   g.drawImage(BG, 0, 0);
   drawBirds(g);
   /* creek shimmer */
@@ -5242,7 +6075,7 @@ function renderWorld() {
   g.save();
   drawLightRings(g, LANTERN_C.x, LANTERN_C.y, t, boost, 0.4 + 0.6 * clamp((tod - 0.5) / 0.3, 0, 1));
   g.restore();
-  fogBoost += ((G.fogBank > 0 ? 0.34 : 0) - fogBoost) * 0.04;
+  fogBoost += ((G.fogBank > 0 ? 0.34 : 0) + (weatherLive() ? WEATHER[G.weather.kind].fog : 0) - fogBoost) * 0.04;
   drawLantern(g, t);
   if (G.boss) drawBossGate(g);
   drawScene(g);
@@ -5252,7 +6085,8 @@ function renderWorld() {
   drawGhostFly(g);
   /* fireflies */
   drawLeaves(g, t, G.day);
-  if (starLevel(tod) > 0.12) {
+  drawWeather(g, t);
+  if (starLevel(tod) > 0.12 && !(weatherLive() && skyNow().rain)) {
     for (const f of FIREFLIES) {
       const x = f.bx + Math.sin(t * f.sp + f.ph) * 22, y = f.by + Math.sin(t * f.sp * 1.4 + f.ph * 1.3) * 11;
       if (Math.sin(t * 2.2 + f.ph) > -0.25) { dot(g, x, y, "L"); if (Math.sin(t * 2.2 + f.ph) > 0.6) { dot(g, x + 1, y, "A"); dot(g, x - 1, y, "A"); } }
@@ -5279,9 +6113,10 @@ function renderWorld() {
     drawBossCard(g);
     drawSentence(g);
   }
-  if (G.flare.t > 0 && G.flare.el < 0.45) FX.flash(g, 0.7 * (1 - G.flare.el / 0.45));
+  if (G.flare.t > 0 && G.flare.el < 0.45 && OPT.shake) FX.flash(g, 0.7 * (1 - G.flare.el / 0.45));
   if (G.opening) drawOpeningOverlay(g);
   if (CREDITS) drawCredits(g);
+  drawDemo(g);
   drawToast(g);
   drawWipe(g);
   void lowFuel;
@@ -5379,7 +6214,8 @@ function renderDlg() {
 
 /* ---------- overlays ---------- */
 function showOverlay(html, cls) {
-  UI.map = null; UI.fishHold = false;
+  UI.map = null; UI.fishHold = false; UI.ctest = null;
+  if (html.indexOf("<h2>EXTRAS") !== 0) UI.snd = null;
   $("overlay").className = "show" + (cls ? " " + cls : "");
   $("modal").innerHTML = html;
   const first = $("modal").querySelector("button:not([disabled])");
@@ -5395,6 +6231,7 @@ function resumeFromModal() {
 }
 function closeModal() { hideOverlay(); resumeFromModal(); }
 function pauseGame(auto) {
+  if (DEMO) { endDemo(false); return; }
   if (!G || G.state !== "play") return;
   if (G.pour.state === "filling") pourUp();
   UI.pourMouse = false; UI.fishHold = false;
@@ -5406,8 +6243,9 @@ function pauseGame(auto) {
 }
 function showPauseOverlay(auto) {
   showOverlay("<h2>PAUSED</h2><p>" + (auto ? "The pines paused the clock while you were away." : "The clock is stopped. Barnaby's lawyer is guarding the crate.") + "</p>" +
-    "<div class=\"btns\"><button class=\"cmd\" id=\"bResume\" type=\"button\">Resume</button><button class=\"cmd\" id=\"bPHelp\" type=\"button\">How To Play</button></div>");
+    "<div class=\"btns\"><button class=\"cmd\" id=\"bResume\" type=\"button\">Resume</button><button class=\"cmd\" id=\"bPOpt\" type=\"button\">Options</button><button class=\"cmd\" id=\"bPHelp\" type=\"button\">How To Play</button></div>");
   bindBtn("bResume", closeModal);
+  bindBtn("bPOpt", () => showOptions(() => showPauseOverlay(false)));
   bindBtn("bPHelp", () => showHelp(false, true));
 }
 function togglePause() { if (UI.paused) closeModal(); else pauseGame(false); }
@@ -5427,6 +6265,7 @@ function showTitle() {
   if (best) notes.push("Best escape: " + best.title + " (" + best.score + ").");
   if (bp) notes.push("Detour Plus best: " + bp.score + ".");
   if (db) notes.push("Today's daily best: " + db.score + ".");
+  if (OPT.diff !== "standard") notes.push("Difficulty: " + DIFFS[OPT.diff].name + ".");
   notes.push("Badges: " + badgeCount() + " of " + BADGE_DEFS.length + (chiefWarden() ? ". Chief Warden of Roaring Pines." : "."));
   showOverlay(
     "<h2 class=\"sr\">WRONG TURN AT ROARING PINES</h2>" +
@@ -5435,11 +6274,13 @@ function showTitle() {
     "<div class=\"btns\">" + (sv ? "<button class=\"cmd\" id=\"bCont\" type=\"button\">Continue</button>" : "") + "<button class=\"cmd\" id=\"bStart\" type=\"button\">Begin Detour</button>" +
     "<button class=\"cmd\" id=\"bDaily\" type=\"button\">Daily Detour</button>" +
     (plusUnlocked() ? "<button class=\"cmd\" id=\"bPlus\" type=\"button\">Detour Plus</button>" : "") +
-    "<button class=\"cmd\" id=\"bHall\" type=\"button\">Hall of Fame</button>" +
-    "<button class=\"cmd\" id=\"bBadge\" type=\"button\">Merit Badges</button>" +
-    "<button class=\"cmd\" id=\"bIntro\" type=\"button\">Watch Intro</button>" +
-    "<button class=\"cmd\" id=\"bCred\" type=\"button\">Credits</button>" +
-    "<button class=\"cmd\" id=\"bHelp\" type=\"button\">How To Play</button></div>", "title");
+    "<button class=\"cmd\" id=\"bHelp\" type=\"button\">How To Play</button>" +
+    "<button class=\"cmd\" id=\"bOpt\" type=\"button\">Options</button></div>" +
+    "<div class=\"btns small\"><button class=\"cmd sm\" id=\"bExtra\" type=\"button\"" + (extrasUnlocked() ? "" : " disabled title=\"Escape the pines once to unlock the sound test, scene theater and gallery\"") + ">" + (extrasUnlocked() ? "Extras" : "Extras: escape once") + "</button>" +
+    "<button class=\"cmd sm\" id=\"bHall\" type=\"button\">Hall of Fame</button>" +
+    "<button class=\"cmd sm\" id=\"bBadge\" type=\"button\">Merit Badges</button>" +
+    "<button class=\"cmd sm\" id=\"bIntro\" type=\"button\">Watch Intro</button>" +
+    "<button class=\"cmd sm\" id=\"bCred\" type=\"button\">Credits</button></div>", "title");
   const fresh = (title, sub, opts) => () => { const go = () => transition(title, sub, () => newRun(opts)); if (sv) confirmNew(sv, go); else go(); };
   bindBtn("bCont", () => transition("DAY " + sv.day + " OF 3", "WELCOME BACK", () => { if (!Save.load()) showTitle(); }));
   bindBtn("bStart", fresh("DAY 1", "NOT CAMPING. DEFINITELY NOT."));
@@ -5450,6 +6291,8 @@ function showTitle() {
   bindBtn("bIntro", () => startOpening(true));
   bindBtn("bCred", () => startCredits("title"));
   bindBtn("bHelp", () => showHelp(true));
+  bindBtn("bOpt", () => showOptions(showTitle));
+  bindBtn("bExtra", () => showExtras());
 }
 function showHelp(fromTitle, fromPause) {
   if (!fromTitle && !fromPause) pauseForModal();
@@ -5461,21 +6304,25 @@ function showHelp(fromTitle, fromPause) {
     "<li><b>Requests:</b> Ditche, Sarual, and Barnaby ask for items during the market. Press Y or Accept, bring the goods before the timer ends, and Hand In for gold, XP, and a favor: Moss Waiver (wider bolt zone), Runway Pass (+3 haggle), or Tree Law Shield (blocks one theft). N declines.</li>" +
     "<li><b>Perks, gear, journal:</b> Charm, Logistics, or Grit at 3 and at 5 earns a named perk. The gear slots show your three crafted items. Press J for the journal, which remembers every person, critter, good, recipe, and event you meet across runs.</li>" +
     "<li><b>Modes:</b> win once to unlock Detour Plus. The Daily Detour shares one starting seed per UTC date. Wins can sign the Hall of Fame with three arcade initials.</li>" +
-    "<li><b>Controller:</b> A is the main action (pour, strike, shoo, repair, haggle), X and B answer requests, the D-pad picks a good, the bumpers sell and buy, Y haggles, Back opens the journal, a left stick click casts a line, a right stick click opens the map, and Start pauses.</li>" +
+    "<li><b>Controller:</b> A is the main action (pour, strike, shoo, repair, haggle), X and B answer requests, the D-pad picks a good, the bumpers sell and buy, Y haggles, Back opens the journal, a left stick click casts a line, a right stick click opens the map, the right trigger fires the flare, the left trigger calls a hearing, and Start pauses. Options has a page to test your controls.</li>" +
     "<li><b>Random events:</b> crates, squirrels, ghosts, peddlers, audits, and at dusk a stampede, a moonlit calm, or a fog bank. Choice events default after 20 seconds.</li>" +
     "<li><b>Talk To, Inspect:</b> pick the verb, then click a character or object, or use the target chips. With coffee poured, Ditche and Sarual share price tips.</li>" +
     "<li><b>Combine:</b> pair satchel items. Try the compass, the mug, and the toll form.</li>" +
     "<li><b>The Perfect Cup:</b> after your first good pour, Talk To Ditche. A gold ! over his stall means he has a job, and a ? means it is ready to hand in. Four jobs end with the Reserve, which widens the gold band and makes perfect pours worth plus three.</li>" +
     "<li><b>Questlines:</b> Sarual's Paper Trail and Barnaby's Creek Charter work like Ditche's cup. Talk To them when a gold ! or ? floats over their heads. Each has four jobs, the last one earns a lasting reward, and finishing all three is the Fellowship. The side panel shows your trust with each.</li>" +
-    "<li><b>Fishing:</b> in the market, press Cast Line (or G, or click the creek). Wait for the bobber to dip, hook it with Space or a click, then hold Space or the mouse to push the gold window right and release to drift left. Keep it on the fish. Trout, boots, pikes and a shy Golden Trout pay in goods and gold. Three casts a day.</li>" +
-    "<li><b>Merit badges:</b> thirty small honors kept between runs. Open the case from the title screen, the journal or the victory card.</li>" +
+    "<li><b>Fishing:</b> in the market, press Cast Line (or G, or click the creek). Wait for the bobber to dip, hook it with Space or a click, then hold Space or the mouse to push the gold window right and release to drift left. Keep it on the fish. Trout, boots, pikes and a shy Golden Trout pay in goods and gold. Three casts a day. A Golden Trout that slips away tires, so the window is wider next time.</li>" +
+    "<li><b>Weather:</b> each day has a morning, an afternoon and a dusk sky, and the day card posts the forecast. Rain lifts planks and coffee and wakes the fish. Mist lifts rivets and slows thieves. Storms drop planks, lift coffee and trout, and burn the lantern 25 percent faster, but most thieves stay home.</li>" +
+    "<li><b>Tree Law Hearing:</b> once a day in the market, press Tree Law Hearing (or H) for a turn based battle with Barnaby. The clock stops. Read the stance: Argue beats bluster, Haggle beats fine print, and an Item beats a sob story. A win pays gold, XP and a Tree Law Shield. A loss costs a few coins.</li>" +
+    "<li><b>Options:</b> press O for difficulty, text speed, text size, shake and flashes, sound, and the CRT screen.</li>" +
+    "<li><b>Extras:</b> escape once to open the sound test, the scene theater and the cast gallery.</li>" +
+    "<li><b>Merit badges:</b> " + BADGE_DEFS.length + " small honors kept between runs. Open the case from the title screen, the journal or the victory card.</li>" +
     "<li><b>Map and intro:</b> press W for the map of Roaring Pines, with prices by region, stage progress, and quest pins. The opening plays on your first run, and the title screen can replay it, or roll the credits.</li>" +
     "<li><b>Dusk rush (25s):</b> the market closes. Press Repair Waypost, then hit Space or click the post when the marker crosses the gold zone. Each sweet hit saves a Brass Rivet. Click thieves to shoo them.</li>" +
     "<li><b>The Ridge Gate:</b> Stage 3 is a boss fight. Sweet hits take 20 off its 100 HP and misses still chip 7. Halfway down it speeds up and calls more thieves, and the dusk bell enrages it, so start early and keep the lantern fed. Click the gate or the post to strike.</li>" +
     "<li><b>Saving:</b> the game autosaves every dawn. Close the tab and press Continue on the title screen to resume from that morning.</li>" +
     "<li><b>Lantern:</b> drains faster at dusk. Burn a Timber Plank to add 25 percent fuel. If it hits 0 percent, you lose.</li>" +
     "<li><b>Limit Break:</b> trades, haggles, and bolts fill the gauge. Press F for WAYFINDER FLARE: the clock freezes for 8 seconds, pests scatter, and the next price spike is revealed.</li>" +
-    "<li><b>Keys:</b> Space, F, 1 to 4 select an item, B buy, S sell, Y and N answer requests and events, J journal, W map, G cast a line, P pause, M music, C CRT shader, backquote console.</li></ul>" +
+    "<li><b>Keys:</b> Space, F, 1 to 4 select an item, B buy, S sell, Y and N answer requests and events, J journal, W map, G cast a line, H hearing, O options, P pause, M music, C CRT shader, backquote console.</li></ul>" +
     "<div class=\"btns\"><button class=\"cmd\" id=\"bBack\" type=\"button\">" + (fromTitle ? "Back" : "Close") + "</button></div>");
   bindBtn("bBack", () => { if (fromTitle) showTitle(); else if (fromPause) showPauseOverlay(false); else closeModal(); });
 }
@@ -5487,7 +6334,8 @@ function showDayIntro(cont) {
     : "Final day. " + G.stages + " of 3 stages are repaired. Finish the Ridge Gate before the dusk bell, or Sarual files a slip.";
   showOverlay(
     "<h2>DAY " + d + " OF 3</h2><p>" + flavor + "</p>" +
-    "<p class=\"hint\">Gold " + G.gold + ". Lantern " + Math.round(G.fuel) + " percent. " + (cont ? "Picking up from your dawn save." : d > 1 ? "Dawn dew tops up the lantern." : "Not camping.") + "</p>" +
+    "<p class=\"hint\">Gold " + G.gold + ". Lantern " + Math.round(G.fuel) + " percent. " + (cont ? "Picking up from your dawn save." : d > 1 ? "Dawn dew tops up the lantern." : "Not camping.") + (G.diff !== "standard" ? " Difficulty: " + diffNow().name + "." : "") + "</p>" +
+    "<p class=\"hint\"><b>FORECAST:</b> " + forecastText(RNG.seed, d) + "</p>" +
     (G.plus ? "<p class=\"hint\"><b>DETOUR PLUS:</b> stingier Ditche, faster thieves, a hungrier lantern, one extra rivet per stage, and 50 starting gold.</p>" : G.daily ? "<p class=\"hint\"><b>DAILY DETOUR " + G.daily + ":</b> everyone starts from the same seed today.</p>" : "") +
     "<div class=\"btns\"><button class=\"cmd\" id=\"bGo\" type=\"button\">Begin Day " + d + "</button></div>");
   bindBtn("bGo", () => startDay(!!cont));
@@ -5507,7 +6355,8 @@ function showLoss(reason) {
     "<h2>" + (lantern ? "LANTERN OUT" : "DAY 3 DUSK EXPIRED") + "</h2>" +
     "<p><b>" + (lantern ? "DITCHE" : "SARUAL") + ":</b> " +
     (lantern ? "Pitch dark in the pines, Warden. Even the coffee kettle gave up." : "Shift ended before Stage 3 cleared inspection, Warden. Filing an overnight detour slip, strictly not camping.") + "</p>" +
-    "<div class=\"btns\"><button class=\"cmd\" id=\"bRetry\" type=\"button\">Retry Day</button><button class=\"cmd\" id=\"bNew\" type=\"button\">New Run</button></div>");
+    "<div class=\"btns\"><button class=\"cmd\" id=\"bRetry\" type=\"button\">Retry Day</button><button class=\"cmd\" id=\"bNew\" type=\"button\">New Run</button><button class=\"cmd\" id=\"bLOpt\" type=\"button\">Options</button></div>");
+  bindBtn("bLOpt", () => showOptions(() => showLoss(reason)));
   const again = { plus: G.plus, daily: !!G.daily };
   bindBtn("bRetry", () => transition("RETRY DAY " + G.day, "BACK TO THE MORNING SNAPSHOT", () => retryDay()));
   bindBtn("bNew", () => transition("NEW DETOUR", "", () => newRun(again)));
@@ -5518,7 +6367,7 @@ function showVictory() {
   if (!best || rate.score > best.score) { Store.set(bestKey, { score: rate.score, title: rate.title }); bestNote = best ? "New personal best!" : "First escape on record."; }
   else bestNote = "Personal best: " + best.score + " (" + best.title + ").";
   if (G.daily) { const d = dailyBest(); if (!d || rate.score > d.score) Store.set("daily", { date: G.daily, score: rate.score, title: rate.title }); }
-  const mode = G.plus ? " Detour Plus." : G.daily ? " Daily " + G.daily + "." : "";
+  const mode = G.plus ? " Detour Plus." : G.daily ? " Daily " + G.daily + "." : diffEasiest().rank !== 1 ? " " + diffEasiest().name + "." : "";
   showOverlay(
     "<h2>YOU ESCAPED THE PINES</h2>" +
     "<div class=\"banner\">" + CHRISTMAS_BANNER + "</div>" +
@@ -5551,7 +6400,7 @@ function copyResult(rate) {
 }
 function showEpilogue() {
   const rate = rateRun(), ep = epilogue();
-  const mode = G.daily ? "D" : G.plus ? "P" : "N";
+  const mode = G.daily ? "D" : G.plus ? "P" : diffEasiest().mode;
   const q = !G.signed && scoreQualifies(rate.score);
   showOverlay(
     "<h2>EPILOGUE</h2><div class=\"epi\">" + ep.map(([w, t]) => "<p><b>" + SPEAKER_NAME[w] + ":</b> " + t + "</p>").join("") + "</div>" +
@@ -5596,7 +6445,7 @@ function showHall(hl, back) {
   const rows = t.map((e, i) => "<tr" + (i === hl ? " class=\"me\"" : "") + "><td>" + (i + 1) + "</td><td>" + e.ini + "</td><td class=\"n\">" + e.score + "</td><td>" + e.mode + "</td><td>" + e.title + "</td></tr>").join("");
   showOverlay(
     "<h2>HALL OF FAME</h2>" +
-    (t.length ? "<table class=\"hof\"><tr><th>#</th><th>NAME</th><th>SCORE</th><th>MODE</th><th>RATING</th></tr>" + rows + "</table><p class=\"hint\">Modes: N normal, P Detour Plus, D Daily.</p>" : "<p>No escapes on record yet. The pines are patient.</p>") +
+    (t.length ? "<table class=\"hof\"><tr><th>#</th><th>NAME</th><th>SCORE</th><th>MODE</th><th>RATING</th></tr>" + rows + "</table><p class=\"hint\">Modes: N Standard, C Cozy, S Stern, P Detour Plus, D Daily.</p>" : "<p>No escapes on record yet. The pines are patient.</p>") +
     "<div class=\"btns\"><button class=\"cmd\" id=\"bHallBack\" type=\"button\">Back</button></div>");
   bindBtn("bHallBack", back);
 }
@@ -5919,6 +6768,7 @@ function goalText() {
 }
 function goalBase() {
   if (!G || G.state === "title" || G.state === "intro") return "";
+  if (G.state === "battle") return "<b>HEARING:</b> read the stance. Argue beats bluster, Haggle beats fine print, an Item beats a sob story.";
   if (G.state === "victory") return "<b>ESCAPED.</b> Merry Christmas.";
   if (G.repair.active) return "<b>BOLTING:</b> Space or click when the marker is in the gold zone.";
   if (G.pour.state === "ready") return "<b>POUR:</b> hold Space or the mouse, release inside the gold band.";
@@ -5957,6 +6807,9 @@ function refreshActions() {
   const F = G.fish, fb = $("btnFish");
   fb.disabled = !playing || (F.state === "idle" && (dusk || fishLeft() <= 0 || G.die || G.repair.active || G.pour.state !== "idle")) || F.state === "reel" || F.state === "result";
   cacheTxt(fb, F.state === "walk" || F.state === "cast" ? "Reel In" : F.state === "wait" ? "Pull Early" : F.state === "bite" ? "HOOK IT" : F.state === "reel" ? "Reeling" : "Cast Line (" + (dusk ? 0 : fishLeft()) + ")");
+  const cb = $("btnCourt");
+  cb.disabled = !courtOpen() || !!G.die || G.repair.active || G.pour.state !== "idle" || G.flare.t > 0 || !!G.barn || fishBusy();
+  cacheTxt(cb, G.court.day === G.day ? "Court Adjourned" : "Tree Law Hearing");
   $("btnRefuel").disabled = !playing || G.stock.planks <= 0 || G.fuel >= 99.5;
   cacheTxt($("btnRefuel"), "Refuel Lantern (+25%)");
   $("btnPour").disabled = !playing || G.coffeeBonus > 0 && G.pour.state === "idle" && !cupPourOpen();
@@ -5971,12 +6824,12 @@ function refreshActions() {
 }
 function refreshBoard() {
   const b = $("board"), body = $("dlgBody");
-  const m = G.state === "play" ? boardModel() : null;
+  const m = G.state === "play" ? boardModel() : G.state === "battle" ? courtBoard() : null;
   if (!m) { if (!b.hidden) { b.hidden = true; body.classList.remove("hasBoard"); b._sig = ""; } return; }
   b.hidden = false; body.classList.add("hasBoard");
   if (b._k !== m.kind) { b._k = m.kind; b.className = m.kind; }
   cacheTxt(b.querySelector(".btt"), m.title);
-  cacheTxt(b.querySelector(".btm"), m.timer + "S");
+  cacheTxt(b.querySelector(".btm"), m.timer === null ? "" : m.timer + "S");
   cacheTxt(b.querySelector(".bx"), (m.kind === "event" ? m.text + " " : "") + m.sub);
   const sig = m.kind + "|" + m.title + "|" + m.buttons.map(x => x.label + (x.enabled ? "1" : "0")).join("|");
   if (b._sig !== sig) {
@@ -6028,18 +6881,22 @@ function layout() {
   const wrap = $("stagewrap"), stage = $("stage");
   const wide = window.innerWidth > 1000 && window.innerHeight >= 540;
   const dpr = window.devicePixelRatio || 1;
-  const availW = Math.max(160, stage.clientWidth - 8);
+  const edge = 2 * (parseFloat(getComputedStyle(wrap).borderLeftWidth) || 0);
+  const availW = Math.max(160, stage.clientWidth - edge);
   let availH = 99999;
   if (wide) {
     const gaps = 8 * 4 + 16;
-    availH = Math.max(180, window.innerHeight - gaps - $("top").offsetHeight - $("hud").offsetHeight - $("bottom").offsetHeight - 8);
+    /* large text needs room to scroll, so the scene is pinned and takes a share of the window instead */
+    availH = OPT.size !== "normal" ? Math.max(180, window.innerHeight * 0.56) : Math.max(180, window.innerHeight - gaps - $("top").offsetHeight - $("hud").offsetHeight - $("bottom").offsetHeight - 8);
   }
   const s = Math.min(availW / WORLD_W, availH / WORLD_H);
   /* integer scale in device pixels, so every world pixel is the same size on screen */
-  const kd = s * dpr >= 1 ? Math.floor(s * dpr) : s * dpr;
+  let kd = s * dpr >= 1 ? Math.floor(s * dpr) : s * dpr;
+  /* a very small screen would lose too much to rounding, so there the scene keeps its full width */
+  if (!wide && kd < s * dpr * 0.78) kd = s * dpr;
   const k = kd / dpr;
   const cssW = Math.round(WORLD_W * k), cssH = Math.round(WORLD_H * k);
-  wrap.style.width = (cssW + 8) + "px"; wrap.style.height = (cssH + 8) + "px";
+  wrap.style.width = (cssW + edge) + "px"; wrap.style.height = (cssH + edge) + "px";
   const b = Math.max(1, Math.round(kd));
   Display.setSize(WORLD_W * b, WORLD_H * b);
 }
@@ -6070,7 +6927,9 @@ function stageDown(ev) {
   Snd.init();
   if (document.activeElement && document.activeElement !== document.body && document.activeElement.tagName !== "INPUT") document.activeElement.blur();
   if (CREDITS) { endCredits(); ev.preventDefault(); return; }
+  if (UI.scene === "ending") { endScene(); ev.preventDefault(); return; }
   if (Dlg.cut) { Dlg.advance(); ev.preventDefault(); return; }
+  if (inCourt()) { courtClick(...pointerWorld(ev)); ev.preventDefault(); return; }
   if (!G || G.state !== "play") return;
   const [wx, wy] = pointerWorld(ev);
   if (G.pour.state === "ready") { pourDown(); UI.pourMouse = true; return; }
@@ -6085,6 +6944,13 @@ function stageDown(ev) {
   applyVerbTo(h.key);
 }
 function stageMove(ev) {
+  if (inCourt()) {
+    const [cx, cy] = pointerWorld(ev), B = G.battle, over = cx >= 201 && cy >= 122;
+    if (over && B.phase === "menu") B.cur = (cx > 258 ? 1 : 0) + (cy > 150 ? 2 : 0);
+    else if (over && B.phase === "item") B.icur = clamp(Math.floor((cy - 125) / 10), 0, courtGoods().length - 1);
+    $("stagewrap").style.cursor = over ? "pointer" : "default";
+    return;
+  }
   if (!G || G.state !== "play") { if (G) G.hover = null; return; }
   const [wx, wy] = pointerWorld(ev);
   const h = hitTest(wx, wy);
@@ -6105,6 +6971,9 @@ window.addEventListener("keydown", ev => {
   if (inInput) { if (ev.code === "Escape" && ev.target.id === "dbgInput") { toggleDbg(); } return; }
   konamiFeed(ev.code);
   Snd.init();
+  if (UI.ctest) { controlTestNote("Key pressed: " + ev.code + "."); if (ev.code === "Escape") { const b = UI.ctest.back; UI.ctest = null; b(); } return; }
+  if (UI.scene === "ending" && ["Escape", "Space", "Enter"].includes(ev.code)) { ev.preventDefault(); endScene(); return; }
+  if (UI.scene && G.sandbox && ev.code === "Escape") { ev.preventDefault(); endScene(); return; }
   if (CREDITS) { if (ev.code === "Escape" || ev.code === "Space" || ev.code === "Enter") { ev.preventDefault(); endCredits(); } return; }
   if (G.opening && ev.code === "Escape") { ev.preventDefault(); skipOpening(); return; }
   if ($("overlay").classList.contains("show")) {
@@ -6117,7 +6986,9 @@ window.addEventListener("keydown", ev => {
     if ((ev.code === "Escape" || (ev.code === "KeyP" && UI.paused)) && G.state === "modal") { ev.preventDefault(); closeModal(); }
     return;
   }
+  if (inCourt()) { if (courtKey(ev.code)) ev.preventDefault(); return; }
   if (ev.code === "KeyP") { togglePause(); return; }
+  if (ev.code === "KeyO") { openOptions(); return; }
   if (ev.code === "KeyJ") { openJournal(); return; }
   if (ev.code === "KeyW") { openMap(); return; }
   if (ev.code === "Space") {
@@ -6135,6 +7006,7 @@ window.addEventListener("keydown", ev => {
   if (G.state !== "play") return;
   if (ev.code === "KeyF") triggerFlare(false);
   else if (ev.code === "KeyG") fishAction();
+  else if (ev.code === "KeyH") startHearing();
   else if (ev.code === "KeyM") { $("btnMusic").click(); }
   else if (ev.code === "KeyC") toggleCrt();
   else if (ev.code === "KeyB") { buyItem(G.selected); refreshMarket(true); }
@@ -6149,13 +7021,16 @@ window.addEventListener("keyup", ev => {
   if (ev.code === "Space") { ev.preventDefault(); if (G.pour.state === "filling") pourUp(); fishRelease(); }
 });
 document.querySelectorAll(".verb").forEach(b => b.addEventListener("click", () => { Snd.init(); Snd.fx.select(); setVerb(b.dataset.v); }));
-$("board").addEventListener("click", ev => { const b = ev.target.closest("button[data-i]"); if (b && G.state === "play") { Snd.init(); boardAct(+b.dataset.i); refreshBoard(); } });
+$("board").addEventListener("click", ev => { const b = ev.target.closest("button[data-i]"); if (!b) return; Snd.init(); if (G.state === "play") boardAct(+b.dataset.i); else if (inCourt()) { const m = courtBoard(); if (m && m.buttons[+b.dataset.i] && m.buttons[+b.dataset.i].enabled) m.buttons[+b.dataset.i].fn(); } refreshBoard(); });
 $("btnPour").addEventListener("click", () => { Snd.init(); openPour(); });
 $("btnRefuel").addEventListener("click", () => { Snd.init(); refuel(); });
 $("btnFish").addEventListener("click", () => { Snd.init(); fishAction(); });
+$("btnCourt").addEventListener("click", () => { Snd.init(); startHearing(); });
+$("btnOpt").addEventListener("click", () => { Snd.init(); openOptions(); });
+$("modal").addEventListener("pointerdown", ev => { if (UI.ctest) controlTestNote((ev.pointerType === "touch" ? "Touch" : ev.pointerType === "pen" ? "Pen" : "Mouse") + " registered at " + Math.round(ev.clientX) + ", " + Math.round(ev.clientY) + "."); });
 $("btnRepair").addEventListener("click", () => { Snd.init(); if (G.repair.active) strike(); else startRepair(); });
 $("btnFlare").addEventListener("click", () => { Snd.init(); triggerFlare(false); });
-function saveSettings() { Store.set("settings", { sfx: Snd.st.sfx, music: Snd.st.music, crt: Display.mode, seedLock: RNG.locked, seed: RNG.seed }); }
+function saveSettings() { Store.set("settings", { sfx: Snd.st.sfx, music: Snd.st.music, crt: Display.mode, seedLock: RNG.locked, seed: RNG.seed, opt: OPT }); }
 function syncToggleLabels() {
   $("btnSfx").textContent = "SFX: " + (Snd.st.sfx ? "ON" : "OFF");
   $("btnMusic").textContent = "MUSIC: " + (Snd.st.music ? "ON" : "OFF");
@@ -6277,6 +7152,7 @@ $("dbgInput").addEventListener("keydown", ev => {
 function musicFor() {
   const s = G.state;
   if (s === "victory") return "victory";
+  if (s === "battle") return "court";
   if (s === "loss") return "none";
   if (s === "title" || s === "intro" || s === "summary") return "title";
   if (s === "cut") return G.stages >= 3 ? "victory" : "title";
@@ -6285,6 +7161,7 @@ function musicFor() {
   return phase() === "dusk" ? "dusk" : "market";
 }
 function musicIntensity() {
+  if (inCourt()) return G.battle.rage ? 1 : 0;
   if (G.boss && G.boss.hp > 0) return G.boss.enraged ? 2 : G.boss.phase >= 2 ? 1 : 0;
   if (G.state === "play" && phase() === "dusk") return G.fuel < 15 ? 2 : G.fuel < 30 ? 1 : 0;
   return 0;
@@ -6295,9 +7172,11 @@ function frame(now) {
   UI.fpsAcc = (UI.fpsAcc || 0) + dt; UI.fpsN = (UI.fpsN || 0) + 1;
   if (UI.fpsAcc >= 0.5) { UI.fps = Math.round(UI.fpsN / UI.fpsAcc); UI.fpsAcc = 0; UI.fpsN = 0; }
   Pad.poll(dt);
+  attractTick(dt);
   update(dt);
+  optionsTick(dt); extrasTick();
   if (UI.map) drawMapNow();
-  Snd.track(musicFor()); Snd.intensity(musicIntensity());
+  Snd.track(UI.snd || musicFor()); Snd.intensity(musicIntensity());
   sceneTick(dt);
   renderWorld();
   presentFrame();
@@ -6308,7 +7187,7 @@ function frame(now) {
 /* =====================================================================
    GAMEPAD: the Gamepad API, polled once per frame and edge detected.
    Standard mapping: A main action, B decline, X accept, Y haggle,
-   LB sell, RB buy, LT or RT flare, Start pause, Back journal, left stick click casts a line, right stick click map, D-pad or
+   LB sell, RB buy, RT flare, LT hearing, Start pause, Back journal, left stick click casts a line, right stick click map, D-pad or
    left stick to pick goods (in play) or move focus (in menus).
    ===================================================================== */
 const PAD_NAMES = { 0: "a", 1: "b", 2: "x", 3: "y", 4: "lb", 5: "rb", 6: "lt", 7: "rt", 8: "back", 9: "start", 10: "ls", 11: "rs" };
@@ -6369,15 +7248,24 @@ function padMenuPress(n) {
     else { const b = $("modal").querySelector("button:not([disabled])"); if (b) b.click(); }
   } else if (n === "b" || n === "start") {
     if (G.state === "modal") { Snd.init(); closeModal(); return; }
-    const back = $("modal").querySelector("#bBack, #jBack, #bHallBack, #bBack2, #cKeep, #cX, #mapClose");
+    const back = $("modal").querySelector("#bBack, #jBack, #bHallBack, #bBack2, #cKeep, #cX, #mapClose, #optBack, #xBack, #bgBack");
     if (back) back.click();
   }
 }
 function padPress(n) {
   Snd.init();
+  if (UI.ctest) return;
+  if (DEMO) { endDemo(false); return; }
+  UI.idle = 0;
   if (CREDITS) { endCredits(); return; }
+  if (UI.scene === "ending") { endScene(); return; }
   if (G.opening && n === "start") { skipOpening(); return; }
   if ($("overlay").classList.contains("show")) { padMenuPress(n); return; }
+  if (inCourt()) {
+    if (n === "a") courtPress(); else if (n === "b") { if (G.battle.phase === "act") courtPress(); else courtBack(); }
+    else if (n === "up") courtMove(0, -1); else if (n === "down") courtMove(0, 1); else if (n === "left") courtMove(-1, 0); else if (n === "right") courtMove(1, 0);
+    return;
+  }
   if (Dlg.cut) { if (n === "a" || n === "b" || n === "x") Dlg.advance(); return; }
   if (n === "start") { togglePause(); return; }
   if (n === "back") { openJournal(); return; }
@@ -6390,7 +7278,8 @@ function padPress(n) {
   else if (n === "y") startHaggle();
   else if (n === "lb") { sellItem(G.selected); refreshMarket(true); }
   else if (n === "rb") { buyItem(G.selected); refreshMarket(true); }
-  else if (n === "lt" || n === "rt") triggerFlare(false);
+  else if (n === "rt") triggerFlare(false);
+  else if (n === "lt") startHearing();
   else if (n === "up" || n === "down") {
     const i = ITEMS.findIndex(it => it.k === G.selected);
     G.selected = ITEMS[(i + (n === "down" ? 1 : ITEMS.length - 1)) % ITEMS.length].k;
@@ -6642,6 +7531,7 @@ function mapInfo(id) {
     L.push("YOU ARE HERE. Ditche runs the parts stall" + (G.ditcheDisc > 0 ? " and sells to you at the crew rate." : "."));
     L.push("Kettle: " + G.kettle.cups + " cups. Your mug: " + (G.coffeeBonus > 0 ? "full, plus " + G.coffeeBonus + " haggle." : "empty.") + " Gold " + G.gold + ".");
     L.push(cupLine());
+    L.push("Sky: " + skyNow().name.toLowerCase() + ". " + skyNow().fx + " Forecast: " + G.weather.plan.map((k, i) => WATCH_NAME[i] + " " + WEATHER[k].name.toLowerCase()).join(", ") + ".");
   } else if (id === "forest") {
     L.push("Supplies Timber Planks and Smoked Trout.");
     L.push(priceBit("planks") + ", " + priceBit("trout") + ".");
@@ -6653,7 +7543,7 @@ function mapInfo(id) {
     if (G.favors.waiver > 0) L.push("You hold " + G.favors.waiver + " Moss Waiver" + (G.favors.waiver > 1 ? "s" : "") + ".");
     L.push(qHint("sarual"));
   } else if (id === "lantern") {
-    L.push("Fuel " + Math.round(G.fuel) + " percent. It drains " + (phase() === "dusk" ? "2.2" : "0.8") + " percent a second " + (phase() === "dusk" ? "at dusk" : "in the market") + ".");
+    L.push("Fuel " + Math.round(G.fuel) + " percent. It drains " + ((phase() === "dusk" ? 2.2 : 0.8) * skyNow().drain * diffNow().drain).toFixed(1) + " percent a second " + (phase() === "dusk" ? "at dusk" : "in the market") + ".");
     L.push("A Timber Plank adds 25 percent. You hold " + G.stock.planks + ".");
   } else if (id === "post") {
     L.push(G.stages >= 3 ? "All three stages are repaired. The way out is open." : G.stages + " of 3 stages repaired. Next: " + STAGE_NAMES[G.stages] + ".");
@@ -6663,6 +7553,7 @@ function mapInfo(id) {
     L.push(hasPerk("whisper") ? "Beaver Whisperer keeps him off your planks." : "Grit 5 earns the Beaver Whisperer perk.");
     if (G.req && G.req.m.giver === "barnaby") L.push("Barnaby has a request open.");
     L.push(qHint("barnaby"));
+    L.push(G.court.day === G.day ? "Today's hearing is adjourned." : "The hearing stump is free. A win today pays " + courtReward() + " gold.");
   } else if (id === "bridge") {
     L.push(G.stages >= 2 ? "Repaired. The creek is politely bridged." : G.stages === 1 ? "Stage 2 is next. The creek still wants planks." : "Broken. Barnaby is already eyeing the planks.");
     L.push("Fishing: press Cast Line or G in the market. " + (phase() === "market" ? fishLeft() + " of " + fishCap() + " casts left today. " : "The creek is quiet at dusk. ") + "Landed so far: " + fishTotal() + ".");
@@ -6768,7 +7659,7 @@ function finishOpening() {
   const preview = G.opening.preview;
   G.opening = null;
   Dlg.clear();
-  if (preview) { G.state = "title"; showTitle(); return; }
+  if (preview) { G.state = "title"; if (UI.scene) { UI.scene = null; showExtras("SCENES"); } else showTitle(); return; }
   Store.set("introSeen", true);
   G.state = "intro";
   showDayIntro();
@@ -6942,7 +7833,7 @@ function creditItems(withRun) {
     const r = rateRun();
     it.push(["gap", 14], ["head", "YOUR RUN"],
       ["line", "ESCAPED ON DAY " + G.day + " OF 3"], ["line", "GOLD " + G.gold + "   TRADES " + G.totalTrades],
-      ["line", "NATURAL 20S " + G.nat20s + "   CRITTERS SHOOED " + G.shoos], ["line", "REQUESTS FILLED " + G.reqDone],
+      ["line", "NATURAL 20S " + G.nat20s + "   CRITTERS SHOOED " + G.shoos], ["line", "REQUESTS FILLED " + G.reqDone + "   HEARINGS WON " + G.court.wins],
       ["line", "THE PERFECT CUP: " + (cupReserve() ? "DONE" : G.cup && G.cup.step > 0 ? G.cup.step + " OF 4" : "NOT STARTED")],
       ["line", r.title + ", SCORE " + r.score]);
   }
@@ -6970,7 +7861,7 @@ function endCredits() {
   Snd.fx.select();
   if (!G) return;
   if (from === "victory" && G.state === "victory") showVictory();
-  else if (G.state === "title") showTitle();
+  else if (G.state === "title") { if (UI.scene) { UI.scene = null; showExtras("SCENES"); } else showTitle(); }
 }
 function drawCredits(g) {
   const C = CREDITS;
@@ -7001,6 +7892,248 @@ function drawCredits(g) {
   rect(g, 0, 15, WORLD_W, 1, "G"); rect(g, 0, WORLD_H - 16, WORLD_W, 1, "G");
   TC(g, "CREDITS", 160, 5, "L");
   T(g, "ESC OR CLICK SKIPS", WORLD_W - 4 - textW("ESC OR CLICK SKIPS"), WORLD_H - 10, "G", false);
+}
+/* =====================================================================
+   EXTRAS AND ATTRACT MODE. A win opens the extras: a sound test, a scene
+   theater and a cast gallery. Leave the title screen alone for a while and
+   the game plays itself, then shows the hall of fame, like an arcade
+   cabinet. Both run on a throwaway game flagged as a sandbox, so they can
+   never touch a save, a badge, the journal, a score or the locked seed.
+   ===================================================================== */
+const extrasUnlocked = () => winsCount() > 0;
+const SOUND_TRACKS = [["title", "Wrong Turn"], ["market", "Crossroads Market"], ["dusk", "Dusk Rush"], ["flare", "Wayfinder Flare"], ["court", "Tree Law Hearing"], ["boss", "The Ridge Gate"], ["victory", "The Good Cup"]];
+const SOUND_JINGLES = [["fanfare", "Fanfare"], ["carol", "Carol"], ["stageClear", "Stage Clear"], ["level", "Level Up"], ["flare", "Flare"], ["bossIntro", "Gate Wakes"], ["bossDown", "Gate Falls"], ["bell", "Dusk Bell"], ["thunder", "Thunder"], ["swirl", "Encounter"], ["lose", "Lantern Out"]];
+const castLast = (who, n) => () => CAST_QUESTS[who].steps[n].done;
+const SCENES = [
+  { id: "opening", name: "The Wrong Turn", run: () => startOpening(true) },
+  { id: "stage0", name: "Trailhead Signpost", lines: () => stageScene(0), o: { stages: 1, day: 1, dayTime: 62 } },
+  { id: "stage1", name: "Creek Bridge", lines: () => stageScene(1), o: { stages: 2, day: 2, dayTime: 64 } },
+  { id: "cup", name: "The Reserve", need: "q_last", lines: () => CUP_STEPS[3].done, o: { stages: 1, day: 2, dayTime: 20 } },
+  { id: "trail", name: "The Priority Stamp", need: "q_sar_audit", lines: castLast("sarual", 3), o: { stages: 1, day: 2, dayTime: 30 } },
+  { id: "charter", name: "The Charter", need: "q_bar_charter", lines: castLast("barnaby", 3), o: { stages: 2, day: 3, dayTime: 34 } },
+  { id: "stage2", name: "Ridge Gate", lines: () => stageScene(2), o: { stages: 3, day: 3, dayTime: 72 } },
+  { id: "ending", name: "Merry Christmas", run: () => { sandboxGame({ state: "victory", stages: 3, day: 3, ending: { t: 0 } }); UI.scene = "ending"; hideOverlay(); Snd.fx.carol(1); } },
+  { id: "credits", name: "Credits", run: () => { UI.scene = "credits"; startCredits("title"); } }
+];
+const GALLERY = [
+  { id: "warden", name: "WARDEN", role: "Lost, and not camping", text: "Took one wrong turn off Route 12 and has been defending it ever since. The mug has been empty since the gas station.", likes: "Shortcuts, warm mugs, being asked for directions.", dislikes: "Tents. The word lost." },
+  { id: "ditche", name: "DITCHE", role: "Crossroads Parts Broker", text: "Runs the parts stall like a fashion house. The goggles have never once been worn over the eyes.", likes: "Good coffee, good posture, a firm haggle.", dislikes: "Weak pours. Dawdling." },
+  { id: "sarual", name: "SARUAL", role: "Toll Corridor Clerk", text: "Keeps three ink pads and one green visor in perfect order. Considers a coffee break to be freight.", likes: "Triplicate, level desks, quiet.", dislikes: "Damp forms. Mondays that are Tuesdays." },
+  { id: "barnaby", name: "BARNABY", role: "Upholder of Maritime Tree Law", text: "A beaver in a tailored waistcoat, and his own lawyer. Has won every case he was also judging.", likes: "Precedent, planks, a snack during hearings.", dislikes: "Unattended timber, if someone else finds it." },
+  { id: "squirrel", name: "RIVET SQUIRREL", role: "Dusk raider, part time juror", text: "Small, quick, and convinced that brass is a kind of nut.", likes: "Rivets.", dislikes: "Being clicked." },
+  { id: "ghost", name: "MARGIN GHOST", role: "Annotator, presiding judge", text: "Haunts the edges of price sheets and corrects the math. Presides over hearings because nobody else would.", likes: "Tidy margins.", dislikes: "Rounding." },
+  { id: "coffeeKettle", name: "THE KETTLE", role: "94.5 C, always", text: "Has never been cold and has never explained why.", likes: "A gold band.", dislikes: "Being tipped over by nobody." },
+  { id: "wayfinderLantern", name: "THE LANTERN", role: "The way out, on a hook", text: "Burns planks, which is a terrible idea that works.", likes: "Timber.", dislikes: "Storms, gusts, Stern difficulty." }
+];
+
+/* a throwaway run: nothing it does is written down */
+function sandboxGame(o) {
+  G = freshGame();
+  G.sandbox = true;
+  Object.assign(G, o || {});
+  Dlg.clear(); FX.clear();
+}
+function leaveSandbox() {
+  UI.scene = null; UI.snd = null; UI.fishHold = false;
+  G = freshGame(); Dlg.clear(); FX.clear(); Snd.duck(1); Snd.fx.hissStop();
+  G.weather.lv = 0;
+  uiDirty.all = true; buildTargets();
+}
+function endScene() { if (!UI.scene) return; leaveSandbox(); showExtras("SCENES"); }
+function playScene(id) {
+  const s = SCENES.find(x => x.id === id);
+  if (!s) return;
+  UI.snd = null;
+  if (s.run) { UI.scene = id; s.run(); return; }
+  sandboxGame(s.o); UI.scene = id;
+  G.weather.lv = 0;
+  hideOverlay();
+  Dlg.cutscene(s.lines().slice(), endScene);
+}
+
+const EXTRA_TABS = ["SOUND TEST", "SCENES", "GALLERY"];
+function showExtras(tab) {
+  UI.xtab = tab || UI.xtab || EXTRA_TABS[0];
+  showOverlay("<h2>EXTRAS</h2><div class=\"jtabs\" id=\"xtabs\"></div><div id=\"xbody\"></div><div class=\"btns\"><button class=\"cmd\" id=\"xBack\" type=\"button\">Back</button></div>");
+  EXTRA_TABS.forEach(t => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "mini" + (t === UI.xtab ? " on" : ""); b.textContent = t; b.dataset.t = t;
+    b.addEventListener("click", () => { Snd.init(); Snd.fx.blip(); showExtras(t); });
+    $("xtabs").appendChild(b);
+  });
+  bindBtn("xBack", () => { UI.snd = null; showTitle(); });
+  const host = $("xbody");
+  const row = (label, list, fn) => {
+    const h = document.createElement("div"); h.className = "sh"; h.textContent = label; host.appendChild(h);
+    const d = document.createElement("div"); d.className = "snd"; host.appendChild(d);
+    list.forEach(([id, name, off]) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "mini"; b.dataset.id = id; b.textContent = name; b.disabled = !!off;
+      b.addEventListener("click", () => { Snd.init(); fn(id, b); });
+      d.appendChild(b);
+    });
+  };
+  if (UI.xtab === "SOUND TEST") {
+    const n = document.createElement("p"); n.className = "hint"; n.id = "sndNow"; host.appendChild(n);
+    row("MUSIC", SOUND_TRACKS.map(([id, nm], i) => [id, String(i + 1).padStart(2, "0") + " " + nm]), id => { UI.snd = UI.snd === id ? null : id; });
+    row("JINGLES", SOUND_JINGLES, id => { if (Snd.fx[id]) Snd.fx[id](); });
+    row("CAST THEMES", [["ditche", "Ditche"], ["sarual", "Sarual"], ["barnaby", "Barnaby"]], id => Snd.motif(id));
+  } else if (UI.xtab === "SCENES") {
+    const n = document.createElement("p"); n.className = "hint"; n.textContent = "Replay any scene you have seen. Space or a click moves the words along, and Escape leaves."; host.appendChild(n);
+    row("SCENE THEATER", SCENES.map(s => { const ok = !s.need || journalSeen(s.need) > 0; return [s.id, ok ? s.name : "???", !ok]; }), playScene);
+  } else {
+    UI.gal = clamp(UI.gal || 0, 0, GALLERY.length - 1);
+    const d = document.createElement("div"); d.className = "gal";
+    d.innerHTML = "<canvas id=\"galCv\" width=\"64\" height=\"64\" aria-hidden=\"true\"></canvas><div class=\"gt\" id=\"galTxt\" aria-live=\"polite\"></div>";
+    host.appendChild(d);
+    row("WHO", GALLERY.map((e, i) => [String(i), e.name]), i => { UI.gal = +i; Snd.fx.blip(); if (Snd.motif && +i > 0 && +i < 4) Snd.motif(GALLERY[+i].id); refreshGallery(); });
+    refreshGallery();
+  }
+}
+function refreshGallery() {
+  const e = GALLERY[UI.gal], src = SPRITES_16X24[e.id] || SPRITES_12X12[e.id];
+  const used = [...new Set(src.join("").replace(/\./g, ""))].sort();
+  $("galTxt").innerHTML = "<p><b>" + e.name + "</b><br>" + e.role + "</p><p>" + e.text + "</p><p><b>Likes:</b> " + e.likes + "<br><b>Dislikes:</b> " + e.dislikes + "</p><p class=\"hint\">Sprite: " + src[0].length + " by " + src.length + " pixels, " + used.length + " of 15 colors.</p>";
+  document.querySelectorAll("#xbody .snd .mini").forEach(b => b.classList.toggle("on", b.dataset.id === String(UI.gal)));
+}
+function drawGallery() {
+  const cv = $("galCv");
+  if (!cv) return;
+  const g = cv.getContext("2d"), e = GALLERY[UI.gal], t = G.clock, big = !!SPRITES_16X24[e.id];
+  g.imageSmoothingEnabled = false;
+  for (let y = 0; y < 64; y++) for (let x = 0; x < 64; x++) { g.fillStyle = PAL[y > 50 ? (bayerAt(x, y) < 0.5 ? "D" : "W") : bayerAt(x, y) < (y / 50) * 0.7 ? "S" : "O"]; g.fillRect(x, y, 1, 1); }
+  contactShadow(g, 32, 53, 13);
+  const s = SPR[e.id], flip = Math.floor(t / 2.4) % 2 === 1 && s.m, img = flip ? s.m : s.n, k = 2, w = s.w * k, h = s.h * k;
+  const bob = Math.floor(t * 1.4) & 1;
+  g.drawImage(img, 0, 0, s.w, s.h, 32 - w / 2, 54 - h - (big ? bob : e.id === "ghost" ? 4 + Math.round(Math.sin(t * 2) * 2) : 0), w, h);
+  [...new Set((SPRITES_16X24[e.id] || SPRITES_12X12[e.id]).join("").replace(/\./g, ""))].sort().forEach((c, i) => { g.fillStyle = PAL[c]; g.fillRect(3 + i * 4, 58, 3, 3); });
+}
+function extrasTick() {
+  if ($("galCv")) drawGallery();
+  const n = $("sndNow");
+  if (n) {
+    const cur = SOUND_TRACKS.find(s => s[0] === UI.snd);
+    cacheTxt(n, !Snd.st.music ? "Music is off. Turn it on in the options to hear the tracks." : cur ? "Now playing: " + cur[1] + "." : "Pick a track. Pick it again to stop.");
+    document.querySelectorAll("#xbody .snd .mini").forEach(b => b.classList.toggle("on", !!UI.snd && b.dataset.id === UI.snd && b.parentNode === n.parentNode.querySelector(".snd")));
+  }
+  if (UI.scene === "ending" && G.ending && G.ending.t > 18) endScene();
+}
+
+/* =====================================================================
+   ATTRACT MODE: the script is a generator that plays through the same
+   functions the buttons call, so the demo can never drift from the game.
+   ===================================================================== */
+const ATTRACT_IDLE = 30, HALL_TIME = 8;
+let DEMO = null;
+UI.idle = 0;
+const demoAllowed = () => !REDUCED_MOTION && !(navigator.webdriver && !window.__FORCEATTRACT);
+function* demoScript() {
+  const D = DEMO, until = function* (fn, max) { const t0 = D.t; while (!fn() && D.t - t0 < max) yield 0; };
+  D.cap = "BUY LOW, POUR COFFEE, HAGGLE HARD";
+  yield 1.4;
+  openPour(); yield 0.7; pourDown();
+  yield* until(() => G.pour.state !== "filling" || G.pour.level >= G.pour.lo + 0.07, 4);
+  pourUp(); yield 1.8;
+  G.selected = "planks"; startHaggle();
+  if (G.die) G.die.nat = 20;
+  yield* until(() => !G.die, 6);
+  for (let i = 0; i < 3; i++) { buyItem("planks"); yield 0.35; }
+  D.cap = "FISH THE CREEK"; yield 0.5;
+  fishAction();
+  yield* until(() => G.fish.state === "bite" || G.fish.state === "idle", 9);
+  yield 0.3; fishPress();
+  yield* until(() => { const F = G.fish; if (F.state === "reel") UI.fishHold = F.f - (F.z + 0.18 * F.vz) > 0; return F.state !== "reel"; }, 9);
+  UI.fishHold = false; yield 1.6;
+  yield* until(() => !fishBusy(), 3);
+  D.cap = "ARGUE MARITIME TREE LAW";
+  startHearing();
+  for (let i = 0; i < 2 && inCourt(); i++) {
+    yield* until(() => !inCourt() || G.battle.phase === "menu", 16);
+    if (!inCourt()) break;
+    const k = STANCES[G.battle.stance].weak, i0 = COURT_CMDS.findIndex(c => c.id === k);
+    yield 0.9; G.battle.cur = i0; Snd.fx.blip(); yield 0.6;
+    courtChoose(k);
+    if (k === "item") { yield 0.8; courtUse(courtGoods().find(courtHas)); }
+    yield 3.4;
+  }
+  G.battle = null; G.state = "play"; Dlg.clear();
+  D.cap = "BOLT THE WAYPOST AT DUSK";
+  G.stock.planks = 9; G.stock.rivets = 9; G.dayTime = MARKET_LEN - 0.2; G.fuel = 88;
+  yield 1.6;
+  startRepair();
+  yield* until(() => {
+    const R = G.repair;
+    if (R.active && R.lock <= 0 && R.finish <= 0 && R.x > R.zoneX + 3 && R.x < R.zoneX + R.zoneW - 3) strike();
+    const r = G.raiders.find(q => q.state === "in" && q.t > 1.3 && q.stun <= 0); if (r) shoo(r);
+    return !R.active;
+  }, 12);
+  yield 2.6;
+  Dlg.clear(); G.state = "play"; G.banner = null; G.raiders = [];
+  D.cap = "FACE THE RIDGE GATE";
+  G.day = 3; G.stages = 2; G.stock.planks = 9; G.stock.rivets = 9; G.dayTime = 58; G.limit = 100;
+  startRepair();
+  yield 3.2; triggerFlare(true); yield 2.4;
+  yield* until(() => {
+    const R = G.repair;
+    if (R.active && G.boss && G.boss.hp > 30 && R.lock <= 0 && R.finish <= 0 && R.x > R.zoneX + 2 && R.x < R.zoneX + R.zoneW - 2) strike();
+    return !G.boss || G.boss.hp <= 40;
+  }, 9);
+  yield 1.6;
+}
+function startDemo() {
+  if (DEMO || !G || G.state !== "title") return;
+  DEMO = { t: 0, wait: 0, cap: "", hall: false, rng: { f: RNG.f, seed: RNG.seed, locked: RNG.locked } };
+  RNG.init(20261225);
+  sandboxGame({ state: "play", day: 1, dayTime: 4, gold: 90, nextEvT: 999, nextReqT: 999 });
+  Eco.init();
+  G.weather.plan = ["clear", "clear", "clear"];
+  Snd.hush(0.3);
+  hideOverlay();
+  DEMO.it = demoScript();
+  uiDirty.all = true;
+}
+function endDemo(toHall) {
+  if (!DEMO) return;
+  const D = DEMO;
+  if (!D.hall) { RNG.f = D.rng.f; RNG.seed = D.rng.seed; RNG.locked = D.rng.locked; leaveSandbox(); Eco.init(); Snd.hush(1); }
+  UI.idle = 0;
+  if (toHall && scoresGet().length) { DEMO = { hall: true, t: 0 }; showHall(-1, () => { DEMO = null; showTitle(); }); return; }
+  DEMO = null;
+  showTitle();
+}
+function attractTick(dt) {
+  if (DEMO) {
+    DEMO.t += dt;
+    if (DEMO.hall) { if (DEMO.t > HALL_TIME) endDemo(false); return; }
+    if (!G.sandbox || DEMO.t > 90) { endDemo(false); return; }
+    DEMO.wait -= dt;
+    if (DEMO.wait > 0) return;
+    let r;
+    try { r = DEMO.it.next(); } catch (e) { r = { done: true }; }
+    if (r.done) endDemo(true); else DEMO.wait = r.value || 0;
+    return;
+  }
+  if (!demoAllowed() || !G || G.state !== "title" || CREDITS || G.opening || WIPE || dbgOn || !$("bStart")) { UI.idle = 0; return; }
+  UI.idle += dt;
+  if (UI.idle >= ATTRACT_IDLE) { UI.idle = 0; startDemo(); }
+}
+/* any touch of the controls ends the demo and is swallowed, so it cannot also press a button underneath */
+function attractWake(ev) {
+  UI.idle = 0;
+  if (!DEMO || ev.type === "pointermove") return;
+  ev.preventDefault(); ev.stopImmediatePropagation();
+  UI.swallow = performance.now();
+  endDemo(false);
+}
+["pointerdown", "keydown", "pointermove"].forEach(n => window.addEventListener(n, attractWake, true));
+window.addEventListener("click", ev => { if (UI.swallow && performance.now() - UI.swallow < 600) { UI.swallow = 0; ev.preventDefault(); ev.stopImmediatePropagation(); } }, true);
+function drawDemo(g) {
+  if (!DEMO || DEMO.hall) return;
+  const t = DEMO.t, w = textW(DEMO.cap) + 12;
+  if (Math.floor(t * 1.5) % 2 === 0) { rect(g, 283, 3, 34, 11, "O"); rect(g, 283, 3, 34, 1, "L"); rect(g, 283, 13, 34, 1, "L"); TC(g, "DEMO", 300, 6, "L"); }
+  if (inCourt()) return;
+  rect(g, 160 - w / 2, 164, w, 13, "O"); rect(g, 160 - w / 2, 164, w, 1, "A");
+  TC(g, Math.floor(t / 3) % 3 === 2 ? "PRESS ANY KEY" : DEMO.cap, 160, 168, "K");
 }
 
 /* =====================================================================
@@ -7189,9 +8322,9 @@ function runSelfTest() {
   });
 
   /* ---- journal, hall of fame, epilogue ---- */
-  t("journal has 53 unique entries across all tabs", () => {
+  t("journal has 57 unique entries across all tabs", () => {
     const ids = new Set(JOURNAL.map(e => e.id));
-    return JOURNAL.length === 53 && ids.size === 53 && JOURNAL_TABS.every(tab => JOURNAL.some(e => e.cat === tab)) && JOURNAL.every(e => noDash(e.name + e.text));
+    return JOURNAL.length === 57 && ids.size === 57 && JOURNAL_TABS.every(tab => JOURNAL.some(e => e.cat === tab)) && JOURNAL.every(e => noDash(e.name + e.text));
   });
   t("discovering an entry counts it once and queues a toast", () => {
     META.j = { seen: {}, shoos: {} }; META.toast = null;
@@ -7299,7 +8432,7 @@ function runSelfTest() {
   t("music data is valid and every game state maps to a track", () => {
     const names = Snd.tracks().join();
     const at = (o, f) => { play(o); if (f) f(); return musicFor(); };
-    return Snd.validate().length === 0 && names === "title,market,dusk,flare,boss,victory" &&
+    return Snd.validate().length === 0 && names === "title,market,dusk,flare,boss,court,victory" &&
       at({ state: "title" }) === "title" && at({ dayTime: 3 }) === "market" && at({ dayTime: MARKET_LEN + 1 }) === "dusk" &&
       at({ dayTime: MARKET_LEN + 1 }, () => { G.flare.t = 5; }) === "flare" && at({ state: "victory" }) === "victory" && at({ state: "loss" }) === "none" &&
       at({ stages: 2, dayTime: MARKET_LEN + 1 }, () => { G.stock.planks = 20; G.stock.rivets = 20; startRepair(); }) === "boss";
@@ -7489,7 +8622,7 @@ function runSelfTest() {
     $("mapJournal").click(); const back = !!$("jgrid"); closeModal();
     return j && m && back && G.state === "play" && !!$("btnMap");
   });
-  t("the journal has a Quests tab and the journal count is 53", () => JOURNAL.length === 53 && JOURNAL_TABS.includes("QUESTS") && JOURNAL.filter(e => e.cat === "QUESTS").length === 16);
+  t("the journal has a Quests tab and the journal count is 57", () => JOURNAL.length === 57 && JOURNAL_TABS.includes("QUESTS") && JOURNAL.filter(e => e.cat === "QUESTS").length === 16);
 
   /* ---- the opening and the credits ---- */
   t("the opening has ten lines across four scenes with clean words from the cast", () =>
@@ -7705,8 +8838,8 @@ function runSelfTest() {
     G.dayTime = MARKET_LEN + 2; refreshActions(); const d = btn.disabled && /Cast Line \(0\)/.test(btn.textContent);
     return a && b && c && d;
   });
-  t("thirty merit badges with unique ids, readable text and real icons", () =>
-    BADGE_DEFS.length === 30 && new Set(BADGE_DEFS.map(d => d.id)).size === 30 && BADGE_DEFS.every(d => d.name === d.name.toUpperCase() && noDash(d.name + d.desc) && !!ICON[d.ico] && (d.test || d.event)));
+  t("thirty five merit badges with unique ids, readable text and real icons", () =>
+    BADGE_DEFS.length === 35 && new Set(BADGE_DEFS.map(d => d.id)).size === 35 && BADGE_DEFS.every(d => d.name === d.name.toUpperCase() && noDash(d.name + d.desc) && !!ICON[d.ico] && (d.test || d.event)));
   t("a badge is earned once, kept in the store, and extra toasts queue instead of overwriting", () => {
     calm(); Store.set("badges", {}); META.toast = null; META.toastQ = [];
     G.totalTrades = 1; G.nat20s = 1; badgeScan();
@@ -7750,14 +8883,119 @@ function runSelfTest() {
     const chief = chiefWarden() && epilogue().some(([w, x]) => /Chief Warden/.test(x));
     META.j = JSON.parse(j); return gold && head && chief;
   });
-  t("the badge case lists thirty cards, hides secrets until earned, and the title and victory screens link to it", () => {
+  t("the badge case lists thirty five cards, hides secrets until earned, and the title and victory screens link to it", () => {
     calm(); Store.set("badges", { golden: 1, first_sale: 1 }); showBadges(showTitle);
     const cards = $("modal").querySelectorAll(".jcard"), txt = $("modal").textContent;
-    const a = cards.length === 30 && /FIRST SALE/.test(txt) && /GOLDEN HOOK/.test(txt) && !/DECAF DETOUR/.test(txt) && /2 of 30/.test(txt);
-    showTitle(); const b = !!$("bBadge") && /Badges: 2 of 30/.test($("modal").textContent);
+    const a = cards.length === 35 && /FIRST SALE/.test(txt) && /GOLDEN HOOK/.test(txt) && !/DECAF DETOUR/.test(txt) && /2 of 35/.test(txt);
+    showTitle(); const b = !!$("bBadge") && /Badges: 2 of 35/.test($("modal").textContent);
     G.state = "victory"; G.newBadges = ["NOT CAMPING"]; showVictory(); const c = !!$("bBadges") && /BADGES EARNED THIS RUN: NOT CAMPING/.test($("modal").textContent);
     showJournal(); const d = !!$("jBadges"); hideOverlay();
     return a && b && c && d;
+  });
+
+  /* ---- options ---- */
+  const optSave = JSON.stringify(OPT);
+  const putOpt = () => { Object.assign(OPT, JSON.parse(optSave)); applyTextSize(); };
+  t("options: every row has choices, a value among them, and plain text", () => {
+    play(); showOptions(showTitle);
+    const rows = $("modal").querySelectorAll(".optrow");
+    const ok = rows.length === OPTION_ROWS.length && OPTION_ROWS.every(r => r.opts().some(o => o[0] === r.get()) && noDash(r.label + r.opts().join())) && $("modal").querySelectorAll(".optrow .mini.on").length === rows.length;
+    hideOverlay(); return ok;
+  });
+  t("options: bad saved values are ignored and good ones load", () => {
+    loadOptions({ text: "warp", diff: "nightmare", size: "tiny", shake: "maybe" }); const a = JSON.stringify(OPT) === optSave;
+    loadOptions(null); loadOptions({ text: "fast", diff: "cozy", size: "huge", shake: false });
+    const b = OPT.text === "fast" && OPT.diff === "cozy" && OPT.size === "huge" && OPT.shake === false; putOpt(); return a && b;
+  });
+  t("Standard changes nothing: every multiplier is one and every bonus is zero", () => {
+    const d = DIFFS.standard; return d.clock === 1 && d.drain === 1 && d.raid === 1 && d.court === 1 && d.bolt === 0 && d.fish === 0 && d.gold === 0 && d.score === 0;
+  });
+  t("text speed changes the typing rate, and Instant finishes a line in one tick", () => {
+    play(); const run = k => { OPT.text = k; Dlg.clear(); say("sarual", "A line that is long enough to need a little while to type."); Dlg.update(0.01); Dlg.update(0.1); return Dlg.typed; };
+    const s = run("slow"), n = run("normal"), f = run("fast"), i = run("instant"); putOpt(); Dlg.clear();
+    return s < n && n < f && i >= 50;
+  });
+  t("text size sets the page scale, and shake can be switched off", () => {
+    OPT.size = "huge"; applyTextSize(); const a = getComputedStyle(document.documentElement).getPropertyValue("--fs").trim() === "1.4";
+    play(); OPT.shake = false; G.shake = { amp: 0, t: 0 }; shake(5, 1); const b = G.shake.amp === 0; putOpt(); return a && b;
+  });
+  t("the lantern on Standard in clear weather still loses 0.8 a second, and 2.2 at dusk", () => {
+    play({ fuel: 90, nextEvT: 999, nextReqT: 999 }); update(1); const a = Math.abs(90 - G.fuel - 0.8) < 1e-9; G.dayTime = 60; G.weather.watch = 2; G.fuel = 90; update(1); return a && Math.abs(90 - G.fuel - 2.2) < 1e-9;
+  });
+  t("Cozy slows the day and the lantern, Stern feeds it, and the easiest setting used is remembered", () => {
+    play({ fuel: 90, nextEvT: 999, nextReqT: 999, diff: "cozy" }); update(1); const a = Math.abs(G.dayTime - 3.72) < 1e-9 && Math.abs(90 - G.fuel - 0.48) < 1e-9;
+    G.diff = G.easiest = "stern"; setRunDiff("standard"); const b = G.easiest === "standard"; setRunDiff("stern"); const c = G.diff === "stern" && G.easiest === "standard";
+    G.daily = "2026-01-01"; return a && b && c && !setRunDiff("cozy");
+  });
+
+  /* ---- weather ---- */
+  t("weather plans repeat for a seed, never storm on Day 1, and open with a clear morning", () => {
+    let kinds = new Set(), ok = true;
+    for (let s = 1; s < 200; s++) for (let d = 1; d <= 3; d++) { const w = weatherPlan(s, d); ok = ok && w.join() === weatherPlan(s, d).join() && w.length === 3 && w.every(k => WEATHER[k]); if (d === 1) ok = ok && w[0] === "clear" && !w.includes("storm"); w.forEach(k => kinds.add(k)); }
+    return ok && kinds.size === 4;
+  });
+  t("the sky turns with the clock: watches change at 25 and 50 seconds", () => {
+    play({ nextEvT: 999, nextReqT: 999, dayTime: 24.9 }); G.weather.plan = ["clear", "rain", "storm"]; update(0.2); const a = G.weather.kind === "rain"; G.dayTime = 49.9; update(0.2); return a && G.weather.kind === "storm" && G.bs.skies.rain && G.bs.skies.storm;
+  });
+  t("weather leans on prices: storms cheapen planks, rain lifts coffee, mist lifts rivets", () => {
+    const tgt = (k, w) => { play(); RNG.init(5); Eco.init(); G.weather.kind = w; Eco.update(0.6); return Eco.items[k].target / Eco.items[k].base; };
+    return tgt("planks", "storm") < tgt("planks", "clear") && tgt("coffee", "rain") > tgt("coffee", "clear") && tgt("rivets", "mist") > tgt("rivets", "clear");
+  });
+  t("weather leans on the lantern, the thieves and the golden trout", () => {
+    play(); const z0 = goldenChance(), r0 = raidInterval(); G.weather.kind = "mist"; const a = goldenChance() > z0; G.weather.kind = "storm"; const b = raidInterval() > r0;
+    G.fuel = 90; G.nextEvT = G.nextReqT = 999; G.weather.plan = ["storm", "storm", "storm"]; update(1); return a && b && Math.abs(90 - G.fuel - 1) < 1e-9;
+  });
+  t("every sky draws without pure black or white pixels", () => ["rain", "mist", "storm"].every(k => { play({ dayTime: 40 }); G.weather.kind = G.weather.shown = k; G.weather.lv = 1; G.weather.flash = k === "storm" ? 0.2 : 0; renderWorld(); return pureBW() === 0; }));
+  t("the forecast is posted on the day card", () => { play({ state: "intro" }); showDayIntro(); const ok = /FORECAST: Morning clear/.test($("modal").textContent); hideOverlay(); return ok; });
+
+  /* ---- the Tree Law Hearing ---- */
+  const court = o => { play(Object.assign({ nextEvT: 999, nextReqT: 999 }, o || {})); startHearing(); if (G.battle && G.battle.phase === "swirl") courtIntro(); toMenu(); return G.battle; };
+  const toMenu = () => { let n = 0; while (G.battle && G.battle.phase === "act" && n++ < 60) courtNext(); };
+  t("a hearing opens once a day, in the market only, and stops the clock", () => {
+    const B = court(), a = G.state === "battle" && B.phase === "menu", t0 = G.dayTime, f0 = G.fuel; for (let i = 0; i < 20; i++) update(0.1);
+    const b = G.dayTime === t0 && G.fuel === f0; G.battle.result = "fled"; G.battle.q = []; courtNext(); const c = G.state === "play" && !startHearing() && G.state === "play";
+    play({ dayTime: 60 }); return a && b && c && !startHearing();
+  });
+  t("each stance bends to its own answer", () => {
+    const B = court(), m = (s, k) => { B.stance = s; return courtMult(k); };
+    return m("bluster", "argue") === 1.6 && m("bluster", "haggle") === 0.6 && m("fine", "haggle") === 1.6 && m("fine", "argue") === 0.6 && m("sob", "item") === 1.6 && m("sob", "argue") === 1;
+  });
+  t("winning pays gold, XP and a shield, and losing costs at most eight gold", () => {
+    let B = court({ gold: 50 }); const x0 = G.xp, f0 = G.favors.immunity; B.hp = 1; let n = 0; while (G.battle && n++ < 30) { courtChoose("argue"); toMenu(); }
+    const a = G.court.wins === 1 && G.gold === 50 + COURT_GOLD && G.xp === x0 + 25 && G.favors.immunity === f0 + 1 && G.state === "play";
+    B = court({ gold: 5 }); B.comp = 1; n = 0; while (G.battle && n++ < 30) { B.hp = B.hpMax; courtChoose("haggle"); toMenu(); }
+    return a && G.court.wins === 0 && G.gold === 0 && G.state === "play";
+  });
+  t("items are spent, the permit is kept, coffee heals, and a trout buys a quiet turn", () => {
+    const B = court(); G.crafted.permit = true; G.stock.trout = 1; G.stock.coffee = 1; B.hp = B.hpMax = 500; B.stance = "bluster";
+    courtChoose("item"); courtUse("permit"); toMenu(); const a = B.permitUsed && G.crafted.permit && !courtHas("permit");
+    const c0 = B.comp; courtChoose("item"); courtUse("trout"); toMenu(); const b = G.stock.trout === 0 && B.comp === c0;
+    B.comp = 5; courtChoose("item"); courtUse("coffee"); toMenu(); return a && b && G.stock.coffee === 0 && B.comp > 5;
+  });
+  t("the hearing and its menus draw without pure black or white pixels, and the board mirrors the menu", () => {
+    const B = court(); renderWorld(); const a = pureBW() === 0; refreshBoard(); const b = $("board").querySelectorAll("button").length === 4; courtChoose("item"); renderWorld(); const c = pureBW() === 0;
+    refreshBoard(); return a && b && c && $("board").querySelectorAll("button").length === courtGoods().length + 1;
+  });
+  t("hearings ride the snapshot and old saves without one still load", () => restoreCourt(undefined).wins === 0 && restoreCourt({ day: 2, wins: 3 }).wins === 3 && restoreCourt({ day: "x", wins: -4 }).wins === 0);
+
+  /* ---- extras and the demo ---- */
+  t("extras stay shut until an escape, then list every track, scene and face", () => {
+    play({ state: "title" }); Store.set("wins", 0); showTitle(); const a = $("bExtra").disabled; Store.set("wins", 1); showTitle(); const b = !$("bExtra").disabled;
+    showExtras("SOUND TEST"); const c = SOUND_TRACKS.length === Snd.tracks().length && SOUND_TRACKS.every(s => Snd.tracks().includes(s[0])) && SOUND_JINGLES.every(j => typeof Snd.fx[j[0]] === "function");
+    showExtras("GALLERY"); GALLERY.forEach((e, i) => { UI.gal = i; refreshGallery(); drawGallery(); }); const d = GALLERY.every(e => noDash(JSON.stringify(e)) && SPR[e.id]);
+    showExtras("SCENES"); const e = $("xbody").querySelectorAll(".snd .mini").length === SCENES.length; hideOverlay(); return a && b && c && d && e;
+  });
+  t("a scene runs in a sandbox: no badges, journal, scores, wins or saves", () => {
+    play({ state: "title" }); Store.set("badges", {}); Store.set("wins", 1); const s0 = JSON.stringify(Store.mem), j1 = JSON.stringify(META.j);
+    playScene("stage2"); const a = G.sandbox && !!Dlg.cut; let n = 0; while (Dlg.cut && n++ < 80) Dlg.advance();
+    const b = !G.sandbox && !!$("xback") === false && !!$("xBack"); hideOverlay(); return a && b && JSON.stringify(Store.mem) === s0 && JSON.stringify(META.j) === j1;
+  });
+  t("the demo plays itself, then hands back the same dice, seed and stores", () => {
+    play({ state: "title" }); Store.set("scores", []); RNG.init(4242); const f = RNG.f, s0 = JSON.stringify(Store.mem), j1 = JSON.stringify(META.j);
+    startDemo(); const a = !!DEMO && G.sandbox && G.state === "play"; let n = 0, seen = new Set();
+    while (DEMO && n++ < 6000) { attractTick(1 / 30); if (DEMO) { update(1 / 30); seen.add(DEMO.cap); } }
+    const b = !DEMO && !G.sandbox && G.state === "title" && RNG.f === f && RNG.seed === 4242; hideOverlay();
+    return { ok: a && b && seen.size >= 5 && JSON.stringify(Store.mem) === s0 && JSON.stringify(META.j) === j1, info: n + " ticks, " + seen.size + " captions" };
   });
 
   /* ---- store, controller, page structure ---- */
@@ -7782,7 +9020,7 @@ function runSelfTest() {
 
   /* ---- put everything back ---- */
   Store.mem = null;
-  META.j = JSON.parse(j0); META.toast = null; META.toastQ = []; UI.fishHold = false; WIPE = null; PARADE = null; konamiAt = konami0;
+  META.j = JSON.parse(j0); META.toast = null; META.toastQ = []; UI.fishHold = false; WIPE = null; PARADE = null; konamiAt = konami0; DEMO = null; UI.scene = null; UI.snd = null; UI.idle = 0; Snd.hush(1);
   RNG.locked = rngSave.locked;
   if (rngSave.locked) RNG.init(rngSave.seed); else RNG.init((Date.now() ^ 0x9E3779B9) >>> 0);
   META.preLock = null; CREDITS = null; AMB.birds = [];
@@ -7819,6 +9057,7 @@ frame.last = performance.now();
   Snd.setSfx(s.sfx !== false); Snd.setMusic(s.music !== false);
   if (s.seedLock && Number.isFinite(s.seed)) { RNG.init(s.seed); RNG.locked = true; }
   UI.wantRaw = s.crt === "raw";
+  loadOptions(s.opt); applyTextSize();
 })();
 G = freshGame();
 Eco.init();

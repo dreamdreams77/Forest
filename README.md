@@ -27,7 +27,7 @@ Open `index.html` in any modern browser. The title screen introduces the cast; p
 
 ### Journal, perks and gear
 
-- **Journal (J or the Journal button):** a field notebook with seven tabs: People, Critters, Goods, Recipes, Events, Quests and Secrets (53 entries in all, including the Ridge Gate, three questlines and four creek catches). Entries fill in the first time you meet someone, trade a good, craft a recipe, shoo a critter, or live through a random event. Unmet entries show as silhouettes. It is saved in local storage, so it survives new runs and page reloads.
+- **Journal (J or the Journal button):** a field notebook with seven tabs: People, Critters, Goods, Recipes, Events, Quests and Secrets (57 entries in all, including the Ridge Gate, three questlines, four creek catches, the hearing and the weather). Entries fill in the first time you meet someone, trade a good, craft a recipe, shoo a critter, or live through a random event. Unmet entries show as silhouettes. It is saved in local storage, so it survives new runs and page reloads.
 - **Perks:** each stat unlocks a perk at 3 and another at 5. Charm gives Silver Tongue (a natural 19 also wins) and Runway Regular (Ditche never looks stingy). Logistics gives Foreman's Eye (a slower bolt marker) and Spare Parts (every finished repair refunds a rivet). Grit gives Lantern Heart (less dusk drain) and Beaver Whisperer (Barnaby stops raiding). Earned perks show as badges on the character sheet.
 - **Gear slots:** the three crafted items (True-ish North Pointer, High-Altitude Roast, Shortcut Permit) sit in equipment slots on the sheet and show what they do once you build them.
 - **WAYFINDER FLARE** now plays a short battle style summon: letterbox bars, dithered light rays, and a sliding title card.
@@ -62,9 +62,31 @@ Press **Cast Line**, **G**, click the creek (with Talk To selected), or click th
 
 The catch table is **Creek Trout** (+1 Smoked Trout), **Old Boot** (4 gold, Barnaby's salvage), **Moss Pike** (20 gold) and a shy **Golden Trout** (35 gold). Golden odds climb with every cast that misses it, and climb a lot while Barnaby wants one. You get three casts per market day (four with the Charter). The clock keeps running, the creek is closed at dusk, and a line in the water blocks haggling, pouring and repairs. Catches use their own seeded stream, so fishing never disturbs the market or the events.
 
+Rain makes fish bite sooner, mist and storms embolden the Golden Trout, and storms bring out the pike. A Golden Trout that gets away tires a little, so your window is wider the next time it bites.
+
+### Weather
+
+Each day has a morning, an afternoon and a dusk sky: clear, rain, mist or storm. The day card and the map post the forecast, so you can plan around it. The sky comes from the seed, so a locked seed keeps its weather. Day 1 always opens clear and never storms.
+
+| Sky | What it does |
+| --- | --- |
+| Rain | Planks and coffee climb, the lantern burns 10 percent faster, fish bite sooner |
+| Mist | Rivets climb, thieves move slower, the Golden Trout grows bold |
+| Storm | Fallen pines make planks cheap, coffee and trout climb, the lantern burns 25 percent faster, thieves come less often |
+
+### Tree Law Hearing
+
+Once a day in the market, press **Tree Law Hearing** (or **H**, or the left trigger) for an optional turn based battle with Barnaby, held on a stump with a ghost presiding and three squirrels on the jury. The day clock stops while court is in session.
+
+- **Read the stance.** Bluster folds to **Argue** (D20 plus Logistics), fine print bends to a **Haggle** (D20 plus Charm, and it halves his next hit), and a sob story wants an **Item**. The wrong answer barely lands.
+- **Items:** coffee restores your composure, a trout makes him skip a turn, planks and rivets are evidence, and the Shortcut Permit is a strong exhibit that you keep.
+- **Tail gavel:** in the second half of the case he winds up a double hit. Calm him or feed him first.
+- **Flee** adjourns with no penalty, if it works.
+- A win pays gold, 25 XP and a Tree Law Shield, and the next case is harder and pays more. A loss costs at most 8 gold. It can never end a run.
+
 ### Merit badges
 
-Thirty small honors, kept in local storage between runs: trades, natural 20s, perfect pours, steady hands, flares, shooing, crafts, stats, requests, the three questlines, fishing, the map, the secret code, and a run of escape badges (Not Camping, Express Detour, Decaf Detour, Flawless Gate, Second Wind, Detour Plus, Daily Driver, Small Fortune). A few are secret until you earn them. A toast announces each one. Open the case with **Merit Badges** on the title screen, the Badges button in the journal, or from the victory card, which also lists the badges you earned that run. Filling the whole journal earns the **Gold Edition** journal cover, and earning every badge earns the title of **Chief Warden** and one more epilogue line. Badges never change the numbers of a run.
+Thirty five small honors, kept in local storage between runs: trades, natural 20s, perfect pours, steady hands, flares, shooing, crafts, stats, requests, the three questlines, fishing, the map, the secret code, and a run of escape badges (Not Camping, Express Detour, Decaf Detour, Flawless Gate, Second Wind, Detour Plus, Daily Driver, Small Fortune). A few are secret until you earn them. A toast announces each one. Open the case with **Merit Badges** on the title screen, the Badges button in the journal, or from the victory card, which also lists the badges you earned that run. Filling the whole journal earns the **Gold Edition** journal cover, and earning every badge earns the title of **Chief Warden** and one more epilogue line. Badges never change the numbers of a run.
 
 ### Map screen
 
@@ -81,11 +103,29 @@ The sky follows the day clock through seven keyframes (dawn, morning, noon, afte
 
 ### After you win
 
+- **Extras:** your first escape opens a menu on the title screen with a sound test (every track, jingle and cast theme), a scene theater that replays the opening, the stage scenes, the questline finales, the ending and the credits, and a cast gallery.
 - **Epilogue and hall of fame:** the ending shows a short cast epilogue that depends on your rating. If your score makes the top ten, enter three arcade initials (arrow keys or type letters, Enter to save). The Hall of Fame is on the title screen.
 - **Detour Plus:** unlocked by your first win. It is the same trip, harder: you start with 50 gold, every stage needs one more rivet, pests come faster, the lantern drains faster, and Ditche is less generous. Wins score a bonus.
 - **Daily Detour:** one shared seed per calendar day, so everyone gets the same market and the same shocks. Your best score of the day is kept, and Copy Result puts a short shareable summary on your clipboard.
 - There is one secret code from the golden age of console games. Try it on the title screen.
 - Day changes and the title menu use a short dithered screen wipe. It is skipped when the operating system asks for reduced motion.
+
+### Attract mode
+
+Leave the title screen alone for 30 seconds and the game plays itself: a pour, a haggle, a cast, a hearing, a repair and the Ridge Gate, then the hall of fame. Any key, click, tap or button returns to the title. The demo runs on a throwaway game, so it never touches your save, badges, scores or locked seed. It is skipped when the operating system asks for reduced motion.
+
+### Options
+
+Press **O** or the Options button (title, top bar and pause menu).
+
+- **Difficulty:** Standard is the game as designed. Cozy has a longer day, a lantern that burns 40 percent slower, fewer thieves, wider gold zones and 15 extra gold. Stern has a hungrier lantern, busier thieves and narrower zones, and adds 30 to the score. You can change it during a run, and the easiest setting used is the one that counts. The Daily Detour is always Standard.
+- **Text speed** (slow, normal, fast, instant) and **text size** (normal, large, huge).
+- **Shake and flashes, music, sound effects, and the CRT screen.**
+- **Test Controls:** lights up each button on a connected controller and reports keys, clicks and taps, so you can check your own hardware.
+
+### On a phone
+
+The scene stays pinned while the controls scroll under it, in portrait and landscape. Tap to act, and press and hold on the scene to pour or reel.
 
 ### Controls
 
@@ -102,15 +142,17 @@ The sky follows the day clock through seven keyframes (dawn, morning, noon, afte
 | J | Journal |
 | W | Map of Roaring Pines |
 | G | Cast a line at the creek (again to reel in before a bite) |
+| H | Call a Tree Law Hearing (arrows, Enter and Escape, or 1 to 4, inside it) |
+| O | Options |
 | Backquote (`~`) | Debug console |
 
-Settings (sound, music, display mode, seed lock), your best rating, journal, wins, hall of fame and daily bests are remembered in local storage when the browser allows it.
+Settings (options, sound, music, display mode, seed lock), your best rating, journal, wins, hall of fame and daily bests are remembered in local storage when the browser allows it.
 
 ## Music and sound
 
 All audio is synthesized at runtime with the Web Audio API. There are no audio files.
 
-- **The music follows the game:** a calm title and between-days theme, the market loop, a faster minor-key dusk track, a bright flare track, a driving boss track, and a warm victory pad under the carol. Tracks crossfade when the situation changes.
+- **The music follows the game:** a calm title and between-days theme, the market loop, a faster minor-key dusk track, a bright flare track, a pompous march for the hearing, a driving boss track, and a warm victory pad under the carol. Tracks crossfade when the situation changes.
 - **Intensity layers:** the dusk track adds bell arpeggios when the lantern gets low and busier drums when it is critical. The boss track adds bell arpeggios in phase two, then speeds up with busier drums when the dusk bell enrages the gate.
 - **Fanfares and jingles:** stage clear, the victory fanfare ahead of the carol, a boss intro, hit, phase and defeat set, the dusk bell, and a short game over jingle.
 - **Cast themes:** Ditche, Sarual and Barnaby each have a short signature phrase that plays when they make a request and again over their epilogue lines.
@@ -137,7 +179,8 @@ Any standard gamepad works. The first button press connects it (a small toast co
 | X | Accept or hand in |
 | Y | Haggle the selected item |
 | LB / RB | Sell / buy the selected item |
-| LT or RT | WAYFINDER FLARE |
+| RT | WAYFINDER FLARE |
+| LT | Tree Law Hearing (inside it, the D-pad picks, A confirms and B goes back) |
 | D-pad or left stick | Up and down pick an item, left and right talk to the cast (in menus they move focus, and A clicks) |
 | Left stick click | Cast a line, or reel in |
 | Right stick click | Map |
@@ -146,7 +189,7 @@ Any standard gamepad works. The first button press connects it (a small toast co
 
 ## Self test
 
-Open `index.html?selftest` (add `?selftest` to the address). The game runs about 120 checks on itself in the page and shows a PASS or FAIL list: canvas size, palette rules, sprite grids, pure black and white pixels in rendered frames, seeded RNG, starting prices and elasticity, repair costs, recipes and their exact lines, haggle math, mood shifts, perks, request and event caps over many simulated days, journal and hall of fame rules, Detour Plus, Daily Detour, the secret code, the screen wipe, the Ridge Gate boss rules, music data and state mapping, save and load, a fake gamepad, the sky at six times of day, the three questlines end to end, fishing from cast to catch, the map, the opening, the credits and every merit badge. It runs in memory, never touches your saved data, and puts the title screen back when it finishes. The result is also in the tab title and in `window.__selftest`.
+Open `index.html?selftest` (add `?selftest` to the address). The game runs about 145 checks on itself in the page and shows a PASS or FAIL list: canvas size, palette rules, sprite grids, pure black and white pixels in rendered frames, seeded RNG, starting prices and elasticity, repair costs, recipes and their exact lines, haggle math, mood shifts, perks, request and event caps over many simulated days, journal and hall of fame rules, Detour Plus, Daily Detour, the secret code, the screen wipe, the Ridge Gate boss rules, music data and state mapping, save and load, a fake gamepad, the sky at six times of day, the three questlines end to end, fishing from cast to catch, the map, the opening, the credits and every merit badge. It runs in memory, never touches your saved data, and puts the title screen back when it finishes. The result is also in the tab title and in `window.__selftest`.
 
 ## How it is built
 
@@ -159,7 +202,9 @@ This is deliberately one file with no toolchain. Notes for anyone reading the so
 - **Economy:** four goods with mean reverting prices, per item elasticity, scheduled regional shocks, and sparklines of recent history.
 - **Sky and story:** `skyFor` blends keyframed five color ramps with the Bayer matrix, so the day cycle stays inside the palette. The opening and credits are drawn on the same pixel canvas from baked backdrops, and the quest rides on the normal dialogue cutscene queue.
 - **Side activities:** the questlines are plain data tables (a step has its lines, a gate, a ready test, what it takes and what it pays), fishing is a small state machine with its own seeded stream so it never disturbs the market, and badges are a table of tests over the run counters that is scanned twice a second.
-- **State machine:** title, intro, play, modal, cutscene, summary, loss and victory, with a small dialogue queue and a pause that suspends the clock.
+- **Weather and hearings:** the sky is a table of multipliers that the economy, lantern, thieves and creek read, planned from its own seeded stream. A hearing is a queue of messages, each with one effect, and the encounter swirl is a per pixel polar lookup of the frozen screen.
+- **Demo and scenes:** the attract script is a generator that calls the same functions the buttons call, on a game flagged as a sandbox that no save, badge or score code will write from.
+- **State machine:** title, intro, play, battle, modal, cutscene, summary, loss and victory, with a small dialogue queue and a pause that suspends the clock.
 - **Display:** the 2D canvas is the source of truth. A single pass WebGL shader (NEAREST filtered texture) draws the CRT look on top, and the game falls back to plain 2D when WebGL is missing or lost.
 - **Audio:** every sound is synthesized with the Web Audio API at runtime. Music is data: each track is a tempo, a chord and bass per bar, an arpeggio, a lead melody and drum patterns, played by one lookahead scheduler with crossfades between tracks.
 - **Persistence:** a thin `localStorage` wrapper with an in memory mode, which the self test uses. The save slot is the morning snapshot plus run counters (questlines and the catch log included), validated field by field on load, and older saves without the newer fields still load.
@@ -175,7 +220,7 @@ Near the top of the script, `CHRISTMAS_BANNER`, `DEDICATION` and `DEDICATION_FRO
 
 ## Accessibility notes
 
-Menus work with the keyboard (Tab, Space, Enter, Escape). Screen shake is skipped when the operating system asks for reduced motion. The game never uses pure black or pure white. The HUD, market, dialogue and menus are real DOM text, so only the small in-scene labels use the pixel font.
+Menus work with the keyboard (Tab, Space, Enter, Escape). Options has three text sizes, four text speeds and a switch for shake and flashes. Screen shake is skipped when the operating system asks for reduced motion. The game never uses pure black or pure white. The HUD, market, dialogue and menus are real DOM text, so only the small in-scene labels use the pixel font.
 
 ## Credits and license notice
 
