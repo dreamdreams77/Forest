@@ -61,6 +61,7 @@ button{font-family:inherit;font-size:inherit;color:inherit;cursor:pointer}
 .mini{background:transparent;border:2px solid var(--parch);border-radius:4px;padding:2px 7px;font-size:calc(11px*var(--fs))}
 .mini:hover:not(:disabled){color:var(--gold);border-color:var(--gold)}
 .mini:disabled{opacity:.45;cursor:not-allowed}
+#btnMap.glow{color:var(--gold);border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}
 #btnMusic.lit{color:var(--gold);border-color:var(--gold)}
 #btnMusic.mute{text-decoration:line-through;border-color:var(--slate2)}
 /* ---------- top bar and HUD ---------- */
@@ -978,6 +979,22 @@ const Snd = (() => {
         { c: [57, 60, 65], b: 41, l: [[0, 84, 2], [2, 81, 2], [4, 77, 4]] },
         { c: [58, 62, 67], b: 43, l: [[0, 79, 2], [2, 77, 1], [3, 76, 1], [4, 74, 4]] },
         { c: [55, 58, 64], b: 36, l: [[0, 76, 2], [2, 74, 2], [4, 72, 4]] }
+      ]
+    },
+    /* the road stands up: fast, in D minor, and it does not signal */
+    route: {
+      bpm: 152, up: 0.05, pad: 0.03, arp: { p: [0, 0, 2, 0, 1, 0, 2, 1], vol: 0.024, type: "square", oct: 12 }, arp2: 0.016,
+      bass: { at: [0, 1, 3, 4, 6, 7], vol: 0.045, len: 0.7, type: "sawtooth" }, lead: { vol: 0.04, type: "square" },
+      drums: { k: "x..x.x..", s: "..x...x.", h: "x.xxx.xx", k2: "x.xx.x.x", s2: "..x..xxx" },
+      bars: [
+        { c: [62, 65, 69], b: 38, l: [[0, 74, 1], [1, 77, 1], [2, 76, 1], [3, 74, 1], [4, 81, 3], [7, 80, 1]] },
+        { c: [62, 65, 69], b: 38, l: [[0, 79, 1], [1, 77, 1], [2, 76, 1], [3, 77, 1], [4, 74, 4]] },
+        { c: [58, 62, 65], b: 46, l: [[0, 74, 1], [1, 77, 1], [2, 82, 2], [4, 81, 2], [6, 79, 2]] },
+        { c: [57, 61, 64], b: 45, l: [[0, 76, 2], [2, 79, 1], [3, 77, 1], [4, 76, 1], [5, 73, 3]] },
+        { c: [55, 58, 62], b: 43, l: [[0, 79, 2], [2, 82, 2], [4, 86, 2], [6, 84, 1], [7, 82, 1]] },
+        { c: [62, 65, 69], b: 38, l: [[0, 81, 3], [3, 79, 1], [4, 77, 2], [6, 74, 2]] },
+        { c: [63, 67, 70], b: 39, l: [[0, 75, 1], [1, 79, 1], [2, 82, 2], [4, 87, 2], [6, 86, 2]] },
+        { c: [57, 61, 64], b: 45, l: [[0, 85, 2], [2, 81, 1], [3, 79, 1], [4, 76, 1], [5, 73, 1], [6, 69, 2]] }
       ]
     },
     title: {
@@ -2463,7 +2480,7 @@ function freshGame() {
     evt: null, nextEvT: 12, evToday: { market: 0, dusk: 0 }, lastEvent: "", calm: 0, fogBank: 0, ghostFly: null,
     plus: false, daily: "", vs: null, side: "", sideAll: false, sideSaid: null, perks: {}, boss: null, cup: { step: 0, asked: false, poured: false }, opening: null,
     qs: QS_DEFAULT(), fish: FISH_NEW(), bs: BS_NEW(), newBadges: [],
-    diff: "standard", easiest: "standard", sandbox: false, weather: WEATHER_NEW(), court: COURT_NEW(), battle: null, mimic: MIMIC_NEW()
+    diff: "standard", easiest: "standard", sandbox: false, weather: WEATHER_NEW(), court: COURT_NEW(), battle: null, mimic: MIMIC_NEW(), road: ROAD_NEW()
   };
 }
 const phase = () => (G.dayTime < MARKET_LEN ? "market" : "dusk");
@@ -3236,6 +3253,7 @@ const INSPECT = {
 };
 function inspect(key) {
   if (key === "fire") { askFire(); return; }
+  if (key === "road") { askRoad(); return; }
   const stir = key === "crate" ? crateStirs() : "";
   if (stir === null) return;
   if (JOURNAL_BY["p_" + key]) jot("p_" + key); else if (JOURNAL_BY["i_" + key]) jot("i_" + key);
@@ -3286,7 +3304,7 @@ function tryCombine(a, b) {
 function takeSnapshot() {
   G.snapshot = JSON.parse(JSON.stringify({
     gold: G.gold, stock: G.stock, fuel: G.fuel, limit: G.limit, xp: G.xp, stats: G.stats, stages: G.stages,
-    sat: G.sat, crafted: G.crafted, ditcheDisc: G.ditcheDisc, kettle: G.kettle, talkN: G.talkN, signTip: G.signTip, favors: G.favors, cup: G.cup, qs: G.qs, fish: { log: G.fish.log, pity: G.fish.pity, slips: G.fish.slips }, court: G.court, mimic: G.mimic, side: G.side, sideAll: G.sideAll
+    sat: G.sat, crafted: G.crafted, ditcheDisc: G.ditcheDisc, kettle: G.kettle, talkN: G.talkN, signTip: G.signTip, favors: G.favors, cup: G.cup, qs: G.qs, fish: { log: G.fish.log, pity: G.fish.pity, slips: G.fish.slips }, court: G.court, mimic: G.mimic, road: G.road, side: G.side, sideAll: G.sideAll
   }));
   G.snapshot.eco = Eco.snapshot();
 }
@@ -3360,7 +3378,7 @@ function retryDay() {
   G.gold = s.gold; G.stock = s.stock; G.limit = s.limit; G.xp = s.xp; G.stats = s.stats; G.stages = s.stages;
   G.sat = s.sat; G.crafted = s.crafted; G.ditcheDisc = s.ditcheDisc; G.kettle = s.kettle; G.talkN = s.talkN; G.signTip = s.signTip; G.favors = s.favors;
   G.cup = s.cup || { step: 0, asked: false, poured: false };
-  G.qs = restoreQs(s.qs); restoreFish(s.fish); G.court = restoreCourt(s.court); G.mimic = restoreMimic(s.mimic);
+  G.qs = restoreQs(s.qs); restoreFish(s.fish); G.court = restoreCourt(s.court); G.mimic = restoreMimic(s.mimic); G.road = restoreRoad(s.road);
   G.side = SIDES[s.side] ? s.side : ""; G.sideAll = !!s.sideAll; G.sideSaid = null;
   G.bs.retries++;
   G.perks = {}; checkPerks(true);
@@ -3881,6 +3899,7 @@ const JOURNAL_TABS = ["PEOPLE", "CRITTERS", "GOODS", "RECIPES", "EVENTS", "QUEST
   add("s_camp", "SECRETS", "Fine. Camping.", "The Warden rested. Horizontally. There were marshmallows, and there is paperwork.", { bonus: true, hint: "The fire asks politely. It will keep asking." });
   add("s_mimic", "SECRETS", "The Loose Crate", "It has teeth, and opinions, and somebody's rivet. It is back to being a crate now.", { bonus: true, hint: "Everything about it says steal me." });
   add("s_room", "SECRETS", "The Tenth Place", "The survey lists nine. There is a room off the edge of the map, and the light is on.", { bonus: true, hint: "The survey lists nine places. Look again." });
+  add("s_road", "SECRETS", "Route 12", "The road that started it. It stood up, it lost, and it has been very quiet since. It was pointing home all along.", { bonus: true, hint: "Finish every job for everybody, then look past the trees." });
 })();
 const JOURNAL_BY = {};
 JOURNAL.forEach(e => { JOURNAL_BY[e.id] = e; });
@@ -3992,7 +4011,7 @@ const Save = {
       G.gold = s.gold; G.stock = s.stock; G.limit = s.limit; G.xp = s.xp; G.stats = s.stats; G.stages = s.stages;
       G.sat = s.sat; G.crafted = s.crafted; G.ditcheDisc = s.ditcheDisc || 0; G.kettle = s.kettle; G.talkN = s.talkN; G.signTip = s.signTip || 0; G.favors = s.favors;
       G.cup = s.cup ? { step: s.cup.step, asked: !!s.cup.asked, poured: !!s.cup.poured } : { step: 0, asked: false, poured: false };
-      G.qs = restoreQs(s.qs); restoreFish(s.fish); G.court = restoreCourt(s.court); G.mimic = restoreMimic(s.mimic);
+      G.qs = restoreQs(s.qs); restoreFish(s.fish); G.court = restoreCourt(s.court); G.mimic = restoreMimic(s.mimic); G.road = restoreRoad(s.road);
       G.side = SIDES[s.side] ? s.side : ""; G.sideAll = !!s.sideAll;
       G.bs = Object.assign(BS_NEW(), d.c.bs || {});
       G.fuel = d.retry ? Math.max(s.fuel, 75) : s.fuel;
@@ -4089,6 +4108,7 @@ function epilogue() {
   if (barnCharter()) b = "The charter hangs from the bridge post, matey, and the creek be yours to fish. I be proud, and a little damp.";
   const out = [["ditche", d], ["sarual", s], ["barnaby", b]];
   if (fellowship()) out.push(["warden", "Ditche, Sarual and Barnaby. Three jobs each, one very odd family. For the record, not camping."]);
+  if (G.road && G.road.done) out.push(["barnaby", "And ye beat a road, matey. I were there. It be a hundred miles longer every time I tell it."]);
   if (chiefWarden()) out.push(["warden", "Every badge, every job, every fish. Chief Warden of Roaring Pines, and still not camping."]);
   return G.side ? sideEpilogue(out) : out;
 }
@@ -4495,7 +4515,7 @@ function questPanel() {
   for (const m of ["?", "!"]) { pick = QUEST_WHO.find(w => qMark(w) === m); if (pick) break; }
   if (!pick) pick = QUEST_WHO.find(w => !questDone(w) && (w === "ditche" ? G.cup.asked : qState(w).asked));
   if (!pick) pick = QUEST_WHO.find(w => !questDone(w));
-  const line = pick ? qHint(pick) : "<b>THE FELLOWSHIP.</b> Every job is done. The pines owe you a very long toast.";
+  const line = pick ? qHint(pick) : roadUp() ? "<b>THE FELLOWSHIP.</b> Every job is done. Something with headlights is idling past the trees." : "<b>THE FELLOWSHIP.</b> Every job is done. The pines owe you a very long toast.";
   return "<div class=\"trust\">" + rows + "</div><div class=\"qline\">" + line + "</div>";
 }
 function qComplete(who) {
@@ -4519,8 +4539,9 @@ function qComplete(who) {
     lines.push(["ditche", "Darling, all three of us, in one clearing, with something to say. I am going to need a larger mug."]);
     lines.push(["sarual", "Filing this under FELLOWSHIP. There is no such form. I made one."]);
     lines.push(["barnaby", "The creek, the desk, and the runway. A fine crew, matey. Not camping, and proud of it."]);
+    if (roadUp()) lines.push(["warden", "Does anybody else see headlights? Out there, past the trees?"]);
   }
-  Dlg.cutscene(lines, all ? () => { if (G) { showBanner("THE FELLOWSHIP", "L"); Snd.fx.fanfare(); FX.ring(160, 120, 100, 3, 1.2, 1); jot("q_fellow"); } } : null);
+  Dlg.cutscene(lines, all ? () => { if (G) { showBanner("THE FELLOWSHIP", "L"); Snd.fx.fanfare(); FX.ring(160, 120, 100, 3, 1.2, 1); jot("q_fellow"); buildTargets(); } } : null);
   uiDirty.market = true; uiDirty.sheet = true;
   badgeScan();
 }
@@ -4889,7 +4910,8 @@ const BADGE_DEFS = [
   { id: "notes", name: "COMPLETE FIELD NOTES", desc: "Fill every entry in the journal. Earns the Gold Edition.", ico: "beans", test: () => journalCount() >= JOURNAL_CORE.length },
   /* extras: they turn up in the case once earned, and are never needed for Chief Warden */
   { id: "camper", name: "HAPPY CAMPER", desc: "Strictly speaking, camping.", ico: "roast", secret: true, bonus: true, event: true },
-  { id: "lid", name: "PUT A LID ON IT", desc: "Win an argument with a box.", ico: "planks", secret: true, bonus: true, event: true }
+  { id: "lid", name: "PUT A LID ON IT", desc: "Win an argument with a box.", ico: "planks", secret: true, bonus: true, event: true },
+  { id: "knight", name: "KNIGHT OF THE ROUNDABOUT", desc: "Defeat Route 12. It comes with nothing whatsoever.", ico: "compass", secret: true, bonus: true, event: true }
 ];
 const BADGE_CORE = BADGE_DEFS.filter(d => !d.bonus);
 const BADGE_BY = {};
@@ -5869,7 +5891,7 @@ function sideEpilogue(out) {
 let NOOK = null;
 const MIMIC_NEW = () => ({ n: 0, done: false });
 const restoreMimic = m => (m && typeof m === "object" ? { n: clamp(m.n | 0, 0, 9), done: !!m.done } : MIMIC_NEW());
-const nookFull = () => !!NOOK && NOOK.open && NOOK.kind !== "fire";
+const nookFull = () => !!NOOK && NOOK.open && NOOK.kind !== "fire" && NOOK.kind !== "road";
 const nookFree = () => !!G && G.state === "play" && !NOOK && !WIPE && !G.die && G.pour.state === "idle" && !G.repair.active && !G.boss && G.flare.t <= 0 && !G.barn && !fishBusy();
 
 function nookOpen(kind, back) {
@@ -5884,6 +5906,7 @@ function nookLeave() {
   Dlg.clear(); FX.clear();
   hideOverlay();
   G.state = N.prev === "cut" ? "play" : N.prev;
+  if (N.kind === "route" && !N.back) buildTargets();
   uiDirty.all = true;
   if (N.back) N.back();
 }
@@ -5905,7 +5928,7 @@ function nookTick(dt) {
   N.t += dt;
   if (N.ask) N.ask.t += dt;
   if (N.big) N.big.t += dt;
-  if (N.kind === "mimic") mimicTick(dt);
+  if (N.kind === "mimic") mimicTick(dt); else if (N.kind === "route") routeTick(dt);
 }
 
 /* ---------- one: the fire that asks ---------- */
@@ -6133,9 +6156,26 @@ function mimicPress() {
 /* ---------- three: the place the survey leaves out ---------- */
 const TENTH = { id: "tenth", name: "???", short: "???", x: 116, y: 68, ly: 10 };
 const tenthFound = () => journalSeen("s_room") > 0;
-const mapPlaces = () => (tenthFound() ? MAP_LOCS.concat([TENTH]) : MAP_LOCS);
+const mapPlaces = () => (tenthFound() || lampOn() ? MAP_LOCS.concat([TENTH]) : MAP_LOCS);
+/* two nights a year somebody turns the lamp up. The smudge stops winking and simply glows, and Sarual notices. */
+const LAMP = { now: () => new Date(), acc: 0, on: null };
+const lampDate = () => { const d = LAMP.now(); return d.getMonth() === 11 && (d.getDate() === 24 || d.getDate() === 25); };
+const lampOn = () => lampDate() && !tenthFound();
+const LAMP_LINES = [
+  ["sarual", "Warden. Somebody left a light on, off the edge of the map. It is not on any form I have."],
+  ["warden", "It was not me. I am not staying long enough to own a light."],
+  ["sarual", "I did not say it was you. I said it was on. It looks like it is waiting for somebody."]
+];
+function lampTick(dt) {
+  LAMP.acc -= dt;
+  if (LAMP.acc > 0) return;
+  LAMP.acc = 0.5;
+  const on = lampOn();
+  if (on !== LAMP.on) { LAMP.on = on; $("btnMap").classList.toggle("glow", on); }
+  if (on && !G.sandbox && !DEMO && !G.lampSaid && nookFree() && !Dlg.cut && !G.banner && phase() === "market" && G.dayTime > 1) { G.lampSaid = true; Snd.fx.blip(); Dlg.cutscene(LAMP_LINES.slice()); }
+}
 const mapPlace = id => (id === "tenth" ? TENTH : MAP_BY[id]);
-const SEALED = "hN5G8ccICnc2a5MPHXf7lCrK1HRJHrRLKOmf5l2FRdSE7JYfbH/VYz7mTyEfyP8wvBZ2Pg75fAlzm3ltuUzaTU1esVeD+T5nszQo/WbpdTsYzxsjiGsOJ5ZpoJLW2QQInvD5aEclirLUdletdJcGe62rGlrtIkes9b5cKJXeEGmcAQrqMM14K0Bg5re/5a1yl9kpjYAXFJ9eihCRK/QPrya8AcLJO2qsh/Dm8r8crnn3I7B7rXS3gOQwDFtVSZO3p54FoZuVjgnMaZeuclzy3Lfw42J/T5mDlzLJwhn2c4Qq4dqiNTOFgJpa7h1aq9B9F7ZGKI25JNY88HsyzKtY9LHnQ4OinmuWiXokklxHs+Gl9s5x8C/k22xd7Fs+p6qVFts17tUwFyB98XyWfJv8eJN/qfnIrb08wIlAIZ0RP7o3Q9mJw3+wxItqmYAvqKhib//5H38GY2sfxWWuMk1MSaHXDWXgyMOe+hCa7odaMuhvawQNJK15Q5drT2MnBr6TPfZbYiKuM6XK3LMK1ZjLO2jGPHWlmzSnWEEhX++68G6h6j56bhDpNCyEoQJ0YMR1vAluvYdne4i9IBa6RoYJNLBgiAEkj4HTf6vP4c5s0mRI3qZEUB32vvWqQnE9BwH7hNNUnEr4o6jUnym05OfLEsjBMm/i2zJmTEs1P5Oa1HWWsAIVIa02dWYKH4gJSFTVACjD5mx3P95Rdz/TLyxPl+L/7aKXJFSaWZ5WgP1NeiEuL7Mb7EZVO38MytBz9J5Aq2ABRHoP7cr9wdz8NTNEl+BnxnmEUaoitN+DzYsyX9uNNcotKaWa1JJtPQ8nM6JQntA2xV4aFvXcrJ8WNJ0gbYxwul9iay0EbOGNTzErVLAr7yPMzzzKQs0w5Bq0NhpW+rQmUYWTLeuob9AHv4SxjNO1dMonm+oT+l5+UIbcuFNZICTuE9m7T4c31Vc5avbzqDp6Whilhn/k4I2Oh3JW0jTIh1vTcbrvbQ1nxKU7NSXvrtZOLPQtCxho+i0xux3iB0ai/4q7v/pCVVFAsEanAQOrqB/0Q7DK2n50Y2mnTjCroiQlqcdbUT4sgUQ6yLp99nBimO5Hh6KZt7GmoUge3S2tf+RVjf8DnfBxAHRS0WtdPPIE7jPqn6hauAfh7HAQv8LzbbON81l8BBRK0hh0+oYMUIQeiNY+8kR+ZBz3b7v+HuqN9BOaMCG2xuqsGvFwMyyjP18E52ZIiKyzAU+V5bMmJpYo2hkyCjVHaw2Sa5YDynkxcRICFIYi5NgDn/E44RaIZ76Dbosoo62MQzpcbSvbNdiZW/J9KSmE5V+mJdMXoPxYxzw2ufB1ao5Va2+lMCQ/GDyBwaZm2Sacqzgr72bF5Ww1WP6NqzJiEmI8lEQ/EiqIyS9oqmm8HIegyUk7665EWQr6qXPjXowH3OJK+omORCT/HvSNkKbTUNWhXSehY8Gdl/j7k/9jPtxcvca+qimBz37J9dPtiCuQ4Xid+yTt6OL/Qzf7HSvXX2b0BTW4sgidHoP8Khzd8n3Na3w7lw7lHgue0AQ/KhTybfjFwhUtku9AbQXt/7Ecz6Nv9PDmFV8+rnctgWINC+kzN40aay3jtBmxDBui9vJfLTQ62xLmTAlCLPY77jh6d34=";
+const SEALED = "hN5G8ccICnc2a5MPHXf7lCrK1HRJHrRLKOmf5l2FRdSE7JYfbH/VYz7mTyEfyP8wvBZ2Pg75fAlzm3ltuUzaTU1esVeD+T5nszQo/WbpdTsYzxsjiGsOJ5ZpoJLW2QQInvD5aEclirLUdletdJcGe62rGlrtIkes9b5cKJXeEGmcAQrqMM14K0Bg5re/5a1yl9kpjYAXFJ9eihCRK/QPrya8AcLJO2qsh/Dm8r8crnn3I7B7rXS3gOQwDFtVSZO3p54FoZuVjgnMaZeuclzy3Lfw42J/T5mDlzLJwhn2c4Qq4dqiNTOFgJpa7h1aq9B9F7ZGKI25JNY88HsyzKtY9LHnQ4OinmuWiXokklxHs+Gl9s5x8C/k22xd7Fs+p6qVFts17tUwFyB98XyWfJv8eJN/qfnIrb08wIlAIZ0RP7o3Q9mJw3+wxItqmYAvqKhib//5H38GY2sfxWWuMk1MSaHXDWXgyMOe+hCa7odaMuhvawQNJK15Q5drT2MnBr6TPfZbYiKuM6XK3LMK1ZjLO2jGPHWlmzSnWEEhX++68G6h6j56bhDpNCyEoQJ0YMR1vAluvYdne4i9IBa6RoYJNLBgiAEkj4HTf6vP4c5s0mRI3qZEUB32vvWqQnE9BwH7hNNUnEr4o6jUnym05OfLEsjBMm/i2zJmTEs1P5Oa1HWWsAIVIa02dWYKH4gJSFTVACjD5mx3P95Rdz/TLyxPl+L/7aKXJFSaWZ5WgP1NeiEuL7Mb7EZVO38MytBz9J5Aq2ABRHoP7cr9wdz8NTNEl+BnxnmEUaoitN+DzYsyX9uNNcotKaWa1JJtPQ8nM6JQntA2xV4aFvXcrJ8WNJ0gbYxwul9iay0EbOGNTzErVLAr7yPMzzzKQs0w5Bq0NhpW+rQmUYWTLeuob9AHv4SxjNO1dMonm+oT+l5+UIbcuFNZICTuE9m7T4c31Vc5avbzqDp6Whilhn/k4I2Oh3JW0jTIh1vTcbrvbQ1nxKU7NSXvrtZOLPQtCxho+i0xux3iB0ai/4q7v/pCVVFAsEanAQOrqB/0Q7DK2n50Y2mnTjCroiQlqcdbUT4sgUQ6yLp99nBimO5Hh6KZt7GmoUge3S2tf+RVjf8DnfBxAHRS0WtdPPIE7jPqn6hauAfh7HAQv8LzbbON81l8BBRK0hh0+oYMUIQeiNY+8kR+ZBz3b7v+HuqN9BOaMCG2xuqsGvFwMyyjP18E52ZIiKyzAU+V5bMmJpYo2hkyCjVHaw2Sa5YDynkxcRICFIYi5NgDn/E44RaIZ76Dbosoo62MQzpcbSvbNdiZW/J9KSmE5V+mJdMXoPxYxzw2ufB1ao5Va2+lMCQ/GDyBwaZm2Sacqzgr72bF5Ww1WP6NqzJiEmI8lEQ/EiqIyS9oqmm8HIegyUk7665EWQr6qXPjXowH3OJK+omORCT/HvSNkKbTUNWhXSehY8Gdl/j7k/9jPtxcvca+qimBz37J9dPtiCuQ4Xid+yTt6OL/Qzf7HSvXX2b0BTW4sgidHoP8Khzd8n3Na3w7lw7lHgue0AQ/KhTybfjFwhUtku9AbQXt/7Ecz6Nv9PDmFV8+rnctgWINC+kzN40aay3jtBmxDBui9vJfLTQ62xLmTAlCLPY77jh6dy84jyfVxSEF1h3w8nQaWvQU2jFIXGR/Zg5mSgGnHAXxU2CoEAhmd6+w";
 /* the three letters are the key, so the wrong ones only make noise */
 function unseal(ini) {
   let h = 2166136261;
@@ -6172,7 +6212,7 @@ function enterRoom(back, ini) {
   transition("", "", () => {
     if (!NOOK || NOOK.kind !== "room") return;
     const again = tenthFound(), page = ini ? unseal(ini) : null;
-    NOOK.open = true; NOOK.t = 0;
+    NOOK.open = true; NOOK.t = 0; NOOK.again = again;
     jot("s_room");
     Snd.fx.blip();
     if (page) nookSay(ROOM_LINES.slice(0, 2), () => roomLit(page, ini)); else nookSay(again ? ROOM_AGAIN : ROOM_LINES, roomLetters);
@@ -6180,7 +6220,7 @@ function enterRoom(back, ini) {
 }
 function roomLetters() {
   showOverlay(
-    "<h2>THREE LETTERS</h2><p>A small shadow with wings hangs over an empty name card.</p>" +
+    "<h2>THREE LETTERS</h2><p>A small shadow with wings hangs over an empty name card." + (lampDate() || NOOK.again ? " Sign it the way you would sign a high score." : "") + "</p>" +
     iniBoxes(kt("Up and down change a letter.", "Tap a box and type.")) +
     "<div class=\"btns\"><button class=\"cmd\" id=\"nkSay\" type=\"button\">Say Them</button><button class=\"cmd\" id=\"nkNo\" type=\"button\">Leave Quietly</button></div>");
   const answer = v => {
@@ -6215,8 +6255,9 @@ function friendTick(dt) {
   NK.wait -= dt;
   if (NK.wait <= 0) { NK.say = 3.8; NK.wait = 25 + crand() * 65; Snd.fx.blip(); }
 }
+const BIG_WAIT = 3.2;
 function bigDone() {
-  if (NOOK.big.t < 2.2) return;
+  if (NOOK.big.t < BIG_WAIT) return;
   const page = NOOK.page;
   NOOK.big = null; NOOK.duo = true;
   nookSay(page.after, nookLeave);
@@ -6244,18 +6285,20 @@ function nookPress() {
   if (!N) return;
   if (N.kind === "mimic") mimicPress();
   else if (N.ask) nookPick(N.ask.cur);
+  else if (N.kind === "route") routePress();
   else if (N.big) bigDone();
 }
 function nookBack() {
   const N = NOOK;
   if (!N || N.kind === "mimic") return;
   if (N.ask && N.ask.no >= 0) nookPick(N.ask.no);
+  else if (N.kind === "route") { if (Dlg.cut) nookLeave(); else routeFlee(); }
   else if (N.kind !== "fire") nookLeave();
 }
 function nookMove(dx, dy) {
   const N = NOOK;
   if (!N) return;
-  if (N.kind === "mimic") { if (N.phase === "menu") { N.cur = (N.cur ^ (dx ? 1 : 0)) ^ (dy ? 2 : 0); Snd.fx.blip(); } return; }
+  if (N.kind === "mimic" || (N.kind === "route" && !N.ask)) { if (N.phase === "menu") { N.cur = (N.cur ^ (dx ? 1 : 0)) ^ (dy ? 2 : 0); Snd.fx.blip(); } return; }
   if (N.ask) { const n = N.ask.opts.length; N.ask.cur = (N.ask.cur + (dx + dy > 0 ? 1 : n - 1)) % n; Snd.fx.blip(); }
 }
 function nookKey(ev) {
@@ -6264,7 +6307,7 @@ function nookKey(ev) {
   if (c === "Escape" || c === "Backspace") { nookBack(); return true; }
   if (c === "ArrowLeft") nookMove(-1, 0); else if (c === "ArrowRight") nookMove(1, 0);
   else if (c === "ArrowUp") nookMove(0, -1); else if (c === "ArrowDown") nookMove(0, 1);
-  else if (/^Digit[1-4]$/.test(c)) { const i = +c.slice(5) - 1; if (NOOK.kind === "mimic") mimicDo(MIMIC_CMDS[i].id); else nookPick(i); }
+  else if (/^Digit[1-4]$/.test(c)) { const i = +c.slice(5) - 1; if (NOOK.kind === "mimic") mimicDo(MIMIC_CMDS[i].id); else if (routeCmds() && !NOOK.ask) routeDo(routeCmds()[i].id); else nookPick(i); }
   else if (NOOK.ask && (c === "KeyY" || c === "KeyN") && NOOK.ask.no >= 0) nookPick(c === "KeyY" ? 0 : NOOK.ask.no);
   return true;
 }
@@ -6279,6 +6322,7 @@ function nookClick(x, y) {
   const N = NOOK;
   if (N.kind === "mimic" && N.phase === "menu") { const i = mimicCell(x, y); if (i >= 0) mimicDo(MIMIC_CMDS[i].id); return; }
   if (N.ask) { const i = askRow(N.ask, x, y); if (i >= 0) nookPick(i); return; }
+  if (routeCmds()) { const i = mimicCell(x, y); if (i >= 0) routeDo(routeCmds()[i].id); return; }
   nookPress();
 }
 function nookHover(x, y) {
@@ -6286,6 +6330,7 @@ function nookHover(x, y) {
   let i = -1;
   if (N.kind === "mimic") { i = N.phase === "menu" ? mimicCell(x, y) : -1; if (i >= 0) N.cur = i; }
   else if (N.ask) { i = askRow(N.ask, x, y); if (i >= 0) N.ask.cur = i; }
+  else if (routeCmds()) { i = mimicCell(x, y); if (i >= 0) N.cur = i; }
   return i >= 0;
 }
 /* the same choices as real buttons, for touch, screen readers and large text */
@@ -6297,19 +6342,22 @@ function nookBoard() {
     kind: "event", title: "THE LOOSE CRATE", timer: null, text: MIMIC_CMDS[N.cur].tip, sub: "Composure " + N.comp + " of " + N.compMax + ". Crate " + N.hp + " of " + N.hpMax + ".",
     buttons: MIMIC_CMDS.map(c => ({ label: cap(c.id), enabled: mimicCan(c.id), fn: () => mimicDo(c.id) }))
   };
+  if (N.kind === "route") return routeBoard();
   return null;
 }
 function nookQuick(btn) {
   const N = NOOK;
   if (N.ask) return { mode: "ask" + N.ask.text + (N.yes || 0), row: N.ask.opts.map((o, i) => btn(o, true, () => nookPick(i))) };
   if (N.kind === "mimic") return N.phase === "menu" ? { mode: "bite", row: MIMIC_CMDS.map(c => btn(c.name, mimicCan(c.id), () => mimicDo(c.id))) } : { mode: "bitten", hold: btn(N.phase === "act" ? "NEXT" : "...", N.phase === "act", mimicPress), row: [] };
-  if (N.big) return { mode: "big", hold: btn("NEXT", N.big.t >= 2.2, bigDone), row: [] };
+  if (N.big) return { mode: "big", hold: btn("NEXT", N.big.t >= BIG_WAIT, bigDone), row: [] };
+  if (N.kind === "route") return routeQuick(btn);
   return null;
 }
-const nookGoal = () => (NOOK.kind === "mimic" ? "<b>THE LOOSE CRATE:</b> Bonk it, Feed it, or Guard against the next bite. Being bitten fills the Limit bar." : "");
+const nookGoal = () => (NOOK.kind === "mimic" ? "<b>THE LOOSE CRATE:</b> Bonk it, Feed it, or Guard against the next bite. Being bitten fills the Limit bar." : NOOK.kind === "route" ? "<b>ROUTE 12:</b> the sign it carries is its next move. Dam the rocks, object to a toll or a dead end, and keep the coffee coming. Losing costs nothing." : "");
 function nookMusic() {
   if (NOOK.kind === "mimic") return NOOK.result === "won" ? "victory" : "boss";
-  if (NOOK.kind === "fire") return phase() === "dusk" ? "dusk" : "market";
+  if (NOOK.kind === "route") return NOOK.result === "won" ? "victory" : "route";
+  if (NOOK.kind === "fire" || NOOK.kind === "road") return phase() === "dusk" ? "dusk" : "market";
   return NOOK.open ? "nook" : null;
 }
 
@@ -6395,7 +6443,7 @@ function drawAsk(g, t) {
 function drawNook(g, t) {
   if (!nookFull()) return false;
   const N = NOOK;
-  if (N.kind === "mimic") drawMimic(g, t); else if (N.kind === "camp") drawCamp(g, t); else drawRoom(g, t);
+  if (N.kind === "mimic") drawMimic(g, t); else if (N.kind === "camp") drawCamp(g, t); else if (N.kind === "route") drawRoute(g, t); else drawRoom(g, t);
   FX.drawParts(g); FX.drawRings(g);
   if (N.big) drawBig2(g, t);
   drawAsk(g, t);
@@ -6573,7 +6621,7 @@ function drawRoom(g, t) {
   if (lit > 0) for (let i = 0; i < 8; i++) { const u = (t * 0.35 + i / 8) % 1; if (hash2(i, Math.floor(t * 5)) > 0.3) dot(g, 160 + Math.sin(i * 2.4 + t) * 26, 90 - u * 64, i % 2 ? "L" : "K"); }
   if (N.duo) { const hx = 194 + Math.sin(t * 1.9) * 2, hy = 58 + Math.cos(t * 1.6) * 2; drawHeart(g, hx, hy, t, 2); if (Dlg.cut && Dlg.cut.i >= 2) heartSays(g, N.page.now, hx, hy - 9); }
   /* the name card */
-  const name = lit > 0.35 ? N.page.name : "RESERVED", w = signW(name) + 10;
+  const name = lit > 0.35 ? (N.duo ? N.page.both : N.page.name) : "RESERVED", w = signW(name) + 10;
   rect(g, 160 - w / 2 - 1, 104, w + 2, 15, "O"); rect(g, 160 - w / 2, 105, w, 13, lit > 0.35 ? "L" : "K"); signTextC(g, name, 160, 108, "O", 1, "");
   /* the cast, off duty */
   for (const [id, x, y, f] of [["ditche", 108, 116, false], ["sarual", 194, 116, true], ["barnaby", 228, 122, true], ["warden", 122, 134, false]]) { contactShadow(g, x + 8, y + 24, 7); drawChar(g, id, x, y, { flip: f, beat: Math.floor(t * 1.1 + x) & 1 }); }
@@ -6590,9 +6638,597 @@ function drawBig2(g, t) {
   if (n > 0) signText(g, page.big.slice(0, n), x0, 66, "L", s, "outline");
   if (n > page.big.length + 2) drawHeart(g, x0 + w + 6.5 * s, 66 + 3.5 * s, t, s);
   if (B.t > 2) signTextC(g, page.small, 160, 110, "K", signW(page.small) * 2 < 306 ? 2 : 1, "outline");
+  if (B.t > 2.8) signTextC(g, page.sign, 160, 134, "L", 2, "outline");
 }
 /* for whoever opens the developer tools first */
 console.log("WARDEN: You opened the console. I respect that. The survey on the wall lists nine places. I have been to ten.");
+
+/* =====================================================================
+   ROUTE 12: the road that got the Warden lost, and the hardest thing in
+   the pines. It idles past the trees once all three questlines are done,
+   and all four friends fight it together, each with a time bar, a limit
+   and four commands. The sign it carries is always its next move, so the
+   fight is about reading, not reflexes: nothing moves while a menu or a
+   message is up. Losing costs nothing. Winning pays a title and nothing
+   else, so the numbers of a run never change.
+   ===================================================================== */
+const ROAD_AT = { x: 203, y: 109 };
+const ROAD_NEW = () => ({ n: 0, done: false });
+const restoreRoad = r => (r && typeof r === "object" ? { n: clamp(r.n | 0, 0, 99), done: !!r.done } : ROAD_NEW());
+const roadUp = () => !!G && !G.sandbox && fellowship() && !G.road.done;
+const ROAD_TITLE = "KNIGHT OF THE ROUNDABOUT";
+const roadKnight = () => !!badgesGot().knight;
+const ROAD_HP = 1300;
+const LIMIT_TIP = "NEEDS A FULL LIMIT BAR. BEING HIT FILLS IT.";
+const CREW = [
+  { id: "warden", max: 99, wait: 2.9, x: 216, y: 42, stat: "grit", cmds: [
+    { id: "bonk", name: "BONK", tip: "A D20 PLUS GRIT, AGAINST 7." },
+    { id: "stubborn", name: "STUBBORN", tip: "UNTIL YOUR NEXT TURN, TAKE EVERY HIT MEANT FOR ONE FRIEND, AT HALF." },
+    { id: "map", name: "MAP", tip: "HOLD IT THE RIGHT WAY UP. THE NEXT FOUR HITS LAND HALF AGAIN AS HARD." },
+    { id: "limit", name: "LIMIT", tip: "THE LONG WAY ROUND: SIX HITS. " + LIMIT_TIP }] },
+  { id: "ditche", max: 80, wait: 2.6, x: 238, y: 54, stat: "charm", cmds: [
+    { id: "wrench", name: "WRENCH", tip: "TIGHTENS SOMETHING THAT DID NOT WANT TO BE TIGHTENED." },
+    { id: "coffee", name: "COFFEE", tip: "A CUP FOR EVERYBODY STILL STANDING. HEALS ALL." },
+    { id: "haggle", name: "HAGGLE", tip: "A D20 PLUS CHARM, AGAINST 9. ITS NEXT MOVE HURTS HALF AS MUCH." },
+    { id: "limit", name: "LIMIT", tip: "RUNWAY WALK: THREE HITS, AND HEALS ALL. " + LIMIT_TIP }] },
+  { id: "sarual", max: 72, wait: 2.8, x: 260, y: 66, stat: "logi", cmds: [
+    { id: "stamp", name: "STAMP", tip: "DENIED. IN RED. ON THE ROAD." },
+    { id: "forms", name: "FORMS", tip: "ONE EACH. A FORM HALVES THE NEXT HIT, WHATEVER IT IS." },
+    { id: "refile", name: "REFILE", tip: "GETS ONE FALLEN FRIEND BACK UP, WITH HALF THEIR COMPOSURE." },
+    { id: "limit", name: "LIMIT", tip: "IN TRIPLICATE: THREE HITS, AND A FORM EACH. " + LIMIT_TIP }] },
+  { id: "barnaby", max: 118, wait: 3.5, x: 282, y: 78, stat: "", cmds: [
+    { id: "chomp", name: "CHOMP", tip: "SLOW, HEAVY, AND TECHNICALLY LEGAL." },
+    { id: "dam", name: "DAM", tip: "STOPS FALLING ROCKS COMPLETELY. HOLDS UNTIL IT IS NEEDED." },
+    { id: "object", name: "OBJECT", tip: "THROWS OUT A TOLL OR A DEAD END. NOTHING ELSE WILL." },
+    { id: "limit", name: "LIMIT", tip: "MARITIME TREE LAW: ONE VERY LARGE HIT. " + LIMIT_TIP }] }
+];
+const CREW_BY = {};
+CREW.forEach(c => { CREW_BY[c.id] = c; });
+/* the board it carries, and what to do about it */
+const ROAD_SIGNS = {
+  merge: { name: "MERGE", tip: "MERGE: ONE OF YOU GETS ALL OF IT. WARDEN CAN BE STUBBORN." },
+  rocks: { name: "FALLING ROCKS", tip: "FALLING ROCKS: HITS EVERYBODY. A DAM STOPS IT, FORMS HALVE IT." },
+  detour: { name: "DETOUR", tip: "DETOUR: WHOEVER IS CLOSEST TO A TURN GETS SENT THE LONG WAY." },
+  toll: { name: "TOLL", tip: "TOLL: IT EATS EVERY LIMIT BAR AND FEELS BETTER. BARNABY MAY OBJECT." },
+  dead: { name: "DEAD END", tip: "DEAD END: IT IS COUNTING DOWN. BARNABY SHOULD REALLY OBJECT." },
+  scenic: { name: "SCENIC ROUTE", tip: "SCENIC ROUTE: THERE IS NO STOPPING THIS. IT IS VERY SCENIC." }
+};
+const ROAD_PLAN = [
+  ["merge", "rocks", "merge", "detour", "rocks"],
+  ["rocks", "merge", "toll", "merge", "dead", "detour"],
+  ["scenic", "merge", "rocks", "dead", "merge", "rocks", "toll", "detour"]
+];
+/* seconds between its moves in each stage, and how hard each move lands. Cozy and Stern lean on both. */
+const ROAD_PACE = [1.8, 1.55, 1.3];
+const ROAD_HIT = { merge: [46, 58], rocks: [29, 37], detour: [18, 26], dead: [85, 99], cup: 20 };
+const roadHit = id => RNG.int(ROAD_HIT[id][0], ROAD_HIT[id][1]) * (1 + (diffNow().court - 1) * 0.6);
+const ROAD_MEET = [
+  ["warden", "That is Route 12. That is the road I turned off."],
+  ["sarual", "It has been behind you for three days, Warden. It has not filled in one form."],
+  ["barnaby", "A road that moves be a serpent, matey. That be settled law."],
+  ["ditche", "Then we are all going, darling. Nobody should have to face an old road alone."]
+];
+const ROAD_AFTER = [
+  ["warden", "So it was pointing home the whole time."],
+  ["sarual", "It is closed until spring. There is a form. You will still need the gate."],
+  ["ditche", "You beat a road, darling. An entire road. I am having it put on a mug."],
+  ["barnaby", "I shall be tellin' this one wrong for years."],
+  ["sarual", "There is a title. It comes with nothing whatsoever. Congratulations. Sign here."]
+];
+
+/* ---------- finding it ---------- */
+function askRoad() {
+  if (!roadUp() || !nookFree()) { Snd.fx.error(); return; }
+  nookOpen("road");
+  Dlg.clear();
+  nookAsk("SOMETHING BIG IS IDLING PAST THE TREES", ["GO AND LOOK", "NOT YET"], i => {
+    if (i) { nookLeave(); say("warden", "Not yet. It has waited this long. It can idle."); return; }
+    if (G.road.n) startRoute(); else nookSay(ROAD_MEET, startRoute);
+  }, { no: 1 });
+}
+function startRoute() {
+  const skip = REDUCED_MOTION || (navigator.webdriver && !window.__FORCEWIPE), [snap, sg] = mkCanvas(WORLD_W, WORLD_H);
+  sg.drawImage(WORLD, 0, 0);
+  if (!NOOK) nookOpen("road");
+  G.road.n++;
+  const hp = Math.round(ROAD_HP * diffNow().court);
+  Object.assign(NOOK, {
+    kind: "route", open: true, ask: null, phase: skip ? "wait" : "swirl", snap: sg.getImageData(0, 0, WORLD_W, WORLD_H), t: 0,
+    hp, hpMax: hp, hpShown: hp, tm: 0, stage: 0, step: -1, sign: "", count: 0, aim: "", signT: 0,
+    crew: CREW.map((c, i) => ({ id: c.id, comp: c.max, max: c.max, shown: c.max, t: 0.75 - i * 0.18, lim: 0, form: false, hit: 0, lunge: 0, cur: 0 })),
+    act: -1, cur: 0, map: 0, read: false, dam: false, deal: false, stub: false, helped: false, love: 0, scene: 0,
+    q: [], msg: null, mt: 0, pops: [], hitB: 0, roar: 0, result: "", card: 0, turns: 0
+  });
+  Dlg.clear(); FX.clear();
+  Snd.fx.swirl();
+  if (skip) routeIntro();
+}
+function routeIntro() {
+  NOOK.t = 0;
+  mq("ROUTE 12 GETS UP. ROADS SHOULD NOT GET UP.", () => { Snd.fx.bossIntro(); NOOK.roar = 1; shake(3, 0.5); });
+  mq("THE SIGN IT CARRIES IS ITS NEXT MOVE. IT IS A ROAD. IT CANNOT HELP IT.", () => routeSign());
+  routeNext();
+}
+
+/* ---------- the loop: a queue of messages, then time, then somebody's turn ---------- */
+const crewUp = () => NOOK.crew.filter(m => m.comp > 0);
+const crewOf = id => NOOK.crew.find(m => m.id === id);
+const crewName = id => id.toUpperCase();
+function routeNext() {
+  const N = NOOK;
+  N.msg = N.q.shift() || null; N.mt = 0;
+  if (N.msg && N.msg.skip) { N.msg.skip(); routeNext(); return; }
+  if (N.msg) { N.phase = "act"; if (N.msg.fn) N.msg.fn(); say(N.msg.who, courtSentence(N.msg.text), false, true); return; }
+  if (N.result) { routeEnd(); return; }
+  if (N.hp <= 0) { routeWin(); return; }
+  if (!crewUp().length) { routeDown(); return; }
+  const st = N.hp <= N.hpMax * 0.34 ? 2 : N.hp <= N.hpMax * 0.67 ? 1 : 0;
+  if (st > N.stage) {
+    N.stage = st; N.step = -1; N.count = 0; N.tm = 0;
+    if (st === 1) mq("ROAD WORKS AHEAD. IT PUTS ON A CONE.", () => { Snd.fx.bossPhase(); N.roar = 0.8; routeSign(); });
+    else {
+      mq("IT GROWS A WING. ONLY ONE. IT IS MADE OF SIGNS.", () => { Snd.fx.bossPhase(); N.roar = 1; shake(3, 0.4); FX.ring(60, 60, 90, 3, 1, 1); routeSign(); });
+      mq("NOBODY KNOWS WHAT THE WING IS FOR. IT SEEMS VERY PROUD OF IT.");
+    }
+    routeNext(); return;
+  }
+  if (N.sign === "merge" && crewOf(N.aim).comp <= 0) N.aim = RNG.pick(crewUp()).id;
+  N.phase = "wait";
+}
+function routeSign() {
+  const N = NOOK, plan = ROAD_PLAN[N.stage];
+  N.step++;
+  /* the scenic route is only taken once */
+  if (N.step >= plan.length) N.step = plan[0] === "scenic" ? 1 : 0;
+  N.sign = plan[N.step]; N.signT = 0; N.count = N.sign === "dead" ? 3 : 0;
+  N.aim = N.sign === "merge" ? RNG.pick(crewUp().length ? crewUp() : N.crew).id : "";
+}
+function rpop(text, id, col, big) { NOOK.pops.push({ text: String(text), id, col, big: !!big, t: 0 }); }
+/* somebody hits the road */
+function roadHurt(m, n, label) {
+  const N = NOOK;
+  if (N.map > 0) { n *= 1.5; N.map--; }
+  n = Math.max(1, Math.round(n));
+  N.hp = Math.max(0, N.hp - n); N.hitB = 0.35; m.lunge = 0.3;
+  rpop(n, "road", label ? "A" : "L", true); if (label) rpop(label, "road2", "A");
+  Snd.fx.bossHit(); shake(label ? 3 : 2, 0.15); rumble(110, 0.5);
+  FX.sparkBurst(126, 62, label ? 18 : 9, 0.9);
+}
+/* the road hits somebody */
+function crewHurt(m, n) {
+  const N = NOOK;
+  if (!m || m.comp <= 0) return;
+  if (m.form) { n *= 0.5; m.form = false; rpop("FILED", m.id + "2", "K"); }
+  n = Math.max(1, Math.round(n));
+  m.comp = Math.max(0, m.comp - n); m.hit = 0.35; m.lim = clamp(m.lim + n * 0.9, 0, 100);
+  rpop(n, m.id, "R", true);
+  if (m.comp <= 0) { m.t = 0; if (m.id === "warden") N.stub = false; N.q.push({ who: m.id, text: CREW_DOWN[m.id], fn: () => Snd.fx.bad() }); }
+}
+const CREW_DOWN = {
+  warden: "WARDEN LIES DOWN ON THE ROAD. THIS IS NOT CAMPING.", ditche: "DITCHE TAKES A SEAT, DRAMATICALLY.",
+  sarual: "SARUAL FILES FOR FIVE MINUTES OF QUIET.", barnaby: "BARNABY LISTS TO ONE SIDE AND SINKS."
+};
+function crewHeal(m, n) {
+  if (m.comp <= 0) return;
+  n = Math.min(Math.round(n), m.max - m.comp); m.comp += n;
+  rpop("+" + n, m.id, "M", true);
+}
+const routeCan = (m, id) => (id === "limit" ? m.lim >= 100 : id === "refile" ? NOOK.crew.some(x => x.comp <= 0) : id === "dam" ? !NOOK.dam : true);
+const crewPlus = m => { const s = CREW_BY[m.id].stat; return s ? G.stats[s] - 1 : Math.floor((G.stats.grit + G.stats.charm + G.stats.logi) / 3); };
+function routeDo(id) {
+  const N = NOOK;
+  if (!N || N.kind !== "route" || N.phase !== "menu" || N.ask) return;
+  const m = N.crew[N.act], C = CREW_BY[m.id], who = m.id, up = crewPlus(m);
+  const at = C.cmds.findIndex(c => c.id === id);
+  if (at < 0) return;
+  N.cur = at;
+  if (!routeCan(m, id)) { Snd.fx.error(); return; }
+  Snd.fx.select();
+  m.cur = id === "limit" ? 0 : at; m.t = 0; m.lim = id === "limit" ? 0 : clamp(m.lim + 9, 0, 100); N.turns++;
+  const dmg = (lo, hi) => RNG.int(lo, hi) + 2 * up, name = crewName(who);
+  if (id === "bonk") {
+    const nat = RNG.int(1, 20), g = G.stats.grit, roll = "D20 " + nat + " + " + g + " = " + (nat + g) + ". ";
+    if (nat === 20) mq(roll + "RIGHT ON THE DOTTED LINE!", () => { roadHurt(m, dmg(26, 32) * 2, "CRITICAL"); Snd.fx.good(); }, who);
+    else if (nat !== 1 && nat + g >= 7) mq(roll + "THE MUG CONNECTS.", () => roadHurt(m, dmg(26, 32)), who);
+    else mq(roll + "YOU MISS A ROAD. A WHOLE ROAD.", () => { Snd.fx.bad(); rpop("MISS", "road", "G"); }, who);
+  } else if (id === "stubborn") { N.stub = true; mq("WARDEN STANDS IN THE MIDDLE OF THE ROAD AND WILL NOT MOVE.", () => Snd.fx.shoo(), who); }
+  else if (id === "map") { N.map = 4; N.read = true; mq("WARDEN TURNS THE MAP THE RIGHT WAY UP. OH. OH, THAT EXPLAINS A LOT.", () => { Snd.fx.level(); }, who); }
+  else if (id === "wrench") mq("DITCHE TIGHTENS A BOLT. THE ROAD DID NOT HAVE BOLTS BEFORE.", () => roadHurt(m, dmg(20, 26)), who);
+  else if (id === "coffee") mq("COFFEE FOR EVERYBODY. EVEN THE BEAVER.", () => { Snd.fx.good(); N.crew.forEach(x => crewHeal(x, ROAD_HIT.cup + 2 * up)); }, who);
+  else if (id === "haggle") {
+    const nat = RNG.int(1, 20), c = G.stats.charm, roll = "D20 " + nat + " + " + c + " = " + (nat + c) + ". ";
+    if (nat !== 1 && nat + c >= 9) { N.deal = true; mq(roll + "IT AGREES TO HALF. IT DOES NOT KNOW WHY.", () => Snd.fx.coin(), who); }
+    else mq(roll + "THE ROAD DOES NOT HAGGLE. IT IS A ROAD.", () => Snd.fx.bad(), who);
+  } else if (id === "stamp") mq("DENIED. THE INK GOES RIGHT INTO THE ASPHALT.", () => { Snd.fx.stamp(); roadHurt(m, dmg(18, 25)); }, who);
+  else if (id === "forms") mq("ONE FORM EACH. HOLD IT IN FRONT OF YOU.", () => { Snd.fx.stamp(); crewUp().forEach(x => { x.form = true; }); }, who);
+  else if (id === "refile") {
+    const f = N.crew.find(x => x.comp <= 0);
+    mq(crewName(f.id) + " IS REFILED UNDER STANDING UP.", () => { Snd.fx.stamp(); f.comp = Math.round(f.max / 2); f.t = 0; rpop("BACK UP", f.id, "L"); }, who);
+  } else if (id === "chomp") mq("BARNABY TAKES A BITE OUT OF THE FAST LANE.", () => { Snd.fx.knock(); roadHurt(m, dmg(34, 44)); }, who);
+  else if (id === "dam") { N.dam = true; mq("BARNABY BUILDS A DAM. IT TAKES HIM NO TIME AT ALL. IT NEVER HAS.", () => Snd.fx.knock(), who); }
+  else if (id === "object") {
+    if (N.sign === "toll" || N.sign === "dead") mq("OBJECTION! A " + ROAD_SIGNS[N.sign].name + " BE NO PART OF A PUBLIC WAY! THE SIGN COMES DOWN.", () => { Snd.fx.good(); N.tm = 0; roadHurt(m, 24 + 2 * up, "SUSTAINED"); routeSign(); }, who);
+    else mq("OBJECTION! TO WHAT? TO THE TONE OF IT. OVERRULED.", () => { Snd.fx.bad(); roadHurt(m, 8); }, who);
+  } else {
+    const hits = (list, n) => list.forEach(s => mq(s, () => roadHurt(m, n + 2 * up), who));
+    mq("LIMIT BREAK: " + { warden: "THE LONG WAY ROUND", ditche: "RUNWAY WALK", sarual: "IN TRIPLICATE", barnaby: "MARITIME TREE LAW" }[who] + "!", () => { Snd.fx.flare(); FX.ring(C.x + 8, C.y + 12, 90, 3, 1, 1); }, who);
+    if (who === "warden") hits(["LEFT AT THE FORK.", "THERE WAS NO FORK.", "THROUGH A HEDGE.", "PAST THE SAME HEDGE.", "UP THE ROAD.", "DOWN THE ROAD. ALL OF IT."], 22);
+    else if (who === "ditche") { hits(["STEP.", "TURN.", "AND THE GOGGLES COME DOWN."], 28); mq("EVERYBODY STANDS UP A LITTLE STRAIGHTER.", () => { Snd.fx.good(); N.crew.forEach(x => crewHeal(x, 44)); }, who); }
+    else if (who === "sarual") { hits(["ONE FOR THE ROAD.", "ONE FOR THE FILE.", "ONE BECAUSE THE FIRST TWO FELT SO NICE."], 34); mq("AND A COPY FOR EVERYBODY.", () => { Snd.fx.stamp(); crewUp().forEach(x => { x.form = true; }); }, who); }
+    else mq("BY THE LAW OF THE TREE AND THE SEA, THIS ROAD BE A LOG!", () => { roadHurt(m, 170 + 2 * up, "GUILTY"); Snd.fx.thunder(); }, who);
+  }
+  N.act = -1;
+  routeNext();
+}
+function routeTurn() {
+  const N = NOOK, id = N.sign, half = N.deal ? 0.5 : 1;
+  N.tm = 0;
+  const each = k => crewUp().forEach(m => crewHurt(m, roadHit(id) * k));
+  const slam = () => { N.roar = 0.7; Snd.fx.knock(); shake(3, 0.25); rumble(200, 0.7); };
+  if (id === "dead" && N.count > 1) {
+    N.count--;
+    mq(N.count === 2 ? "TWO. THE ROAD GETS NARROWER." : "ONE. THERE IS NOT MUCH ROAD LEFT.", () => { N.roar = 0.3; Snd.fx.bell(1); });
+    routeNext(); return;
+  }
+  N.deal = false;
+  if (id === "merge") {
+    let m = crewOf(N.aim); if (!m || m.comp <= 0) m = crewUp()[0];
+    const w = crewOf("warden"), cover = N.stub && w.comp > 0;
+    if (cover && m !== w) mq("IT MERGES INTO " + crewName(m.id) + ". WARDEN IS IN THE WAY, ON PURPOSE.", () => { slam(); crewHurt(w, roadHit(id) * half * 0.5); }, "warden");
+    else mq("IT MERGES INTO " + crewName(m.id) + " WITHOUT SIGNALING.", () => { slam(); crewHurt(m, roadHit(id) * half * (cover ? 0.5 : 1)); });
+  } else if (id === "rocks") {
+    if (N.dam) { N.dam = false; mq("ROCKS FALL. THE DAM HOLDS. BARNABY DOES NOT EVEN LOOK ROUND.", () => { slam(); FX.sparkBurst(210, 96, 24, 1); }, "barnaby"); }
+    else mq("ROCKS FALL. EVERYBODY WAS WARNED. THERE WAS A SIGN.", () => { slam(); each(half); });
+  } else if (id === "detour") {
+    const m = crewUp().sort((a, b) => b.t - a.t)[0];
+    mq(crewName(m.id) + " IS SENT THE LONG WAY ROUND AND HAS TO WALK BACK.", () => { slam(); m.t = -0.6; crewHurt(m, roadHit(id) * half); });
+  } else if (id === "toll") mq("IT CHARGES A TOLL. IT TAKES IT OUT OF YOUR LIMITS.", () => { N.roar = 0.5; Snd.fx.coin(); let s = 0; N.crew.forEach(m => { s += m.lim * 0.6; m.lim *= 0.4; }); const n = Math.min(N.hpMax - N.hp, Math.round((40 + s * 0.4) * half)); N.hp += n; rpop("+" + n, "road", "M", true); });
+  else if (id === "dead") mq("DEAD END.", () => { slam(); Snd.fx.thunder(); shake(5, 0.6); each(half * (N.dam ? 0.5 : 1)); N.dam = false; });
+  else {
+    ["IT TAKES THE SCENIC ROUTE. EVERYBODY IS IN THE BACK SEAT.", "THERE IS A LAKE.", "THERE IS A LAKE AGAIN. IT MAY BE THE SAME LAKE.", "THAT IS A PLANET. NOBODY ASKS ABOUT THE PLANET."].forEach((s, i) => mq(s, () => { N.scene = i + 1; N.sceneT = 0; Snd.fx.blip(); }));
+    mq("AND YOU ARE BACK. EVERYBODY IS SO TIRED.", () => { N.scene = 0; slam(); crewUp().forEach(m => { const n = m.comp - Math.max(1, Math.ceil(m.comp * 0.45)); if (n > 0) { m.comp -= n; m.hit = 0.35; m.lim = clamp(m.lim + n * 0.9, 0, 100); rpop(n, m.id, "R", true); } }); });
+  }
+  N.q.push({ text: "", fn: null, skip: () => { if (N.hp > 0 && crewUp().length) routeSign(); } });
+  routeNext();
+}
+/* two sevens on the bar is luck, and luck does not wait for a menu */
+function routeLucky(m) {
+  const who = m.id; m.t = 0; NOOK.turns++;
+  mq(crewName(who) + " HAS EXACTLY " + m.comp + " LEFT. LUCKY SEVENS!", () => { Snd.fx.level(); Snd.fx.coin(); }, who);
+  for (let i = 0; i < 7; i++) mq("SEVEN" + "!".repeat(1 + (i % 3)), () => roadHurt(m, 17, i === 6 ? "LUCKY" : ""), who);
+  mq("NOBODY CAN EXPLAIN IT. NOBODY TRIES.", () => { m.comp = Math.max(1, m.comp - 1); }, who);
+  routeNext();
+}
+
+/* ---------- how it ends ---------- */
+function routeDown() {
+  const N = NOOK;
+  if (NK.wing && !N.helped) {
+    /* friends of a friend. Once. */
+    N.helped = true;
+    mq("EVERYBODY IS LYING DOWN. IT GETS VERY QUIET.", () => Snd.fx.bad());
+    mq("THEN SOMETHING SMALL WITH WINGS SAYS NO.", () => { N.love = 6; Snd.fx.wish(); FX.ring(250, 70, 110, 3, 1.4, 1); });
+    mq("EVERYBODY GETS UP. IT WOULD BE RUDE NOT TO.", () => { Snd.fx.level(); N.tm = 0; N.count = Math.max(N.count, N.sign === "dead" ? 3 : 0); N.crew.forEach(m => { m.comp = Math.round(m.max * 0.6); m.form = true; m.t = 0.4; rpop("BACK UP", m.id, "L"); }); if (!N.sign) routeSign(); });
+    routeNext(); return;
+  }
+  N.result = "lost";
+  mq("EVERYBODY IS LYING DOWN. IT IS NOT CAMPING. IT IS A PILE.", () => Snd.fx.bad());
+  mq("THE ROAD WAITS A WHILE, THEN BACKS UP, POLITELY, AND GOES TO IDLE PAST THE TREES.");
+  routeNext();
+}
+function routeWin() {
+  const N = NOOK;
+  N.result = "won"; N.hp = 0; N.sign = ""; N.count = 0;
+  if (!G.sandbox) G.road.done = true;
+  jot("s_road"); badgeGrant("knight");
+  uiDirty.all = true;
+  mq("ROUTE 12 STOPS. IT HAS NEVER STOPPED BEFORE.", () => { Snd.fx.bossDown(); FX.sparkBurst(126, 70, 40, 1.4); shake(4, 0.6); });
+  mq("IT LIES DOWN, SLOWLY, ALL TWELVE MILES OF IT. IT IS A ROAD AGAIN.", () => { N.lie = 0.01; Snd.fx.knock(); });
+  mq("IT POINTS HOME. IT ALWAYS DID.");
+  routeNext();
+}
+function routeEnd() {
+  const N = NOOK, box = G.sandbox;
+  if (N.result === "won") { N.phase = "card"; N.card = 0; Snd.fx.fanfare(); return; }
+  nookLeave();
+  if (!box) { say("sarual", "It is still out there, Warden. Nothing lost but some dignity. Read the sign it carries, and go again when you are ready."); }
+}
+function routeCardDone() {
+  const N = NOOK;
+  if (N.phase !== "card" || N.card < 2) return;
+  N.phase = "after";
+  nookSay(ROAD_AFTER, () => { nookLeave(); });
+}
+function routeFlee() {
+  if (NOOK.phase !== "menu" || NOOK.ask) return;
+  nookAsk("TURN BACK?", ["KEEP GOING", "TURN BACK"], i => { if (!i) return; const box = G.sandbox; nookLeave(); if (!box) say("warden", "I am not running away from a road. I am walking away from a road. Briskly."); }, { no: 0, y: 58 });
+}
+function routeTick(dt) {
+  const N = NOOK;
+  N.hitB = Math.max(0, N.hitB - dt); N.roar = Math.max(0, N.roar - dt); N.love = Math.max(0, N.love - dt); N.signT += dt; N.sceneT = (N.sceneT || 0) + dt;
+  if (N.lie) N.lie = Math.min(1, N.lie + dt / 1.6);
+  N.hpShown += (N.hp - N.hpShown) * Math.min(1, dt * 6);
+  for (const m of N.crew) { m.shown += (m.comp - m.shown) * Math.min(1, dt * 6); m.hit = Math.max(0, m.hit - dt); m.lunge = Math.max(0, m.lunge - dt); }
+  for (const p of N.pops) p.t += dt;
+  N.pops = N.pops.filter(p => p.t < 1.1);
+  if (N.phase === "swirl") { if (N.t >= 1.15) routeIntro(); return; }
+  if (N.phase === "card") { N.card += dt; return; }
+  if (N.phase === "act" && N.msg) {
+    N.mt += dt;
+    if (N.mt >= N.msg.text.length / (55 * Math.min(txt().rate, 20)) + 0.75 * txt().hold) routeNext();
+    return;
+  }
+  if (N.phase !== "wait") return;
+  if (!crewUp().length) { routeDown(); return; }
+  for (const m of N.crew) if (m.comp > 0) m.t = Math.min(1, m.t + dt / CREW_BY[m.id].wait);
+  N.tm = Math.min(1, N.tm + dt / ROAD_PACE[N.stage]);
+  const i = N.crew.findIndex(m => m.comp > 0 && m.t >= 1);
+  if (i >= 0) {
+    const m = N.crew[i];
+    if (m.id === "warden") N.stub = false;
+    if (m.comp === 77 || m.comp === 7) { routeLucky(m); return; }
+    N.act = i; N.cur = m.lim >= 100 ? 3 : m.cur; N.phase = "menu"; Snd.fx.blip();
+  } else if (N.tm >= 1) routeTurn();
+}
+function routePress() {
+  const N = NOOK;
+  if (N.phase === "menu") { routeDo(CREW_BY[N.crew[N.act].id].cmds[N.cur].id); return; }
+  if (N.phase === "card") { routeCardDone(); return; }
+  if (N.phase !== "act" || !N.msg) return;
+  const typed = N.msg.text.length / (55 * Math.min(txt().rate, 20));
+  if (N.mt < typed) N.mt = typed; else if (N.mt > 0.12) routeNext();
+}
+const routeCmds = () => (NOOK && NOOK.kind === "route" && NOOK.phase === "menu" ? CREW_BY[NOOK.crew[NOOK.act].id].cmds : null);
+const routeSignTip = () => { const N = NOOK; return N.sign ? ROAD_SIGNS[N.sign].tip : ""; };
+function routeBoard() {
+  const N = NOOK, C = routeCmds();
+  if (!C) return null;
+  const m = N.crew[N.act];
+  return { kind: "event", title: crewName(m.id) + ", YOUR MOVE", timer: null, text: C[N.cur].tip, sub: routeSignTip() + " " + N.crew.map(x => cap(x.id) + " " + (x.comp > 0 ? x.comp : "down")).join(", ") + ".",
+    buttons: C.map(c => ({ label: cap(c.id), enabled: routeCan(m, c.id), fn: () => routeDo(c.id) })) };
+}
+function routeQuick(btn) {
+  const N = NOOK, C = routeCmds();
+  if (C) { const m = N.crew[N.act]; return { mode: "road" + N.act, top: [btn("TURN BACK", true, routeFlee)], row: C.map(c => btn(c.name, routeCan(m, c.id), () => routeDo(c.id))) }; }
+  if (N.phase === "card") return { mode: "card", hold: btn("NEXT", N.card >= 2, routeCardDone), row: [] };
+  return { mode: "roll", hold: btn(N.phase === "act" ? "NEXT" : "...", N.phase === "act", routePress), row: [] };
+}
+
+/* =====================================================================
+   DRAWING ROUTE 12: palette colors only, whole pixels only
+   ===================================================================== */
+/* two headlights and a cloud of exhaust, out past the trees */
+function drawHeadlights(g, t) {
+  if (!roadUp() || !(G.state === "play" || G.state === "modal" || G.state === "cut") || G.stages >= 3) return;
+  const { x, y } = ROAD_AT, blink = (t % 5.3) < 0.14;
+  for (let j = -12; j <= 12; j++) for (let i = -18; i <= 18; i++) { const d = Math.hypot(i / 1.4, j); if (d < 12 && !blink && bayerAt(x + i, y + j) < (1 - d / 12) * (0.5 + Math.sin(t * 3) * 0.08)) dot(g, x + i, y + j, d < 5 ? "L" : "A"); }
+  for (const dx of [-7, 7]) { rect(g, x + dx - 3, y - 2, 7, 5, "O"); if (blink) rect(g, x + dx - 2, y, 5, 1, "A"); else { rect(g, x + dx - 2, y - 1, 5, 3, "L"); rect(g, x + dx - 1, y - 1, 2, 2, "K"); } }
+  for (let i = 0; i < 4; i++) { const u = (t * 0.4 + i / 4) % 1; if (bayerAt(i * 3, Math.floor(u * 8)) > u * 0.8) rect(g, x + 14 + u * 9 + Math.sin(t + i) * 2, y - 2 - u * 12, 2, 2, "G"); }
+}
+let ROUTE_BG = null;
+function bakeRoute() {
+  if (ROUTE_BG) return ROUTE_BG;
+  const [c, g] = mkCanvas(WORLD_W, WORLD_H);
+  bakeGlade(g, 0.95, 1212);
+  darkness(g, 0.24);
+  /* the trench it got up out of */
+  for (let y = 100; y < 126; y++) for (let x = 0; x < 196; x++) {
+    const e = Math.min(1, (196 - x) / 30), h = 12 * e + vnoise(x * 0.13, 4) * 4 - 2, d = Math.abs(y - 114);
+    if (d > h) continue;
+    g.fillStyle = PAL[d > h - 1.4 ? "O" : bayerAt(x, y) < 0.3 + vnoise(x * 0.2, y * 0.3) * 0.5 ? "D" : "O"]; g.fillRect(x, y, 1, 1);
+  }
+  for (let i = 0; i < 26; i++) { const x = Math.floor(hash2(i, 41) * 186), y = 101 + Math.floor(hash2(i, 42) * 2) * 24; rect(g, x, y, 2 + Math.floor(hash2(i, 43) * 4), 2, i % 3 ? "S" : "G"); }
+  ROUTE_BG = c;
+  return c;
+}
+const ROAD_DISC = {};
+function roadDisc(r, edge) {
+  const k = r + (edge ? "e" : "");
+  if (ROAD_DISC[k]) return ROAD_DISC[k];
+  const [c, g] = mkCanvas(r * 2 + 3, r * 2 + 3), m = r + 1;
+  for (let y = -m; y <= m; y++) for (let x = -m; x <= m; x++) {
+    const d = Math.hypot(x, y);
+    if (edge ? d > r + 0.9 : d > r) continue;
+    g.fillStyle = PAL[edge ? "O" : (y * 0.8 - x * 0.35) / r + (bayerAt(x + 64, y + 64) - 0.5) * 0.9 > 0.62 ? "O" : "S"]; g.fillRect(x + m, y + m, 1, 1);
+  }
+  ROAD_DISC[k] = c;
+  return c;
+}
+/* the body is three bends of road, each drawn over the last */
+const ROAD_BENDS = [
+  [[-24, 112, 15], [60, 122, 15], [192, 126, 15], [176, 92, 14]],
+  [[176, 92, 14], [162, 62, 14], [54, 112, 13], [54, 75, 12]],
+  [[54, 75, 12], [54, 46, 11], [86, 40, 10], [113, 57, 10]]
+];
+function roadPoint(b, u, k) { const v = 1 - u; return v * v * v * b[0][k] + 3 * v * v * u * b[1][k] + 3 * v * u * u * b[2][k] + u * u * u * b[3][k]; }
+function drawRoadBody(g, t, N) {
+  const lie = N.lie || 0, k = 1 - lie;
+  let len = 0;
+  ROAD_BENDS.forEach((b, bi) => {
+    const pts = [], n = 30;
+    for (let i = 0; i <= n; i++) {
+      const u = i / n, w = bi + u;
+      let x = roadPoint(b, u, 0) + Math.sin(t * 1.1 + w * 2) * 1.6 * bi, y = roadPoint(b, u, 1) + Math.sin(t * 1.5 + w * 2.4) * 1.4 * (bi + 0.3);
+      if (lie) { x = lerp(x, -20 + (w / 3) * 190, lie); y = lerp(y, 107, lie); }
+      pts.push([x, y, Math.round(roadPoint(b, u, 2))]);
+    }
+    for (const [x, y, r] of pts) g.drawImage(roadDisc(r, true), rnd(x) - r - 1, rnd(y) - r - 1);
+    for (const [x, y, r] of pts) g.drawImage(roadDisc(r), rnd(x) - r - 1, rnd(y) - r - 1);
+    /* white edge lines, a dashed yellow middle, and reflector posts down the back */
+    for (let i = 1; i < pts.length; i++) {
+      const [x0, y0, r] = pts[i - 1], [x1, y1] = pts[i], d = Math.max(0.01, Math.hypot(x1 - x0, y1 - y0)), nx = -(y1 - y0) / d, ny = (x1 - x0) / d;
+      for (let s = 0; s < d; s++) {
+        const x = lerp(x0, x1, s / d), y = lerp(y0, y1, s / d); len++;
+        dot(g, x + nx * (r - 3), y + ny * (r - 3), "G"); dot(g, x - nx * (r - 3), y - ny * (r - 3), "K");
+        if (len % 17 < 9) { dot(g, x, y, "L"); dot(g, x + nx, y + ny, "A"); dot(g, x - nx, y - ny, "L"); }
+        if (len % 23 === 0 && k > 0.5) { const px = x - nx * (r + 2), py = y - ny * (r + 2); rect(g, px - 1, py - 3, 3, 6, "O"); rect(g, px, py - 3, 1, 5, "K"); dot(g, px, py - 2, N.stage && len % 46 === 0 ? "A" : "R"); }
+      }
+    }
+  });
+}
+function roadCone(g, x, y, h) { for (let i = 0; i < h; i++) { const w = Math.round(i * 0.42); rect(g, x - w - 1, y - h + i, w * 2 + 3, 1, "O"); rect(g, x - w, y - h + i, w * 2 + 1, 1, i > h * 0.35 && i < h * 0.6 ? "K" : "A"); } const w = Math.round(h * 0.6); rect(g, x - w, y, w * 2 + 1, 2, "O"); rect(g, x - w + 1, y, w * 2 - 1, 1, "B"); }
+/* one wing, made of signs, and it could not tell you why */
+function drawRoadWing(g, t, x, y) {
+  const f = Math.sin(t * 2.2) * 0.16;
+  [["R", -3.0, 46], ["A", -2.66, 56], ["T", -2.3, 60], ["K", -1.98, 62]].forEach(([c, a, len], i) => {
+    const an = a + f * (1.4 - i * 0.2), ex = x + Math.cos(an) * len, ey = y + Math.sin(an) * len * 0.82;
+    for (let k = 0; k <= len; k++) { const px = lerp(x, ex, k / len), py = lerp(y, ey, k / len); dot(g, px, py - 1, "O"); dot(g, px, py + 1, "O"); dot(g, px, py, "G"); }
+    const R = 8;
+    for (let j = -R - 1; j <= R + 1; j++) for (let q = -R - 1; q <= R + 1; q++) {
+      const aj = Math.abs(j), aq = Math.abs(q), d = c === "R" ? Math.max(aj, aq, (aj + aq) * 0.72) : c === "A" ? (aj + aq) * 0.86 : c === "T" ? Math.max(aj * 1.4, aq * 0.95) : Math.hypot(j, q);
+      if (d <= R + 0.6) dot(g, ex + q, ey + j, d > R - 0.4 ? "O" : d > R - 1.8 ? (c === "K" ? "R" : "K") : c);
+    }
+    if (c === "R") rect(g, ex - 4, ey - 1, 9, 3, "K"); else if (c === "A") { rect(g, ex - 1, ey - 4, 2, 5, "O"); rect(g, ex - 1, ey + 2, 2, 2, "O"); } else if (c === "T") { rect(g, ex - 4, ey, 7, 1, "K"); rect(g, ex + 1, ey - 2, 1, 5, "K"); } else T(g, "12", ex - 3, ey - 2, "O", false);
+  });
+}
+function drawRoadHead(g, t, N) {
+  const lie = N.lie || 0, b = ROAD_BENDS[2], hurt = N.hitB > 0 ? (Math.floor(t * 40) % 2 ? 2 : -2) : 0;
+  const x = rnd(lerp(b[3][0] + Math.sin(t * 1.1 + 6) * 3.2, 150, lie)) + hurt + (N.roar > 0.3 ? 5 : 0), y = rnd(lerp(b[3][1] + Math.sin(t * 1.5 + 7) * 3, 102, lie));
+  const open = lie ? 0 : N.roar > 0 ? 6 + Math.round(Math.abs(Math.sin(N.roar * 9)) * 9) : 4 + Math.round(Math.sin(t * 1.7) * 1.5), off = lie > 0.5;
+  /* the beams come first, so the crew stands in them */
+  if (!off) for (let i = 0; i < 118; i++) { const hw = 3 + i * 0.26, a = 0.3 * (1 - i / 118); for (let j = -hw; j <= hw; j++) if (bayerAt(x + 42 + i, y - 4 + j + 64) < a * (1 - Math.abs(j) / hw)) dot(g, x + 42 + i, y - 4 + j + i * 0.1, i < 40 ? "L" : "A"); }
+  /* jaw, tongue and a bottom row of cones */
+  const jy = y + 7 + open;
+  if (open > 1) { rect(g, x - 2, y + 6, 40, open + 3, "O"); rect(g, x + 4, jy - 3, 26 + Math.round(Math.sin(t * 5) * 2), 3, "R"); rect(g, x + 4, jy - 3, 24, 1, "E"); }
+  rect(g, x - 7, jy - 1, 48, 10, "O"); rect(g, x - 6, jy, 46, 8, "S"); rect(g, x - 6, jy + 6, 46, 2, "O"); rect(g, x - 4, jy + 4, 40, 1, "G");
+  if (open > 3) for (let i = 0; i < 4; i++) roadCone(g, x + 12 + i * 8, jy, Math.min(7, open + 1));
+  /* the skull */
+  rect(g, x - 12, y - 14, 50, 22, "O"); rect(g, x + 36, y - 11, 8, 19, "O"); rect(g, x - 9, y - 16, 40, 3, "O");
+  rect(g, x - 11, y - 13, 48, 20, "S"); rect(g, x + 36, y - 10, 7, 17, "S"); rect(g, x - 8, y - 15, 38, 2, "S"); rect(g, x - 8, y - 15, 38, 1, "G");
+  for (let j = 0; j < 20; j++) for (let i = 0; i < 54; i++) if (bayerAt(x + i, y + j) < (j - 12) / 14) dot(g, x - 11 + i, y - 13 + j, "O");
+  if (open > 3) for (let i = 0; i < 5; i++) { const cx = x + 8 + i * 8; for (let k = 0; k < 5; k++) rect(g, cx - 2 + Math.floor(k / 2), y + 7 + k, 5 - Math.floor(k / 2) * 2, 1, k === 2 ? "K" : "A"); }
+  for (let i = 0; i < 3; i++) rect(g, x + 37, y - 2 + i * 3, 6, 1, "G");
+  /* the shield says who it is */
+  rect(g, x - 9, y - 11, 17, 15, "O"); rect(g, x - 8, y - 10, 15, 13, "K"); rect(g, x - 9, y + 3, 1, 1, "S"); rect(g, x + 7, y + 3, 1, 1, "S"); rect(g, x - 8, y - 10, 15, 3, "R"); signText(g, "12", x - 5, y - 6, "O", 1, "");
+  /* headlights, with opinions */
+  for (const [ex, ey, r] of [[x + 17, y - 6, 6], [x + 32, y - 6, 5]]) for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { const d = Math.hypot(i, j); if (d <= r + 0.2) dot(g, ex + i, ey + j, d > r - 1 ? "O" : off ? "S" : d > r - 2 ? "A" : d < 2 ? "K" : "L"); }
+  if (!off) { for (let k = 0; k < 10; k++) rect(g, x + 10 + k, y - 13 + Math.floor(k * 0.55), 2, 4, "O"); for (let k = 0; k < 9; k++) rect(g, x + 38 - k, y - 13 + Math.floor(k * 0.4), 2, 3, "O"); }
+  if (N.stage >= 1) roadCone(g, x + 4, y - 16, 14);
+}
+/* what it is about to do, on a board on a post, because it is a road */
+function drawRoadSign(g, t, N) {
+  if (!N.sign) return;
+  const s = N.sign === "dead" ? "DEAD END " + Math.max(0, N.count) : ROAD_SIGNS[N.sign].name, w = signW(s) + 14, x = 172, y = 28 - Math.round(Math.max(0, 0.25 - N.signT) * 60), hot = N.sign === "dead" || N.sign === "scenic", on = !hot || Math.floor(t * 5) % 2;
+  const x0 = clamp(rnd(x - w / 2), 100, 212 - w);
+  rect(g, x0 + 8, 20, 1, y - 20, "G"); rect(g, x0 + w - 9, 20, 1, y - 20, "G");
+  rect(g, x0 + 1, y, w - 2, 15, "O"); rect(g, x0, y + 1, w, 13, "O"); rect(g, x0 + 1, y + 1, w - 2, 13, on ? "A" : "R"); rect(g, x0 + 2, y + 2, w - 4, 11, "O"); rect(g, x0 + 3, y + 3, w - 6, 9, on ? "L" : "K");
+  signTextC(g, s, x0 + w / 2, y + 4, "O", 1, "");
+}
+let CREW_FLAT = {};
+function flatSprite(id) {
+  if (CREW_FLAT[id]) return CREW_FLAT[id];
+  const [c, g] = mkCanvas(24, 16), src = SPRITES_16X24[id];
+  src.forEach((row, y) => [...row].forEach((ch, x) => { if (ch !== ".") { g.fillStyle = PAL[ch]; g.fillRect(23 - y, x, 1, 1); } }));
+  CREW_FLAT[id] = c;
+  return c;
+}
+function drawCrew(g, t, N) {
+  const won = N.result === "won";
+  N.crew.forEach((m, i) => {
+    const C = CREW_BY[m.id], on = N.phase === "menu" && N.act === i, x = C.x - (on ? 7 : 0) - (m.lunge > 0 ? 9 : 0) + (m.hit > 0 ? (Math.floor(t * 40) % 2 ? 2 : -2) : 0), y = C.y;
+    if (m.comp <= 0 && !won) { contactShadow(g, x + 8, y + 24, 12); g.drawImage(flatSprite(m.id), rnd(x) - 4, y + 9); return; }
+    contactShadow(g, x + 8, y + 24, 7);
+    if (!(m.hit > 0.15 && Math.floor(t * 24) % 2)) drawChar(g, m.id, x, y - (won ? Math.abs(Math.round(Math.sin(t * 6 + i) * 4)) : 0), { flip: true, beat: Math.floor(t * 1.2 + i * 0.4) & 1 });
+    if (m.form && !won) { rect(g, x - 6, y + 8, 7, 9, "O"); rect(g, x - 5, y + 9, 5, 7, "K"); rect(g, x - 4, y + 10, 3, 1, "S"); rect(g, x - 4, y + 12, 3, 1, "S"); dot(g, x - 2, y + 14, "R"); }
+    if (m.id === "warden" && N.stub && !won) TC(g, "STUBBORN", x + 8, y - 8, "A");
+    if (m.lim >= 100 && !won && Math.floor(t * 6) % 2) for (let k = 0; k < 5; k++) dot(g, x + 8 + Math.sin(t * 4 + k * 1.3) * 11, y + 20 - ((t * 18 + k * 5) % 22), k % 2 ? "L" : "R");
+    if (on) { const b = Math.floor(t * 4) % 2; for (let k = 0; k < 4; k++) rect(g, x + 5 + k, y - 9 + k - b, 7 - k * 2, 1, "L"); }
+    if (N.sign === "merge" && N.aim === m.id && !on && Math.floor(t * 3) % 2) { rect(g, x + 4, y - 8, 9, 7, "O"); rect(g, x + 5, y - 7, 7, 5, "R"); rect(g, x + 8, y - 6, 1, 2, "K"); dot(g, x + 8, y - 3, "K"); }
+  });
+  if (N.dam && !won) for (let i = 0; i < 6; i++) { const y = 74 + i * 8, x = 200 + i * 3; rect(g, x, y, 12, 5, "O"); rect(g, x + 1, y + 1, 10, 3, i % 2 ? "W" : "C"); rect(g, x + 1, y + 1, 10, 1, "B"); dot(g, x + 9, y + 2, "D"); }
+}
+/* the back seat window, for the scenic route */
+let SCENIC_SKY = null;
+function drawScenic(g, t, N) {
+  const k = N.scene, x0 = 0;
+  if (k > 2) rect(g, 0, 23, 320, 99, "O");
+  else {
+    if (!SCENIC_SKY) { const [c, sg] = mkCanvas(320, 98); for (let y = 0; y < 98; y++) for (let x = 0; x < 320; x++) { const v = y / 98; sg.fillStyle = PAL[bayerAt(x, y) < v * 1.1 ? (v > 0.45 ? "C" : "S") : "O"]; sg.fillRect(x, y, 1, 1); } SCENIC_SKY = c; }
+    g.drawImage(SCENIC_SKY, 0, 23);
+  }
+  if (k === 3 || k === 4) for (let i = 0; i < 70; i++) { const x = ((hash2(i, 1) * 320 - t * (14 + hash2(i, 3) * 60)) % 320 + 320) % 320; rect(g, x, 24 + hash2(i, 2) * 96, hash2(i, 3) > 0.7 ? 3 : 1, 1, i % 5 ? "G" : "K"); }
+  if (k === 4) {
+    const cx = 170, cy = 72, R = 26;
+    const ring = front => { for (let a = 0; a < 720; a++) { const an = a * Math.PI / 360, s = Math.sin(an); if ((s > 0) !== front) continue; for (const rr of [40, 42, 44, 48, 50]) dot(g, cx + Math.cos(an) * rr, cy + s * rr * 0.24 - Math.cos(an) * rr * 0.14, rr === 44 ? "K" : rr > 46 ? "C" : "L"); } };
+    ring(false);
+    for (let y = -R; y <= R; y++) for (let x = -R; x <= R; x++) { const d = Math.hypot(x, y); if (d > R) continue; const sh = (x * 0.6 + y * 0.5) / R + (bayerAt(x + 64, y + 64) - 0.5) * 0.7 + Math.sin(y * 0.55) * 0.18; dot(g, cx + x, cy + y, d > R - 1 ? "O" : sh > 0.55 ? "D" : sh > 0.12 ? "W" : sh > -0.3 ? "C" : "E"); }
+    ring(true);
+  } else {
+    rect(g, 0, 88, 320, 33, "S");
+    for (let i = 0; i < 60; i++) { const y = 89 + Math.floor(hash2(i, 7) * 31), x = ((hash2(i, 8) * 330 - t * (20 + (y - 88) * 2)) % 330 + 330) % 330; rect(g, x, y, 4 + ((y - 88) >> 2), 1, i % 4 ? "G" : "K"); }
+    for (let i = 0; i < 26; i++) { const x = ((i * 15 - t * 26) % 390 + 390) % 390 - 20, h = 16 + Math.floor(hash2(i % 26, 9) * 16); for (let q = 0; q < h; q++) { const hw = Math.floor(q * 0.26); rect(g, x - hw, 88 - h + q, hw * 2 + 1, 1, "P"); } }
+    if (k === 3) signTextC(g, "SAME LAKE", 160, 34, "L", 2, "outline");
+    if (k === 1) { rect(g, 0, 88, 320, 33, "O"); for (let i = 0; i < 9; i++) rect(g, ((i * 44 - t * 120) % 396 + 396) % 396 - 30, 103, 24, 3, "L"); }
+  }
+  /* the car window around it */
+  rect(g, x0, 23, 320, 3, "O"); rect(g, 0, 118, 320, 4, "O"); rect(g, 0, 23, 5, 98, "O"); rect(g, 315, 23, 5, 98, "O"); rect(g, 104, 23, 4, 98, "O"); rect(g, 105, 23, 1, 98, "S");
+}
+function drawRouteStatus(g, t, N) {
+  drawWin(g, 3, 122, 196, 56); drawWin(g, 201, 122, 116, 56);
+  N.crew.forEach((m, i) => {
+    const y = 128 + i * 12, on = N.phase === "menu" && N.act === i, down = m.comp <= 0, low = m.comp <= m.max * 0.3;
+    if (on) T(g, ">", 8 + (Math.floor(t * 3) % 2), y, "A");
+    T(g, crewName(m.id), 14, y, down ? "R" : on ? "L" : "K");
+    const s = down ? "DOWN" : m.comp + "/" + m.max; T(g, s, 80 - textW(s), y, down ? "R" : low ? "A" : "K");
+    [[84, 44, m.shown / m.max, low ? "R" : "M"], [132, 30, Math.max(0, m.t), m.t >= 1 ? "L" : "G"], [166, 28, m.lim / 100, m.lim >= 100 ? (Math.floor(t * 8) % 2 ? "L" : "R") : "B"]].forEach(([x, w, v, c]) => { rect(g, x, y, w, 5, "O"); rect(g, x + 1, y + 1, w - 2, 3, "S"); rect(g, x + 1, y + 1, Math.round((w - 2) * clamp(v, 0, 1)), 3, c); });
+  });
+  const C = routeCmds();
+  (C || CREW_BY.warden.cmds).forEach((c, i) => {
+    if (!C) return;
+    const x = 212 + (i % 2) * 53, y = 134 + (i >> 1) * 20, can = routeCan(N.crew[N.act], c.id);
+    T(g, c.name, x, y, !can ? "G" : i === N.cur ? "L" : "K");
+    if (i === N.cur) T(g, ">", x - 7 + (Math.floor(t * 3) % 2), y, "A");
+  });
+  if (!C) TC(g, N.phase === "wait" ? "..." : "", 259, 148, "G");
+}
+function drawRoute(g, t) {
+  const N = NOOK;
+  if (N.phase === "swirl") { drawSwirl(g, N); return; }
+  g.drawImage(bakeRoute(), 0, 0);
+  for (let i = 0; i < 40; i++) { const x = Math.floor(hash2(i, 1) * 320), y = 24 + Math.floor(hash2(i, 2) * 24); if (Math.sin(t * (1 + hash2(i, 4)) + i) > -0.3) dot(g, x, y, i % 6 ? "G" : "K"); }
+  if (N.scene) drawScenic(g, t, N);
+  else {
+    if (N.stage >= 2 && !N.lie) drawRoadWing(g, t, 58, 80 + Math.sin(t * 1.5 + 4.8) * 3);
+    drawRoadBody(g, t, N);
+    drawRoadHead(g, t, N);
+    drawCrew(g, t, N);
+    if (NK.wing) {
+      const up = N.love > 0, fx = up ? 250 : 302, fy = (up ? 44 : 50) + Math.sin(t * 2.2) * 3;
+      drawWinged(g, fx, fy, t, 1, false);
+      const page = friendPage();
+      if (page) { const hx = fx - 15 + Math.sin(t * 1.9) * 2, hy = fy - 5 + Math.cos(t * 1.6) * 2; drawHeart(g, hx, hy, t, 1); if (up && N.love < 5) heartSays(g, page.now, hx, hy - 4); }
+    }
+    drawRoadSign(g, t, N);
+  }
+  /* the top line: what is happening, or what the chosen command does and what the sign means */
+  drawWin(g, 3, 2, 314, 20);
+  const C = routeCmds();
+  if (N.phase === "act" && N.msg) {
+    let left = Math.floor(N.mt * 55 * Math.min(txt().rate, 20));
+    wrapText(N.msg.text, 74).forEach((l, i) => { if (left > 0) T(g, l.slice(0, left), 9, 5 + i * 8, "K"); left -= l.length + 1; });
+  } else if (C) { T(g, C[N.cur].tip, 9, 5, "K"); T(g, routeSignTip(), 9, 13, "A"); }
+  else if (N.phase !== "card" && N.phase !== "after") T(g, routeSignTip(), 9, 9, "A");
+  /* its health, and the number once somebody has read the map */
+  if (!N.lie && !N.scene) {
+    rect(g, 3, 111, 186, 10, "O"); T(g, "ROUTE 12", 6, 114, "K"); rect(g, 42, 114, 108, 5, "O"); rect(g, 43, 115, 106, 3, "S"); rect(g, 43, 115, Math.round(106 * N.hpShown / N.hpMax), 3, N.stage === 2 ? "R" : N.stage ? "A" : "M");
+    T(g, N.read ? Math.round(N.hpShown) + "/" + N.hpMax : "?????", 154, 114, "L");
+    if (N.map > 0) T(g, "MAP X" + N.map, 6, 103, "L"); if (N.deal) T(g, "HALF PRICE", 38, 103, "L");
+  }
+  drawRouteStatus(g, t, N);
+  for (const p of N.pops) {
+    const up2 = p.id.endsWith("2"), id = up2 ? p.id.slice(0, -1) : p.id, road = id === "road", C2 = CREW_BY[id];
+    const x = road ? 126 : C2.x + 8, y = (road ? 46 : C2.y) - (up2 ? 14 : 0) - Math.sin(Math.min(1, p.t * 1.4) * Math.PI / 2) * 12;
+    if (p.big) TS(g, p.text, x - textW(p.text), y, p.col, 2); else TC(g, p.text, x, y, p.col);
+  }
+  if (N.phase === "card") {
+    const u = N.card; ditherFill(g, clamp(u * 1.5, 0, 0.75), "O");
+    if (u > 0.5) TC(g, "A TITLE. JUST A TITLE.", 160, 58, "G");
+    const n = Math.floor(Math.max(0, u - 0.7) / 0.045), x0 = rnd(160 - signW(ROAD_TITLE));
+    if (n > 0) signText(g, ROAD_TITLE.slice(0, n), x0, 76, "L", 2, "outline");
+    if (u > 2) TC(g, "IT COMES WITH NOTHING WHATSOEVER", 160, 102, "K");
+  }
+  if (N.t < 0.5) ditherFill(g, 1 - N.t / 0.5, "O");
+}
 
 /* =====================================================================
    WORLD RENDERING: everything lands on the locked 320x180 offscreen canvas
@@ -6680,7 +7316,7 @@ function sceneTick(dt) {
   if (!G) return;
   ambientTick(dt); weatherTick(dt);
   if (inCourt() || nookFull()) return;
-  friendTick(dt);
+  friendTick(dt); lampTick(dt);
   steamClock.k -= dt; steamClock.w -= dt;
   if (steamClock.k <= 0) {
     steamClock.k = 0.1 + crand() * 0.05;
@@ -7376,6 +8012,7 @@ function renderWorld() {
   drawLantern(g, t);
   drawStallSigns(g);
   if (G.boss) drawBossGate(g);
+  drawHeadlights(g, t);
   drawFireRing(g, t);
   drawScene(g);
   drawGateHelp(g, t);
@@ -7486,6 +8123,7 @@ function hitTest(wx, wy) {
   if (G.repair.active && inR(BAR.x - 8, BAR.y - 16, BAR.w + 16, 40)) return { kind: "post", key: "waypost", label: "BOLT THE WAYPOST" };
   if (inR(POS.crate.x, POS.crate.y - 14, POS.crate.w, POS.crate.h + 14)) return { kind: "obj", key: "crate", label: "INSPECT THE LOOSE CRATE" };
   if (!G.repair.active && inR(FIRE_AT.x - 9, FIRE_AT.y - 6, 18, 13)) return { kind: "obj", key: "fire", label: "REST BY THE FIRE" };
+  if (roadUp() && inR(ROAD_AT.x - 16, ROAD_AT.y - 11, 32, 20)) return { kind: "obj", key: "road", label: "LOOK PAST THE TREES" };
   if (inR(240, 100, 42, 76)) return { kind: "obj", key: "creek", label: G.verb === "inspect" ? "INSPECT THE CREEK BRIDGE" : fishBusy() ? "WORK THE LINE" : "CAST A LINE AT THE CREEK" };
   if (G.boss && G.repair.active && inR(280, 90, 32, 62)) return { kind: "post", key: "waypost", label: "STRIKE THE RIDGE GATE" };
   if (inR(280, 90, 32, 62)) return { kind: "obj", key: "gate", label: "INSPECT THE RIDGE GATE" };
@@ -7876,9 +8514,10 @@ function showTitle() {
   if (bp) notes.push("Detour Plus best: " + bp.score + ".");
   if (db) notes.push("Today's daily best: " + db.score + ".");
   if (UI.vsBad) { UI.vsBad = false; notes.unshift("That challenge link is damaged. Ask for a fresh one."); }
+  if (lampOn()) notes.unshift("Somebody left a light on, off the edge of the map.");
   const vs = vsPending();
   if (OPT.diff !== "standard") notes.push("Difficulty: " + DIFFS[OPT.diff].name + ".");
-  notes.push("Badges: " + badgeCount() + " of " + BADGE_CORE.length + (chiefWarden() ? ". Chief Warden of Roaring Pines." : "."));
+  notes.push("Badges: " + badgeCount() + " of " + BADGE_CORE.length + (chiefWarden() ? ". Chief Warden of Roaring Pines." : ".") + (roadKnight() ? " Knight of the Roundabout." : ""));
   showOverlay(
     "<h2 class=\"sr\">WRONG TURN AT ROARING PINES</h2>" +
     "<p class=\"cast\"><b>Warden</b> is lost and explicitly not camping. <b>Ditche</b> brokers parts and wants good coffee. <b>Sarual</b> stamps moss waivers. <b>Barnaby</b>, a beaver in a waistcoat, upholds maritime tree law.</p>" +
@@ -8375,6 +9014,7 @@ function buildTargets() {
     add("Ditche", () => inspect("ditche")); add("Sarual", () => inspect("sarual")); add("Barnaby", () => inspect("barnaby")); add("Warden", () => inspect("warden"));
     add("Selected item", () => inspect(G.selected));
   }
+  if (roadUp()) add("Headlights", askRoad);
 }
 function applyVerbTo(key) {
   if (G.verb === "talk" && (key === "ditche" || key === "sarual" || key === "barnaby" || key === "warden")) { talkTo(key); return; }
@@ -8389,6 +9029,7 @@ function goalText() {
   const nm = w => w.charAt(0).toUpperCase() + w.slice(1);
   if (ready) return s + " <b>QUEST:</b> hand in " + (ready === "ditche" ? cupStep() : qStep(ready)).name + " to " + nm(ready) + ".";
   if (job) return s + " <b>QUEST:</b> " + nm(job) + " has a job.";
+  if (roadUp()) return s + " <b>HEADLIGHTS</b> are idling past the trees." + kt(" Click them when you are ready.", " Tap Road when you are ready.");
   return s;
 }
 function goalBase() {
@@ -8832,7 +9473,7 @@ function musicFor() {
   return phase() === "dusk" ? "dusk" : "market";
 }
 function musicIntensity() {
-  if (NOOK) return NOOK.kind === "mimic" && NOOK.rage ? 1 : 0;
+  if (NOOK) return NOOK.kind === "route" ? (NOOK.result ? 0 : NOOK.stage || 0) : NOOK.kind === "mimic" && NOOK.rage ? 1 : 0;
   if (inCourt()) return G.battle.rage ? 1 : 0;
   if (G.boss && G.boss.hp > 0) return G.boss.enraged ? 2 : G.boss.phase >= 2 ? 1 : 0;
   if (G.state === "play" && phase() === "dusk") return G.fuel < 15 ? 2 : G.fuel < 30 ? 1 : 0;
@@ -9172,7 +9813,16 @@ function mapSmudge(g, t, selId) {
   const { x, y } = TENTH;
   for (let j = -6; j <= 6; j++) for (let i = -9; i <= 9; i++) if (Math.hypot(i / 9, j / 6) < 1 && bayerAt(x + i, y + j) > 0.55 + Math.hypot(i / 9, j / 6) * 0.3) dot(g, x + i, y + j, "C");
   const w = (t % 3.2) / 0.5;
+  if (lampOn()) {
+    /* gold on parchment is hard to see, so the lamp sits in a small patch of night */
+    const R = 15 + Math.sin(t * 2.2) * 1.5;
+    for (let j = -22; j <= 22; j++) for (let i = -22; i <= 22; i++) {
+      const d = Math.hypot(i, j), b = bayerAt(x + i, y + j);
+      if (d < 22 && b < (1 - d / 22) * 2.2) dot(g, x + i, y + j, d < R && b < (1 - d / R) * 1.5 ? (d < R * 0.5 ? "L" : "A") : "O");
+    }
+  }
   if (tenthFound() || selId === "tenth") { rect(g, x - 5, y - 5, 11, 11, "O"); rect(g, x - 4, y - 4, 9, 9, "S"); TC(g, "?", x, y - 2, Math.floor(t * 2) % 2 ? "L" : "K", false); }
+  else if (lampOn()) { const r = Math.floor(t * 3) % 2 ? 5 : 4; rect(g, x - r, y, r * 2 + 1, 1, "B"); rect(g, x, y - r, 1, r * 2 + 1, "B"); rect(g, x - 1, y - 1, 3, 3, "R"); dot(g, x, y, "K"); }
   else if (w < 1) { const r = w < 0.3 || w > 0.7 ? 1 : 2; rect(g, x - r, y, r * 2 + 1, 1, "B"); rect(g, x, y - r, 1, r * 2 + 1, "B"); dot(g, x, y, "L"); }
 }
 function drawMap(g, t, selId) {
@@ -9600,7 +10250,7 @@ function drawCredits(g) {
    never touch a save, a badge, the journal, a score or the locked seed.
    ===================================================================== */
 const extrasUnlocked = () => winsCount() > 0;
-const SOUND_TRACKS = [["title", "Wrong Turn"], ["market", "Crossroads Market"], ["dusk", "Dusk Rush"], ["flare", "Wayfinder Flare"], ["court", "Tree Law Hearing"], ["boss", "The Ridge Gate"], ["victory", "The Good Cup"], ["nook", "Off The Map"]];
+const SOUND_TRACKS = [["title", "Wrong Turn"], ["market", "Crossroads Market"], ["dusk", "Dusk Rush"], ["flare", "Wayfinder Flare"], ["court", "Tree Law Hearing"], ["boss", "The Ridge Gate"], ["victory", "The Good Cup"], ["nook", "Off The Map"], ["route", "Route 12"]];
 const SOUND_JINGLES = [["fanfare", "Fanfare"], ["carol", "Carol"], ["stageClear", "Stage Clear"], ["level", "Level Up"], ["flare", "Flare"], ["bossIntro", "Gate Wakes"], ["bossDown", "Gate Falls"], ["bell", "Dusk Bell"], ["thunder", "Thunder"], ["swirl", "Encounter"], ["wish", "An Answer"], ["lose", "Lantern Out"]];
 const castLast = (who, n) => () => CAST_QUESTS[who].steps[n].done;
 const SCENES = [
@@ -9615,6 +10265,7 @@ const SCENES = [
   { id: "ask", name: "The Last Ask", ok: () => endingCount() > 0, lines: () => SIDE_ASK, o: { stages: 2, day: 3, dayTime: 0 } },
   ...SIDE_ORDER.map(id => ({ id: "end_" + id, name: "Ending: " + SIDES[id].end.toLowerCase().replace(/(^| )[a-z]/g, m => m.toUpperCase()), ok: () => endingSeen(id), run: () => playEnding(id) })),
   { id: "camp", name: "Fine. Camping.", ok: () => journalSeen("s_camp") > 0, run: () => { sandboxGame({ state: "cut", stages: 1, day: 2, dayTime: 70 }); UI.scene = "camp"; hideOverlay(); nookOpen("camp", endScene); campBegin(); } },
+  { id: "route", name: "Route 12, Again", ok: () => journalSeen("s_road") > 0, run: () => { sandboxGame({ state: "cut", stages: 2, day: 3, dayTime: 70, stats: { charm: 4, logi: 4, grit: 4 } }); UI.scene = "route"; hideOverlay(); nookOpen("route", endScene); startRoute(); } },
   { id: "tenth", name: "The Tenth Place", ok: tenthFound, run: () => { UI.scene = null; enterRoom(() => showExtras("SCENES")); } },
   { id: "credits", name: "Credits", run: () => { UI.scene = "credits"; startCredits("title"); } }
 ];
@@ -9874,13 +10525,13 @@ function quickModel() {
   if (F === "wait" || F === "bite" || F === "reel") return { mode: "fish", hold: btn(F === "wait" ? "WAIT FOR THE BITE" : F === "bite" ? "HOOK IT" : "HOLD TO CHASE THE FISH", true, fishPress), top, row: [] };
   const flare = btn("FLARE", !$("btnFlare").disabled, () => triggerFlare(false)), fuel = btn("REFUEL", !$("btnRefuel").disabled, refuel);
   if (G.repair.active) return { mode: "bolt", hold: btn("STRIKE", G.repair.finish <= 0, strike), top: [fuel, flare], row: [] };
-  if (phase() === "dusk") return { mode: "dusk", top, row: [btn("REPAIR", !$("btnRepair").disabled, startRepair), fuel, flare] };
+  if (phase() === "dusk") return { mode: "dusk", top, row: [btn("REPAIR", !$("btnRepair").disabled, startRepair), fuel, flare].concat(roadUp() ? [btn("ROAD", nookFree(), askRoad)] : []) };
   const free = !G.die && P === "idle" && F === "idle";
   return { mode: "market", top, row: [
     btn("POUR", free && !$("btnPour").disabled, openPour),
     btn("HAGGLE " + SHORT_NAME[G.selected].toUpperCase(), free && G.haggleCd <= 0 && !haggleShut(), startHaggle),
     btn(F === "idle" ? "CAST" : "REEL IN", !$("btnFish").disabled, fishAction),
-    btn("COURT", !$("btnCourt").disabled, startHearing), flare] };
+    btn("COURT", !$("btnCourt").disabled, startHearing), flare].concat(roadUp() ? [btn("ROAD", nookFree(), askRoad)] : []) };
 }
 function buildQuick() {
   const mk = (host, n) => { for (let i = 0; i < n; i++) { const b = document.createElement("button"); b.type = "button"; b.className = "cmd qb"; b.hidden = true; host.appendChild(b); b.addEventListener("click", () => quickTap(b)); } };
@@ -10091,7 +10742,8 @@ function runSelfTest() {
     catch (e) { info = String((e && e.message) || e); }
     results.push({ name, ok, info });
   };
-  const rngSave = { seed: RNG.seed, locked: RNG.locked }, j0 = JSON.stringify(META.j), konami0 = konamiAt;
+  const rngSave = { seed: RNG.seed, locked: RNG.locked }, j0 = JSON.stringify(META.j), konami0 = konamiAt, lamp0 = LAMP.now;
+  LAMP.now = () => new Date(2026, 5, 1);
   Store.mem = {};
   Store.set("introSeen", true);
   const play = o => { G = freshGame(); Eco.init(); Dlg.clear(); FX.clear(); hideOverlay(); G.state = "play"; G.dayTime = 3; Object.assign(G, o || {}); return G; };
@@ -10266,7 +10918,7 @@ function runSelfTest() {
   /* ---- journal, hall of fame, epilogue ---- */
   t("journal has 57 unique entries across all tabs", () => {
     const ids = new Set(JOURNAL.map(e => e.id));
-    return JOURNAL_CORE.length === 57 && ids.size === JOURNAL.length && JOURNAL.length === 60 && JOURNAL_TABS.every(tab => JOURNAL.some(e => e.cat === tab)) && JOURNAL.every(e => noDash(e.name + e.text));
+    return JOURNAL_CORE.length === 57 && ids.size === JOURNAL.length && JOURNAL.length === 61 && JOURNAL_TABS.every(tab => JOURNAL.some(e => e.cat === tab)) && JOURNAL.every(e => noDash(e.name + e.text));
   });
   t("discovering an entry counts it once and queues a toast", () => {
     META.j = { seen: {}, shoos: {} }; META.toast = null;
@@ -10413,7 +11065,7 @@ function runSelfTest() {
   t("music data is valid and every game state maps to a track", () => {
     const names = Snd.tracks().join();
     const at = (o, f) => { play(o); if (f) f(); return musicFor(); };
-    return Snd.validate().length === 0 && names === "nook,title,market,dusk,flare,boss,court,victory" &&
+    return Snd.validate().length === 0 && names === "nook,route,title,market,dusk,flare,boss,court,victory" &&
       at({ state: "title" }) === "title" && at({ dayTime: 3 }) === "market" && at({ dayTime: MARKET_LEN + 1 }) === "dusk" &&
       at({ dayTime: MARKET_LEN + 1 }, () => { G.flare.t = 5; }) === "flare" && at({ state: "victory" }) === "victory" && at({ state: "loss" }) === "none" &&
       at({ stages: 2, dayTime: MARKET_LEN + 1 }, () => { G.stock.planks = 20; G.stock.rivets = 20; startRepair(); }) === "boss";
@@ -11217,9 +11869,73 @@ function runSelfTest() {
     let open = 0; ["AAA", "ZZZ", "", null, "TREE", "a1"].concat(Object.keys(INI_REPLY)).forEach(k => { if (unseal(k)) open++; });
     return nine === 9 && door && inside && ask && out && esc && mapPlaces().length === 10 && open === 0;
   });
-  t("extra secrets never stand between anybody and the Gold Edition", () => JOURNAL.filter(e => e.bonus).length === 3 && BADGE_DEFS.filter(d => d.bonus).length === 2 && !JOURNAL_CORE.some(e => e.bonus) && !BADGE_CORE.some(d => d.bonus));
+  t("two nights a year a lamp points at the tenth place, until somebody goes", () => {
+    const at = (m, d) => { LAMP.now = () => new Date(2026, m, d, 20); return lampOn(); }, seen = META.j.seen.s_room; META.j.seen.s_room = 0;
+    const days = !at(11, 23) && at(11, 24) && at(11, 25) && !at(11, 26) && !at(5, 24);
+    at(11, 24); const listed = mapPlaces().length === 10; quiet(); lampTick(1);
+    const told = !!Dlg.cut && $("btnMap").classList.contains("glow"); lines(); lampTick(1); const once = !Dlg.cut && G.state === "play";
+    openMap(); drawMapNow(); closeModal(); showTitle(); const hint = /light on/.test($("modal").textContent); hideOverlay();
+    META.j.seen.s_room = 1; const off = !lampOn(); META.j.seen.s_room = seen; LAMP.now = () => new Date(2026, 5, 1); lampTick(1);
+    return days && listed && told && once && hint && off && !$("btnMap").classList.contains("glow") && noDash(JSON.stringify(LAMP_LINES));
+  });
+  t("extra secrets never stand between anybody and the Gold Edition", () => JOURNAL.filter(e => e.bonus).length === 4 && BADGE_DEFS.filter(d => d.bonus).length === 3 && !JOURNAL_CORE.some(e => e.bonus) && !BADGE_CORE.some(d => d.bonus));
+  /* ---- route 12 ---- */
+  const crewed = o => { quiet(o); G.cup = { step: 4, asked: false, poured: true }; G.qs = { sarual: { step: 4, asked: false }, barnaby: { step: 4, asked: false } }; G.stats = { charm: 3, logi: 3, grit: 3 }; };
+  const drive = (choose, cap2) => { let n = 0; while (NOOK && NOOK.kind === "route" && NOOK.phase !== "card" && n++ < (cap2 || 9000)) { if (NOOK.phase === "menu") { const m = NOOK.crew[NOOK.act]; let c = choose(NOOK, m); if (!routeCan(m, c)) c = CREW_BY[m.id].cmds[0].id; routeDo(c); } else if (NOOK.phase === "act") routeNext(); else update(0.1); if (n % 60 === 0) renderWorld(); } return n; };
+  const wise = (N, m) => {
+    const frac = crewUp().reduce((s, x) => s + x.comp, 0) / 369;
+    if (m.id === "barnaby") return N.sign === "dead" || N.sign === "toll" ? "object" : m.lim >= 100 ? "limit" : N.sign === "rocks" && !N.dam ? "dam" : "chomp";
+    if (m.id === "sarual") return N.crew.some(x => x.comp <= 0) ? "refile" : m.lim >= 100 ? "limit" : N.sign !== "detour" ? "forms" : "stamp";
+    if (m.id === "ditche") return m.lim >= 100 ? "limit" : frac < 0.75 ? "coffee" : "wrench";
+    return m.lim >= 100 ? "limit" : N.sign === "merge" ? "stubborn" : N.map ? "bonk" : "map";
+  };
+  t("headlights only turn up once every job is done, and NOT YET costs nothing", () => {
+    quiet(); const none = !roadUp() && !hitTest(ROAD_AT.x, ROAD_AT.y); askRoad(); const shut = !NOOK;
+    crewed(); buildTargets(); const seen = roadUp() && hitTest(ROAD_AT.x, ROAD_AT.y).key === "road" && /Headlights/.test($("targets").textContent); renderWorld();
+    inspect("road"); const asked = NOOK && NOOK.ask && G.state === "cut"; pick(1); return none && shut && seen && asked && !NOOK && G.state === "play" && G.road.n === 0;
+  });
+  t("route 12 falls to people who read signs, and pays a title and nothing else", () => {
+    const key = () => JSON.stringify([G.gold, G.xp, G.stock, G.fuel, G.dayTime, G.stages, G.stats]); let won = 0, long = 0, same = true;
+    for (let i = 0; i < 10 && !won; i++) {
+      crewed(); const was = key(); askRoad(); NOOK.ask.t = 1; nookPick(0); lines(); if (drive(wise) >= 9000) long++;
+      if (NOOK && NOOK.phase === "card") { won++; NOOK.card = 3; renderWorld(); routeCardDone(); renderWorld(); lines(); }
+      if (key() !== was || NOOK || G.state !== "play") same = false;
+    }
+    const ok = won === 1 && !long && same && G.road.done && !roadUp() && roadKnight() && journalSeen("s_road") > 0; showTitle(); const said = /Knight of the Roundabout/.test($("modal").textContent); hideOverlay(); return ok && said;
+  });
+  t("route 12 beats a masher, costs nothing, and waits", () => {
+    let lost = 0; for (let i = 0; i < 6; i++) { crewed(); G.road.n = 1; askRoad(); NOOK.ask.t = 1; nookPick(0); drive((N, m) => CREW_BY[m.id].cmds[0].id); if (!NOOK) { lost++; if (!roadUp() || G.state !== "play") return false; } else nookLeave(); }
+    return { ok: lost >= 5, info: "lost " + lost + " of 6" };
+  });
+  const spar = () => { crewed(); startRoute(); const N = NOOK; N.q = []; N.msg = null; N.result = ""; N.phase = "wait"; if (!N.sign) routeSign(); return N; };
+  const settle = () => { let n = 0; while (NOOK && NOOK.phase === "act" && n++ < 60) routeNext(); };
+  t("every sign has an answer: dam, forms, stubborn, haggle and objection", () => {
+    let N = spar(); const hp = () => N.crew.map(m => m.comp).join(), full = hp();
+    N.sign = "rocks"; N.dam = true; routeTurn(); settle(); const dam = hp() === full && !N.dam;
+    N = spar(); N.sign = "rocks"; N.crew.forEach(m => { m.form = true; }); routeTurn(); settle(); const forms = N.crew.every(m => m.comp >= m.max - 19 && m.comp < m.max && !m.form);
+    N = spar(); N.sign = "merge"; N.aim = "sarual"; N.stub = true; routeTurn(); settle(); const stub = crewOf("sarual").comp === 72 && crewOf("warden").comp >= 99 - 29 && crewOf("warden").comp < 99;
+    N = spar(); N.sign = "dead"; N.count = 3; routeTurn(); settle(); const count = N.sign === "dead" && N.count === 2 && hp() === full; N.phase = "menu"; N.act = 3; routeDo("object"); settle(); const obj = N.sign !== "dead" && N.hp < N.hpMax;
+    N = spar(); N.sign = "dead"; N.count = 1; N.deal = true; routeTurn(); settle(); const deal = N.crew.every(m => m.comp >= m.max - 50 && m.comp > 0) && !N.deal;
+    nookLeave(); return dam && forms && stub && count && obj && deal;
+  });
+  t("the scenic route tires everybody and finishes nobody, and two sevens are lucky", () => {
+    let N = spar(); N.stage = 2; N.sign = "scenic"; N.crew.forEach((m, i) => { m.comp = [1, 2, 40, 100][i]; }); routeTurn(); for (let i = 0; i < 4; i++) { renderWorld(); routeNext(); } settle();
+    const tired = N.crew.map(m => m.comp).join() === "1,1,18,45" && N.scene === 0;
+    N = spar(); const w = crewOf("warden"); w.comp = 77; w.t = 1; const hp = N.hp; routeTick(0.01); settle(); const luck = hp - N.hp === 119 && w.comp === 76; nookLeave(); return tired && luck;
+  });
+  t("friends pick everybody up once, and only once", () => {
+    const wing = NK.wing, pg = NK.page; NK.wing = true; NK.page = undefined;
+    const N = spar(); N.crew.forEach(m => { m.comp = 0; }); routeNext(); renderWorld(); settle(); const up = N.helped && N.crew.every(m => m.comp === Math.round(m.max * 0.6)) && !N.result;
+    N.crew.forEach(m => { m.comp = 0; }); routeNext(); settle(); NK.wing = wing; NK.page = pg; return up && !NOOK && G.state === "play";
+  });
+  t("the road rides the snapshot, asks before turning back, and works by key and by board", () => {
+    crewed(); G.road = { n: 4, done: true }; takeSnapshot(); const snap = G.snapshot.road.done && restoreRoad(undefined).n === 0 && restoreRoad({ n: 999, done: 1 }).n === 99;
+    const N = spar(); N.phase = "menu"; N.act = 1; const b = nookBoard(), keys = b.buttons.length === 4 && /DITCHE/.test(b.title) && !b.buttons[3].enabled;
+    nookKey({ code: "ArrowRight" }); nookKey({ code: "ArrowDown" }); const cur = N.cur === 3; nookKey({ code: "Digit2" }); const did = N.phase === "act"; settle();
+    N.phase = "menu"; N.act = 0; nookBack(); const asks = !!N.ask && /TURN BACK/.test(N.ask.text); N.ask.t = 1; nookPick(0); const stay = NOOK === N; nookBack(); N.ask.t = 1; nookPick(1); return snap && keys && cur && did && asks && stay && !NOOK && G.state === "play";
+  });
   t("secret lines are plain ASCII with no dashes, and the shop talk is true", () => {
-    const text = JSON.stringify([FIRE_NO, CAMP_LINES, CAMP_CREDITS, MIMIC_BITES, MIMIC_CMDS, MIMIC_HINT, ROOM_LINES, ROOM_AGAIN, ROOM_WRONG, INI_REPLY]);
+    const text = JSON.stringify([FIRE_NO, CAMP_LINES, CAMP_CREDITS, MIMIC_BITES, MIMIC_CMDS, MIMIC_HINT, ROOM_LINES, ROOM_AGAIN, ROOM_WRONG, INI_REPLY, CREW, CREW_DOWN, ROAD_SIGNS, ROAD_MEET, ROAD_AFTER, ROAD_TITLE]);
     const worn = new Set(SPRITES_16X24.barnaby.join("").replace(/\./g, "")).size;
     return noDash(text) && /^[\x20-\x7e]*$/.test(text) && worn === 10 && Object.keys(SPRITE_PALETTE).length === 16 && FIRE_NO.length === FIRE_YES - 1;
   });
@@ -11227,7 +11943,7 @@ function runSelfTest() {
   t("some initials get an answer, and most do not", () => /SARUAL/.test(hallReply("AAA")) && hallReply("QQX") === "" && hallReply("") === "" && Object.keys(INI_REPLY).every(k => k.length === 3 && SPEAKER_NAME[INI_REPLY[k][0]]));
 
   /* ---- put everything back ---- */
-  Store.mem = null;
+  Store.mem = null; LAMP.now = lamp0;
   META.j = JSON.parse(j0); META.toast = null; META.toastQ = []; UI.fishHold = false; WIPE = null; PARADE = null; konamiAt = konami0; DEMO = null; NOOK = null; UI.scene = null; UI.snd = null; UI.idle = 0; Snd.hush(1);
   RNG.locked = rngSave.locked;
   if (rngSave.locked) RNG.init(rngSave.seed); else RNG.init((Date.now() ^ 0x9E3779B9) >>> 0);
