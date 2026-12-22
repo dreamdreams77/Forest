@@ -61,6 +61,8 @@ button{font-family:inherit;font-size:inherit;color:inherit;cursor:pointer}
 .mini{background:transparent;border:2px solid var(--parch);border-radius:4px;padding:2px 7px;font-size:calc(11px*var(--fs))}
 .mini:hover:not(:disabled){color:var(--gold);border-color:var(--gold)}
 .mini:disabled{opacity:.45;cursor:not-allowed}
+#btnMusic.lit{color:var(--gold);border-color:var(--gold)}
+#btnMusic.mute{text-decoration:line-through;border-color:var(--slate2)}
 /* ---------- top bar and HUD ---------- */
 #top{grid-area:top;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:4px 9px}
 #top h1{margin:0;font-size:calc(16px*var(--fs));letter-spacing:3px;color:var(--gold)}
@@ -278,6 +280,7 @@ canvas.ic{width:24px;height:24px;image-rendering:pixelated;flex:0 0 auto}
   #sideList{gap:4px}
   .side{font-size:calc(12.5px*var(--fs));line-height:1.25;padding:4px 6px;gap:6px}
   .side .sf{flex-direction:column}
+  #toggles #btnMusic,#toggles .mini{letter-spacing:0}
   .side .sf canvas+canvas{margin:-6px 0 0}
 }
 button{touch-action:manipulation}
@@ -305,13 +308,14 @@ button{touch-action:manipulation}
   #qHold{width:100%;min-height:60px;font-size:calc(16px*var(--fs));letter-spacing:1px;color:var(--gold);touch-action:none}
 }
 @media (max-width:700px),(min-width:600px) and (max-height:539px){
-  #top h1,#btnSfx,#btnMusic,#btnCrt{display:none}
+  #top h1,#btnSfx,#btnCrt,#btnMusic .tg{display:none}
   #toggles{flex:1 1 100%;gap:4px;justify-content:space-between}
   #toggles .mini{flex:1 1 auto;padding:2px 4px}
   #top,#hud{padding:4px 6px}
   #hud{gap:4px 10px}
   #dlg{min-height:96px}
 }
+@media (max-width:374px){#toggles{gap:3px}#toggles .mini{padding:2px 1px}}
 @media (pointer:coarse){
   .cmd,.mini,.ob .mini,.snd .mini,#targets .chip{min-height:36px}
   .cmd.sm{padding:6px 10px}
@@ -760,19 +764,21 @@ function textW(str) { return str.length * 4 - 1; }
    ===================================================================== */
 const Snd = (() => {
   let ctx = null, master = null, sfxBus = null, musBus = null, noiseBuf = null;
-  const st = { sfx: true, music: true, duck: 1, paused: false, hush: 1 };
+  const st = { sfx: true, music: true, vol: 1, duck: 1, paused: false, hush: 1 };
+  const musGain = () => (st.music ? 0.5 * st.vol * st.duck : 0);
   let rainBus = null;
   let hiss = null, musicTimer = null, nextT = 0, step = 0, analyser = null, anaBuf = null;
   const mf = m => 440 * Math.pow(2, (m - 69) / 12);
   function init() {
-    if (ctx) { if (ctx.state === "suspended" && !st.paused) ctx.resume(); return; }
+    /* a phone call or a locked screen leaves an iPhone in a third state, "interrupted" */
+    if (ctx) { if (!st.paused && ctx.state !== "running" && ctx.state !== "closed") { ctx.resume(); } return; }
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
     ctx = new AC();
     master = ctx.createGain(); master.gain.value = 0.9; master.connect(ctx.destination);
     analyser = ctx.createAnalyser(); analyser.fftSize = 1024; anaBuf = new Float32Array(1024); master.connect(analyser);
     sfxBus = ctx.createGain(); sfxBus.gain.value = st.sfx ? 0.9 * st.hush : 0; sfxBus.connect(master);
-    musBus = ctx.createGain(); musBus.gain.value = st.music ? 0.5 * st.duck : 0; musBus.connect(master);
+    musBus = ctx.createGain(); musBus.gain.value = musGain(); musBus.connect(master);
     noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
     const d = noiseBuf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -1127,10 +1133,13 @@ const Snd = (() => {
       if (Math.abs((rainBus.v || 0) - v) < 0.02 && !(v === 0 && rainBus.v)) return;
       rainBus.v = v; rainBus.g.gain.setTargetAtTime(v * 0.055, ctx.currentTime, 0.2);
     },
-    setMusic(on) { st.music = on; if (musBus) musBus.gain.value = on ? 0.5 * st.duck : 0; },
-    duck(v) { st.duck = v; if (musBus && st.music) musBus.gain.value = 0.5 * v; },
+    setMusic(on) { st.music = on; if (musBus) musBus.gain.value = musGain(); },
+    setMusicVol(v) { st.vol = v; if (musBus) musBus.gain.value = musGain(); },
+    duck(v) { st.duck = v; if (musBus) musBus.gain.value = musGain(); },
+    /* true until the first touch (browsers keep a page silent before that), and after a phone call cut in */
+    asleep: () => !ctx || ctx.state === "interrupted",
     pause() { st.paused = true; fx.hissStop(); if (ctx && ctx.state === "running") ctx.suspend(); },
-    resume() { st.paused = false; if (ctx && ctx.state === "suspended") ctx.resume(); },
+    resume() { st.paused = false; if (ctx && ctx.state !== "running" && ctx.state !== "closed") ctx.resume(); },
     track(name) { want = name; if (ctx && name !== cur) applyTrack(name); },
     intensity(n) { inten = n; },
     current() { return want; },
@@ -1348,6 +1357,66 @@ function TC(g, str, cx, y, col, shadow) { T(g, str, cx - Math.floor(textW(str) /
 function TS(g, str, x, y, col, scale) {
   const c = textCanvas(str, col || "K", true);
   g.drawImage(c, 0, 0, c.width, c.height, rnd(x), rnd(y), c.width * scale, c.height * scale);
+}
+
+/* =====================================================================
+   SIGN LETTERS (5x7, proportional): the 3x5 font has no room for the middle
+   of an N, W or M, so anything painted on a sign uses this alphabet.
+   ===================================================================== */
+const SIGN_FONT = {
+  "A": ".###.|#...#|#...#|#####|#...#|#...#|#...#", "B": "####.|#...#|#...#|####.|#...#|#...#|####.", "C": ".###.|#...#|#....|#....|#....|#...#|.###.",
+  "D": "####.|#...#|#...#|#...#|#...#|#...#|####.", "E": "#####|#....|#....|####.|#....|#....|#####", "F": "#####|#....|#....|####.|#....|#....|#....",
+  "G": ".###.|#...#|#....|#.###|#...#|#...#|.###.", "H": "#...#|#...#|#...#|#####|#...#|#...#|#...#", "I": "###|.#.|.#.|.#.|.#.|.#.|###",
+  "J": "..###|...#.|...#.|...#.|...#.|#..#.|.##..", "K": "#...#|#..#.|#.#..|##...|#.#..|#..#.|#...#", "L": "#....|#....|#....|#....|#....|#....|#####",
+  "M": "#...#|##.##|#.#.#|#.#.#|#...#|#...#|#...#", "N": "#...#|##..#|##..#|#.#.#|#..##|#..##|#...#", "O": ".###.|#...#|#...#|#...#|#...#|#...#|.###.",
+  "P": "####.|#...#|#...#|####.|#....|#....|#....", "Q": ".###.|#...#|#...#|#...#|#.#.#|#..#.|.##.#", "R": "####.|#...#|#...#|####.|#.#..|#..#.|#...#",
+  "S": ".####|#....|#....|.###.|....#|....#|####.", "T": "#####|..#..|..#..|..#..|..#..|..#..|..#..", "U": "#...#|#...#|#...#|#...#|#...#|#...#|.###.",
+  "V": "#...#|#...#|#...#|#...#|#...#|.#.#.|..#..", "W": "#...#|#...#|#...#|#.#.#|#.#.#|##.##|#...#", "X": "#...#|#...#|.#.#.|..#..|.#.#.|#...#|#...#",
+  "Y": "#...#|#...#|.#.#.|..#..|..#..|..#..|..#..", "Z": "#####|....#|...#.|..#..|.#...|#....|#####", "0": ".###.|#...#|#..##|#.#.#|##..#|#...#|.###.",
+  "1": ".#.|##.|.#.|.#.|.#.|.#.|###", "2": ".###.|#...#|....#|...#.|..#..|.#...|#####", "3": "####.|....#|....#|.###.|....#|....#|####.",
+  "4": "...#.|..##.|.#.#.|#..#.|#####|...#.|...#.", "5": "#####|#....|####.|....#|....#|#...#|.###.", "6": ".###.|#....|#....|####.|#...#|#...#|.###.",
+  "7": "#####|....#|...#.|..#..|..#..|..#..|..#..", "8": ".###.|#...#|#...#|.###.|#...#|#...#|.###.", "9": ".###.|#...#|#...#|.####|....#|....#|.###.",
+  " ": "...|...|...|...|...|...|...", ".": ".|.|.|.|.|.|#", ",": "..|..|..|..|..|.#|#.",
+  "!": "#|#|#|#|#|.|#", "?": ".###.|#...#|....#|...#.|..#..|.....|..#..", "'": "#|#|.|.|.|.|.",
+  "-": "...|...|...|###|...|...|...", ":": ".|.|#|.|.|#|."
+};
+const signGlyph = ch => SIGN_FONT[ch.toUpperCase()] || SIGN_FONT["?"];
+const signW = str => [...str].reduce((n, ch) => n + signGlyph(ch).indexOf("|") + 1, -1);
+const signCache = new Map();
+/* edge "shadow" drops an ink copy one pixel down and right, "outline" puts ink all the way round, "" is bare */
+function signCanvas(str, col, edge) {
+  const key = col + "|" + edge + "|" + str;
+  let c = signCache.get(key);
+  if (c) return c;
+  if (signCache.size > 120) signCache.clear();
+  const [cv, g] = mkCanvas(signW(str) + 2, 9);
+  const put = (ox, oy, color) => {
+    g.fillStyle = color;
+    let x = ox;
+    for (const ch of str) {
+      const rows = signGlyph(ch).split("|");
+      rows.forEach((r, y) => { for (let i = 0; i < r.length; i++) if (r[i] === "#") g.fillRect(x + i, y + oy, 1, 1); });
+      x += rows[0].length + 1;
+    }
+  };
+  if (edge === "outline") for (let y = 0; y < 3; y++) for (let x = 0; x < 3; x++) put(x, y, PAL.O);
+  else if (edge) put(2, 2, PAL.O);
+  put(1, 1, PAL[col]);
+  signCache.set(key, cv);
+  return cv;
+}
+/* x and y are the top left pixel of the first letter */
+function signText(g, str, x, y, col, scale, edge) {
+  const s = scale || 1, c = signCanvas(str, col, edge || "");
+  g.drawImage(c, 0, 0, c.width, c.height, rnd(x) - s, rnd(y) - s, c.width * s, c.height * s);
+}
+function signTextC(g, str, cx, y, col, scale, edge) { signText(g, str, rnd(cx - signW(str) * (scale || 1) / 2), y, col, scale, edge); }
+/* crossed out from corner to corner, so the word underneath can still be read */
+function signStrike(g, x, y, w, h, thick) { for (let i = 0; i < w; i++) rect(g, x + i, y + h - 1 - Math.round(i * (h - thick) / w) - thick + 1, 1, thick, "R"); }
+/* a painted board with its text in the middle: wood, a lit top edge, and room to breathe */
+function signBoard(g, str, x, y, w, h, face, col) {
+  rect(g, x, y, w, h, "O"); rect(g, x + 1, y + 1, w - 2, h - 2, face); rect(g, x + 1, y + 1, w - 2, 1, face === "C" ? "K" : "W");
+  signTextC(g, str, x + w / 2, y + Math.floor((h - 7) / 2) + (h % 2 ? 0 : 1), col, 1, "");
 }
 
 /* =====================================================================
@@ -1649,7 +1718,7 @@ function bakeBackground() {
   rect(183, 148, 11, 3, "O"); rect(184, 147, 9, 1, "D");
   px(160, 28, "B"); px(161, 28, "B");
 
-  /* parts stall back: posts and striped awning, with a PARTS sign */
+  /* parts stall back: posts and striped awning, ready for a PARTS sign */
   rect(10, 106, 3, 46, "D"); rect(60, 106, 3, 46, "D"); rect(10, 106, 1, 46, "W"); rect(60, 106, 1, 46, "W");
   for (let x = 8; x < 66; x++) {
     const stripe = Math.floor((x - 8) / 5) % 2 === 0;
@@ -1658,11 +1727,8 @@ function bakeBackground() {
     if ((x % 5) < 3) px(x, 115, stripe ? "R" : "K");
   }
   rect(8, 105, 58, 1, "O");
-  /* toll desk sign */
+  /* toll desk sign. The lettering goes on later, above the night shading: see drawStallSigns */
   rect(70, 118, 34, 11, "D"); rect(70, 118, 34, 1, "W"); rect(70, 128, 34, 1, "O"); rect(71, 129, 2, 14, "D"); rect(101, 129, 2, 14, "D");
-  g.drawImage(textCanvas("TOLL", "K", false), 80, 121);
-  rect(23, 107, 25, 7, "O"); rect(23, 107, 25, 1, "W"); rect(23, 113, 25, 1, "S");
-  g.drawImage(textCanvas("PARTS", "L", false), 26, 108);
 
   /* kettle table (wooden top and legs) */
   rect(118, 136, 30, 3, "W"); rect(118, 136, 30, 1, "B"); rect(118, 139, 30, 1, "O");
@@ -2067,7 +2133,8 @@ const Display = (() => {
    what counts for the score. The Daily Detour is always Standard, so
    everyone plays the same game. Standard is the tuned original.
    ===================================================================== */
-const OPT = { text: "normal", diff: "standard", size: "normal", shake: true };
+const OPT = { text: "normal", diff: "standard", size: "normal", shake: true, music: "on" };
+const MUSIC_VOL = { soft: { name: "Soft", v: 0.45 }, on: { name: "Normal", v: 1 }, loud: { name: "Loud", v: 1.5 } };
 const TEXT_SPEED = {
   slow: { name: "Slow", rate: 0.5, hold: 1.6 },
   normal: { name: "Normal", rate: 1, hold: 1 },
@@ -2109,6 +2176,7 @@ function loadOptions(o) {
   if (DIFFS[o.diff]) OPT.diff = o.diff;
   if (TEXT_SIZE[o.size]) OPT.size = o.size;
   if (typeof o.shake === "boolean") OPT.shake = o.shake;
+  if (MUSIC_VOL[o.music]) { OPT.music = o.music; Snd.setMusicVol(MUSIC_VOL[OPT.music].v); }
 }
 const runActive = () => !!G && !["title", "intro", "victory", "loss"].includes(G.state) && !G.sandbox;
 
@@ -2120,13 +2188,17 @@ const OPTION_ROWS = [
   { id: "text", label: "TEXT SPEED", opts: () => Object.keys(TEXT_SPEED).map(k => [k, TEXT_SPEED[k].name]), get: () => OPT.text, set(v) { OPT.text = v; UI.sample = 0; return true; } },
   { id: "size", label: "TEXT SIZE", opts: () => Object.keys(TEXT_SIZE).map(k => [k, TEXT_SIZE[k].name]), get: () => OPT.size, set(v) { OPT.size = v; applyTextSize(); layout(); return true; } },
   { id: "shake", label: "SHAKE AND FLASHES", opts: () => [["on", "On"], ["off", "Off"]], get: () => (OPT.shake ? "on" : "off"), set(v) { OPT.shake = v === "on"; return true; } },
-  { id: "music", label: "MUSIC", opts: () => [["on", "On"], ["off", "Off"]], get: () => (Snd.st.music ? "on" : "off"), set(v) { Snd.setMusic(v === "on"); return true; } },
+  { id: "music", label: "MUSIC", opts: () => [["off", "Off"]].concat(Object.keys(MUSIC_VOL).map(k => [k, MUSIC_VOL[k].name])), get: () => (Snd.st.music ? OPT.music : "off"),
+    set(v) { if (MUSIC_VOL[v]) { OPT.music = v; Snd.setMusicVol(MUSIC_VOL[v].v); } musicOn(v !== "off"); return true; },
+    note: () => (Snd.st.music ? kt("The M key turns music on and off.", "Hear nothing? Check the phone's volume and its silent switch.") : "Music is off. Sound effects have their own switch below.") },
   { id: "sfx", label: "SOUND EFFECTS", opts: () => [["on", "On"], ["off", "Off"]], get: () => (Snd.st.sfx ? "on" : "off"), set(v) { Snd.setSfx(v === "on"); return true; } },
   { id: "crt", label: "SCREEN", opts: () => [["crt", "CRT"], ["raw", "Raw Pixels"]], get: () => Display.mode, set(v) { if (!Display.setMode(v)) return false; UI.crtPick = true; onDisplayChange(); layout(); return true; },
     note: () => "CRT adds the curve, scanlines and glow. Raw Pixels is lighter on an older phone." }
 ];
 const OPTION_SAMPLE = "Sarual types at the speed you pick. Every letter is stamped.";
 function showOptions(back) {
+  /* a pause stops all sound. Let it back in here, so a change to the music can be heard. */
+  Snd.resume();
   showOverlay(
     "<h2>OPTIONS</h2><div id=\"optRows\"></div>" +
     "<div class=\"optsample\"><b>SAMPLE</b> <span id=\"optSample\"></span></div>" +
@@ -5866,6 +5938,16 @@ function drawBridge(g) {
     rect(g, 240, 132, 3, 11, "D"); rect(g, 278, 136, 3, 7, "D"); dot(g, 279, 135, "D");
   }
 }
+/* signs hang in front of the night shading and the lantern light, so they can be read at any hour */
+const STALL_SIGNS = [["PARTS", 18, 101, 37, 12, "L"], ["TOLL", 70, 117, 34, 12, "K"], ["EXIT", 281, 97, 30, 11, "L"]];
+const stallSigns = () => STALL_SIGNS.filter(s => s[0] !== "EXIT" || G.stages >= 3);
+function drawStallSigns(g) { for (const [s, x, y, w, h, col] of stallSigns()) signBoard(g, s, x, y, w, h, "D", col); }
+/* mist and rain pass behind the lettering */
+function weatherOffSigns(g, draw) {
+  g.save(); g.beginPath(); g.rect(0, 0, WORLD_W, WORLD_H);
+  for (const [, x, y, w, h] of stallSigns()) g.rect(x, y, w, h);
+  g.clip("evenodd"); draw(); g.restore();
+}
 function drawGate(g) {
   const done = G.stages >= 3;
   const lh = done ? 56 : 30, rh = done ? 56 : 44;
@@ -5875,8 +5957,6 @@ function drawGate(g) {
   dot(g, 285, 150 - lh - 1, "D"); dot(g, 287, 150 - lh - 2, "D"); dot(g, 305, 150 - rh - 1, "D");
   if (done) {
     rect(g, 280, 92, 32, 4, "W"); rect(g, 280, 92, 32, 1, "B"); rect(g, 280, 96, 32, 1, "O");
-    rect(g, 288, 98, 16, 9, "D"); rect(g, 288, 98, 16, 1, "W"); rect(g, 288, 107, 16, 1, "O");
-    g.drawImage(textCanvas("EXIT", "L", false), 292, 100);
     /* small gate lantern */
     rect(g, 295, 108, 2, 2, "O"); rect(g, 294, 110, 4, 4, "A"); rect(g, 295, 111, 2, 2, "L"); rect(g, 294, 114, 4, 1, "B");
     /* open doors */
@@ -6329,10 +6409,9 @@ function drawTitleCast(g, t) {
   /* logo plate: the lantern pole hangs from its lower edge */
   drawWin(g, 48, 3, 224, 48);
   const a = "WRONG TURN", b = "AT ROARING PINES";
-  const aw = (a.length * 4 + 1) * 3, bw = (b.length * 4 + 1) * 2;
-  TS(g, a, 160 - aw / 2, 8, "L", 3);
-  TS(g, b, 160 - bw / 2, 31, "K", 2);
-  TC(g, "NOT CAMPING. DEFINITELY NOT.", 160, 69, "K");
+  signTextC(g, a, 160, 7, "L", 3, "shadow");
+  signTextC(g, b, 160, 32, "K", 2, "shadow");
+  signTextC(g, "NOT CAMPING. DEFINITELY NOT.", 160, 69, "K", 1, "outline");
   /* the extras */
   const bobS = Math.floor(t * 3) & 1;
   contactShadow(g, POS.crate.x + 10, 157, 11);
@@ -6496,6 +6575,7 @@ function renderWorld() {
   g.restore();
   fogBoost += ((G.fogBank > 0 ? 0.34 : 0) + (weatherLive() ? WEATHER[G.weather.kind].fog : 0) - fogBoost) * 0.04;
   drawLantern(g, t);
+  drawStallSigns(g);
   if (G.boss) drawBossGate(g);
   drawScene(g);
   drawGateHelp(g, t);
@@ -6505,7 +6585,7 @@ function renderWorld() {
   drawGhostFly(g);
   /* fireflies */
   drawLeaves(g, t, G.day);
-  drawWeather(g, t);
+  weatherOffSigns(g, () => drawWeather(g, t));
   if (starLevel(tod) > 0.12 && !(weatherLive() && skyNow().rain)) {
     for (const f of FIREFLIES) {
       const x = f.bx + Math.sin(t * f.sp + f.ph) * 22, y = f.by + Math.sin(t * f.sp * 1.4 + f.ph * 1.3) * 11;
@@ -6681,11 +6761,11 @@ function snowfall(g, t, wind, n) {
 /* the name of the ending first, then the ribbon in the same place */
 function drawEndTitle(g, e, side) {
   if (!SIDES[side] || e < 0.6 || e > 5.8) return;
-  const s = SIDES[side].end, w = textW(s) * 2 + 18, k = ease((e - 0.6) / 0.5) * (1 - ease((e - 5.3) / 0.5));
-  const y = rnd(lerp(-30, 14, k));
-  drawWin(g, 160 - w / 2, y, w, 28);
+  const s = SIDES[side].end, w = signW(s) * 2 + 18, k = ease((e - 0.6) / 0.5) * (1 - ease((e - 5.3) / 0.5));
+  const y = rnd(lerp(-34, 12, k));
+  drawWin(g, 160 - w / 2, y, w, 32);
   TC(g, "ENDING " + (SIDE_ORDER.indexOf(side) + 1) + " OF " + SIDE_ORDER.length, 160, y + 4, "A");
-  TS(g, s, 160 - textW(s), y + 12, "L", 2);
+  signTextC(g, s, 160, y + 12, "L", 2, "shadow");
 }
 
 /* ---------- 1. the open road ---------- */
@@ -6704,11 +6784,11 @@ function drawEndRoad(g, t, e) {
   }), 134, go);
   /* road signs go by, each one a little less sure of itself */
   ["CAMPGROUND", "PINES 0 MI", "COFFEE 12 MI", "NOT LOST"].forEach((s, i) => {
-    const x = rnd(340 + i * 210 - go % 840), xx = x < -80 ? x + 840 : x, w = textW(s) + 8;
-    if (xx > 330) return;
+    const x = rnd(360 + i * 210 - go % 840), xx = x < -60 ? x + 840 : x, w = signW(s) + 10;
+    if (xx > 340) return;
     rect(g, xx, 116, 3, 28, "D"); rect(g, xx, 116, 1, 28, "W");
-    rect(g, xx - w / 2 + 1, 104, w, 12, "D"); rect(g, xx - w / 2 + 2, 105, w - 2, 10, "C"); T(g, s, rnd(xx - w / 2) + 5, 108, "O", false);
-    if (i === 0) rect(g, xx - w / 2 + 3, 109, w - 4, 1, "R");
+    signBoard(g, s, rnd(xx - w / 2) + 1, 103, w, 13, "C", "O");
+    if (i === 0) signStrike(g, rnd(xx - w / 2) + 3, 105, w - 4, 9, 1);
   });
   const bob = Math.floor(t * 7) & 1, cx = 150, y = 122 + bob;
   contactShadow(g, cx, 163, 46);
@@ -6731,7 +6811,7 @@ function drawEndRoad(g, t, e) {
   rect(g, cx - 46, y + 8, 92, 18, "D"); rect(g, cx - 45, y + 9, 90, 16, "W");
   for (let i = 0; i < 3; i++) rect(g, cx - 45, y + 13 + i * 5, 90, 1, "D");
   rect(g, cx - 46, y + 8, 92, 1, "B");
-  rect(g, cx - 18, y + 12, 36, 10, "O"); rect(g, cx - 17, y + 13, 34, 8, "C"); TC(g, "PARTS", cx, y + 15, "O", false);
+  signBoard(g, "PARTS", cx - 20, y + 11, 40, 12, "C", "O");
   rect(g, cx + 46, y + 20, 18, 4, "D"); rect(g, cx + 46, y + 20, 18, 1, "B");
   endPine(g, cx + 55, y + 18, 27, t, 12);
   g.drawImage(SPR.wayfinderLantern.n, cx - 52, y - 20);
@@ -6759,7 +6839,7 @@ function officeSet() {
   /* a framed waiver */
   rect(g, 80, 30, 26, 32, "B"); rect(g, 82, 32, 22, 28, "K"); for (let i = 0; i < 6; i++) rect(g, 85, 36 + i * 3, i % 2 ? 12 : 16, 1, "G"); rect(g, 92, 52, 9, 5, "R"); rect(g, 94, 54, 5, 1, "K");
   /* a noticeboard for the Department of Shortcuts */
-  rect(g, 236, 24, 70, 40, "D"); rect(g, 238, 26, 66, 36, "C"); TC(g, "DEPARTMENT", 271, 30, "O", false); TC(g, "OF SHORTCUTS", 271, 38, "O", false);
+  rect(g, 230, 20, 82, 46, "D"); rect(g, 232, 22, 78, 42, "C"); signTextC(g, "DEPARTMENT", 271, 26, "O"); signTextC(g, "OF SHORTCUTS", 271, 36, "O");
   rect(g, 242, 47, 12, 11, "K"); rect(g, 260, 48, 14, 9, "M"); rect(g, 281, 46, 13, 12, "K"); dot(g, 248, 47, "R"); dot(g, 267, 48, "R"); dot(g, 287, 46, "R");
   /* window frame. The glass is painted live. */
   rect(g, 122, 20, 96, 64, "O"); rect(g, 124, 22, 92, 60, "W"); rect(g, 118, 82, 104, 4, "W"); rect(g, 118, 85, 104, 1, "O");
@@ -6769,7 +6849,7 @@ function officeSet() {
 function deskAt(g, x, w, name) {
   rect(g, x, 134, w, 4, "O"); rect(g, x, 134, w, 3, "B"); rect(g, x, 134, w, 1, "A");
   rect(g, x + 2, 138, w - 4, 26, "O"); rect(g, x + 3, 138, w - 6, 25, "D"); rect(g, x + 3, 138, w - 6, 1, "O");
-  const nw = textW(name) + 8; rect(g, x + w / 2 - nw / 2, 144, nw, 11, "O"); rect(g, x + w / 2 - nw / 2 + 1, 145, nw - 2, 9, "L"); TC(g, name, x + w / 2, 147, "O", false);
+  const nw = signW(name) + 9, nx = rnd(x + w / 2 - nw / 2); rect(g, nx, 143, nw, 13, "O"); rect(g, nx + 1, 144, nw - 2, 11, "L"); signTextC(g, name, nx + nw / 2, 146, "O");
 }
 function drawEndOffice(g, t, e) {
   g.save(); g.beginPath(); g.rect(126, 24, 88, 56); g.clip();
@@ -6833,7 +6913,7 @@ function drawEndRaft(g, t, e) {
   drawLightRings(g, cx + 47, y - 26, t, 0, 1);
   rect(g, cx - 14, y - 58, 3, 58, "D"); rect(g, cx - 14, y - 58, 1, 58, "W");
   const flap = Math.floor(t * 3) & 1;
-  rect(g, cx - 11, y - 57, 42, 13, "D"); rect(g, cx - 11, y - 56, 41 + flap, 11, "K"); rect(g, cx - 11, y - 46, 41, 1, "C"); T(g, "TREE LAW", cx - 7, y - 53, "R", false);
+  rect(g, cx - 11, y - 58, 56, 14, "D"); rect(g, cx - 11, y - 57, 55 + flap, 12, "K"); rect(g, cx - 11, y - 46, 55, 1, "C"); signText(g, "TREE LAW", cx - 7, y - 55, "R");
   bulbs(g, cx - 13, cx + 47, y - 42, t, 5);
   rect(g, cx + 47, y - 38, 2, 40, "D"); rect(g, cx + 41, y - 38, 7, 1, "D");
   g.drawImage(SPR.wayfinderLantern.n, cx + 36, y - 36);
@@ -6966,9 +7046,11 @@ function pauseGame(auto) {
   showPauseOverlay(auto);
 }
 function showPauseOverlay(auto) {
+  Snd.pause();
   showOverlay("<h2>PAUSED</h2><p>" + (auto ? "The pines paused the clock while you were away." : "The clock is stopped. Barnaby's lawyer is guarding the crate.") + "</p>" +
-    "<div class=\"btns\"><button class=\"cmd\" id=\"bResume\" type=\"button\">Resume</button><button class=\"cmd\" id=\"bPOpt\" type=\"button\">Options</button><button class=\"cmd\" id=\"bPHelp\" type=\"button\">How To Play</button></div>");
+    "<div class=\"btns\"><button class=\"cmd\" id=\"bResume\" type=\"button\">Resume</button><button class=\"cmd\" id=\"bPOpt\" type=\"button\">Options</button>" + musicButton() + "<button class=\"cmd\" id=\"bPHelp\" type=\"button\">How To Play</button></div>");
   bindBtn("bResume", closeModal);
+  bindMusic();
   bindBtn("bPOpt", () => showOptions(() => showPauseOverlay(false)));
   bindBtn("bPHelp", () => showHelp(false, true));
 }
@@ -7003,7 +7085,7 @@ function showTitle() {
     "<button class=\"cmd\" id=\"bDaily\" type=\"button\">Daily Detour</button>" +
     (plusUnlocked() ? "<button class=\"cmd\" id=\"bPlus\" type=\"button\">Detour Plus</button>" : "") +
     "<button class=\"cmd\" id=\"bHelp\" type=\"button\">How To Play</button>" +
-    "<button class=\"cmd\" id=\"bOpt\" type=\"button\">Options</button></div>" +
+    "<button class=\"cmd\" id=\"bOpt\" type=\"button\">Options</button>" + musicButton() + "</div>" +
     "<div class=\"btns small\"><button class=\"cmd sm\" id=\"bExtra\" type=\"button\"" + (extrasUnlocked() ? "" : " disabled title=\"Escape the pines once to unlock the sound test, scene theater and gallery\"") + ">" + (extrasUnlocked() ? "Extras" : "Extras: escape once") + "</button>" +
     "<button class=\"cmd sm\" id=\"bHall\" type=\"button\">Hall of Fame</button>" +
     "<button class=\"cmd sm\" id=\"bBadge\" type=\"button\">Merit Badges</button>" +
@@ -7020,6 +7102,7 @@ function showTitle() {
   bindBtn("bIntro", () => startOpening(true));
   bindBtn("bCred", () => startCredits("title"));
   bindBtn("bHelp", () => showHelp(true));
+  bindMusic();
   bindBtn("bOpt", () => showOptions(showTitle));
   bindBtn("bExtra", () => showExtras());
 }
@@ -7687,7 +7770,11 @@ function stageMove(ev) {
   G.hover = h;
   $("stagewrap").style.cursor = h ? "pointer" : "default";
 }
-window.addEventListener("pointerdown", () => Snd.init(), true);
+/* iPhones only let sound start as a finger lifts, so listen for both ends of a tap */
+["pointerdown", "touchend", "click", "keydown"].forEach(n => window.addEventListener(n, () => {
+  if (Snd.asleep()) { UI.pressWoke = true; Snd.init(); if ($("bMusic")) syncToggleLabels(); }
+  else { if (n === "pointerdown" || n === "keydown") UI.pressWoke = false; Snd.init(); }
+}, true));
 $("stagewrap").addEventListener("pointerdown", stageDown);
 $("stagewrap").addEventListener("pointermove", stageMove);
 $("stagewrap").addEventListener("pointerleave", () => { if (G) G.hover = null; });
@@ -7770,10 +7857,33 @@ function saveSettings() {
 }
 function syncToggleLabels() {
   $("btnSfx").textContent = "SFX: " + (Snd.st.sfx ? "ON" : "OFF");
-  $("btnMusic").textContent = "MUSIC: " + (Snd.st.music ? "ON" : "OFF");
+  $("btnMusic").innerHTML = "MUSIC<span class=\"tg\">: " + (Snd.st.music ? "ON" : "OFF") + "</span>";
+  $("btnMusic").classList.toggle("lit", Snd.st.music); $("btnMusic").classList.toggle("mute", !Snd.st.music);
+  $("btnMusic").setAttribute("aria-pressed", String(Snd.st.music));
+  const b = $("bMusic"); if (b) b.textContent = musicLabel();
+}
+/* ---------- music on and off, from the top bar, the title, the pause card, the options or the M key ---------- */
+const musicLabel = () => (!Snd.st.music ? "Music: Off" : Snd.asleep() ? "Play Music" : "Music: On");
+const musicButton = () => "<button class=\"cmd\" id=\"bMusic\" type=\"button\">" + musicLabel() + "</button>";
+function musicOn(on) {
+  Snd.setMusic(on);
+  /* asked for by hand, so let an iPhone play it even with the silent switch on. Never done unasked. */
+  if (on && navigator.audioSession) { try { navigator.audioSession.type = "playback"; } catch (e) { /* older phones keep their own rule */ } }
+  syncToggleLabels(); saveSettings();
+}
+function toggleMusic() {
+  Snd.init();
+  /* the first press on a silent page starts the music. It must not switch it straight off again. */
+  const woke = UI.pressWoke;
+  UI.pressWoke = false;
+  musicOn(woke || !Snd.st.music);
+}
+function bindMusic() {
+  const b = $("bMusic");
+  if (b) b.addEventListener("click", () => { toggleMusic(); if (UI.paused) { if (Snd.st.music) Snd.resume(); else Snd.pause(); } });
 }
 $("btnSfx").addEventListener("click", () => { Snd.init(); Snd.setSfx(!Snd.st.sfx); syncToggleLabels(); saveSettings(); Snd.fx.blip(); });
-$("btnMusic").addEventListener("click", () => { Snd.init(); Snd.setMusic(!Snd.st.music); syncToggleLabels(); saveSettings(); });
+$("btnMusic").addEventListener("click", () => { toggleMusic(); if (G) META.toast = { text: Snd.st.music ? "MUSIC ON" : "MUSIC OFF", age: 0 }; });
 $("btnPause").addEventListener("click", () => { Snd.init(); togglePause(); });
 $("btnMap").addEventListener("click", () => { Snd.init(); Snd.fx.select(); if (G && G.state === "play") openMap(); else Snd.fx.error(); });
 document.addEventListener("visibilitychange", () => { if (document.hidden) pauseGame(true); });
@@ -8484,24 +8594,23 @@ function drawSignScene(g, O) {
   rect(g, 154, 26, 9, 142, "D"); rect(g, 154, 26, 3, 142, "W"); rect(g, 161, 26, 2, 142, "O");
   rect(g, 150, 22, 17, 5, "W"); rect(g, 150, 22, 17, 1, "L"); rect(g, 150, 26, 17, 1, "O");
   const boards = [
-    { y: 36, text: "CAMPGROUND", dir: -1, strike: true }, { y: 62, text: "NOT CAMPING", dir: 1 },
-    { y: 88, text: "PINES 1 MI", dir: 1 }, { y: 114, text: "WRONG WAY", dir: -1 }
+    { y: 33, text: "CAMPGROUND", dir: -1, strike: true }, { y: 57, text: "NOT CAMPING", dir: 1 },
+    { y: 81, text: "PINES 1 MI", dir: 1 }, { y: 105, text: "WRONG WAY", dir: -1 }
   ];
   boards.forEach((b, i) => {
     const k = ease((O.st - 0.2 - i * 0.35) / 0.4);
     if (k <= 0) return;
-    const w = textW(b.text) * 2 + 14, y = Math.round(b.y - (1 - k) * 40);
+    const w = signW(b.text) * 2 + 12, y = Math.round(b.y - (1 - k) * 40);
     const x = b.dir > 0 ? 158 : 158 - w;
-    rect(g, x, y, w, 15, "D"); rect(g, x + 1, y + 1, w - 2, 13, "C"); rect(g, x + 1, y + 1, w - 2, 1, "K");
-    for (let j = 0; j < 7; j++) rect(g, b.dir > 0 ? x + w + j : x - 1 - j, y + j, 1, 15 - j * 2, j === 6 ? "D" : "C");
-    for (let j = 0; j < 7; j++) { dot(g, b.dir > 0 ? x + w + j : x - 1 - j, y + j, "D"); dot(g, b.dir > 0 ? x + w + j : x - 1 - j, y + 14 - j, "D"); }
-    const c = textCanvas(b.text, "O", false);
-    g.drawImage(c, 0, 0, c.width, c.height, x + 7, y + 3, c.width * 2, c.height * 2);
-    if (b.strike) { rect(g, x + 5, y + 7, w - 10, 2, "R"); }
+    rect(g, x, y, w, 21, "D"); rect(g, x + 1, y + 1, w - 2, 19, "C"); rect(g, x + 1, y + 1, w - 2, 1, "K");
+    for (let j = 0; j < 11; j++) rect(g, b.dir > 0 ? x + w + j : x - 1 - j, y + j, 1, 21 - j * 2, j === 10 ? "D" : "C");
+    for (let j = 0; j < 11; j++) { dot(g, b.dir > 0 ? x + w + j : x - 1 - j, y + j, "D"); dot(g, b.dir > 0 ? x + w + j : x - 1 - j, y + 20 - j, "D"); }
+    signText(g, b.text, x + 6, y + 4, "O", 2);
+    if (b.strike) signStrike(g, x + 3, y + 3, w - 6, 15, 2);
   });
-  contactShadow(g, 66, 153, 7);
-  drawChar(g, "warden", 58, 130, { beat: Math.floor(O.t * 1.1) & 1, blink: (O.t % 3.3) < 0.13 });
-  if (O.st > 1.6) drawGlyph(g, QUEST_ASK, 63, 118 + Math.round(Math.sin(O.t * 4)), "L");
+  contactShadow(g, 30, 153, 7);
+  drawChar(g, "warden", 22, 130, { beat: Math.floor(O.t * 1.1) & 1, blink: (O.t % 3.3) < 0.13 });
+  if (O.st > 1.6) drawGlyph(g, QUEST_ASK, 27, 118 + Math.round(Math.sin(O.t * 4)), "L");
 }
 function drawLightScene(g, O) {
   g.drawImage(bakeOpenBg("light"), 0, 0);
@@ -8530,8 +8639,8 @@ function drawRoadScene(g, O) {
     const a = 1 - ease((O.t - 2.6) / 1);
     if (a > 0) {
       ditherFill(g, 0.55 * a, "O");
-      TS(g, "WRONG TURN", 160 - textW("WRONG TURN") * 3 / 2, 56, "L", 3);
-      TS(g, "AT ROARING PINES", 160 - textW("AT ROARING PINES") * 2 / 2, 80, "K", 2);
+      signTextC(g, "WRONG TURN", 160, 52, "L", 3, "shadow");
+      signTextC(g, "AT ROARING PINES", 160, 80, "K", 2, "shadow");
     }
   }
 }
@@ -8585,7 +8694,7 @@ function creditItems(withRun) {
   it.push(["gap", 18], ["big", "THANK YOU FOR"], ["big", "ALWAYS AND EVER."], ["gap", 8], ["head", "MERRY CHRISTMAS."], ["gap", 8], ["line", DEDICATION_FROM]);
   return it;
 }
-const CREDIT_H = { big: 14, sub: 9, head: 12, line: 9, cast: 27 };
+const CREDIT_H = { big: 20, sub: 9, head: 12, line: 9, cast: 27 };
 function startCredits(from) {
   if (CREDITS) return;
   hideOverlay();
@@ -8617,7 +8726,7 @@ function drawCredits(g) {
     const y = Math.round(top + it.y);
     it.sy = y + it.h / 2;
     if (y > WORLD_H - 14 || y + it.h < 16) continue;
-    if (it.kind === "big") { const c = textCanvas(it.a, "L", true); g.drawImage(c, 0, 0, c.width, c.height, 160 - Math.floor(c.width), y, c.width * 2, c.height * 2); }
+    if (it.kind === "big") signTextC(g, it.a, 160, y, "L", 2, "shadow");
     else if (it.kind === "sub") TC(g, it.a, 160, y, "K");
     else if (it.kind === "head") { TC(g, it.a, 160, y + 1, "A"); rect(g, 160 - textW(it.a) / 2 - 10, y + 3, 7, 1, "B"); rect(g, 160 + textW(it.a) / 2 + 3, y + 3, 7, 1, "B"); }
     else if (it.kind === "line") TC(g, it.a, 160, y, "K");
@@ -10171,6 +10280,30 @@ function runSelfTest() {
     const said = id => { play({ day: 3, stages: 3, side: id }); return JSON.stringify(epilogue()); };
     const all = [...SIDE_ORDER, ""].map(said), text = JSON.stringify(SIDES) + JSON.stringify(SIDE_ASK) + JSON.stringify(SIDE_ASK_ALL);
     return new Set(all).size === 6 && noDash(text) && /^[\x20-\x7e]*$/.test(text);
+  });
+
+  /* ---- sign letters and music controls ---- */
+  t("sign letters: 7 rows, even widths, no two alike", () => {
+    const ks = Object.keys(SIGN_FONT), rows = ks.map(k => SIGN_FONT[k].split("|"));
+    return rows.every(r => r.length === 7 && r.every(x => x.length === r[0].length && /^[#.]+$/.test(x))) && new Set(Object.values(SIGN_FONT)).size === ks.length && "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789".split("").every(c => SIGN_FONT[c]);
+  });
+  t("stall signs read the same in daylight, at night and in mist", () => {
+    const grab = o => { play(Object.assign({ day: 1, nextEvT: 999, stages: 3 }, o)); if (o.mist) { G.weather.kind = "mist"; G.weather.plan = ["mist", "mist", "mist"]; G.weather.lv = 1; } renderWorld(); return STALL_SIGNS.map(([, x, y, w, h]) => Array.from(WG.getImageData(x, y, w, h).data).join()).join("|"); };
+    const day = grab({ dayTime: 5 });
+    return day === grab({ dayTime: 70 }) && day === grab({ dayTime: 70, mist: true });
+  });
+  t("every sign fits its board and the canvas", () => STALL_SIGNS.every(([s, x, , w]) => signW(s) <= w - 4 && x >= 0 && x + w <= WORLD_W) && signW("WRONG TURN") * 3 < 212 && signW("AT ROARING PINES") * 2 < 212 && SIDE_ORDER.every(id => signW(SIDES[id].end) * 2 + 18 <= WORLD_W));
+  t("music: off, three levels, and the first press never mutes", () => {
+    const was = [Snd.st.music, OPT.music, Snd.st.sfx], row = OPTION_ROWS.find(r => r.id === "music"), seen = [];
+    for (const [v] of row.opts()) { row.set(v); seen.push(row.get() === v && Snd.st.music === (v !== "off") && (v === "off" || Snd.st.vol === MUSIC_VOL[v].v)); }
+    const rising = MUSIC_VOL.soft.v < MUSIC_VOL.on.v && MUSIC_VOL.on.v < MUSIC_VOL.loud.v;
+    Snd.setMusic(true); UI.pressWoke = true; toggleMusic(); const kept = Snd.st.music; toggleMusic(); const off = !Snd.st.music && $("btnMusic").textContent === "MUSIC: OFF" && $("btnMusic").getAttribute("aria-pressed") === "false";
+    toggleMusic(); const on = Snd.st.music && $("btnMusic").textContent === "MUSIC: ON";
+    OPT.music = MUSIC_VOL[was[1]] ? was[1] : "on"; Snd.setMusicVol(MUSIC_VOL[OPT.music].v); Snd.setMusic(was[0]); syncToggleLabels();
+    return seen.length === 4 && seen.every(Boolean) && rising && kept && off && on && Snd.st.sfx === was[2];
+  });
+  t("the title and the pause card both carry a music button", () => {
+    showTitle(); const a = !!$("bMusic"); play(); pauseGame(false); const b = !!$("bMusic") && UI.paused; closeModal(); hideOverlay(); return a && b;
   });
 
   /* ---- put everything back ---- */

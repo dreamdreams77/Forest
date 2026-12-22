@@ -143,7 +143,8 @@ Press **O** or the Options button (title, top bar and pause menu).
 
 - **Difficulty:** Standard is the game as designed. Cozy has a longer day, a lantern that burns 40 percent slower, fewer thieves, wider gold zones and 15 extra gold. Stern has a hungrier lantern, busier thieves and narrower zones, and adds 30 to the score. You can change it during a run, and the easiest setting used is the one that counts. The Daily Detour is always Standard, and a challenge keeps the difficulty it was sent with.
 - **Text speed** (slow, normal, fast, instant) and **text size** (normal, large, huge).
-- **Shake and flashes, music, sound effects, and the CRT screen.**
+- **Music:** off, soft, normal or loud. You hear the change right away, even when you opened Options from the pause menu.
+- **Shake and flashes, sound effects, and the CRT screen.**
 - **Test Controls:** lights up each button on a connected controller and reports keys, clicks and taps, so you can check your own hardware.
 
 ### On a phone
@@ -186,7 +187,8 @@ All audio is synthesized at runtime with the Web Audio API. There are no audio f
 - **Fanfares and jingles:** stage clear, the victory fanfare ahead of the carol, a boss intro, hit, phase and defeat set, the dusk bell, and a short game over jingle.
 - **Cast themes:** Ditche, Sarual and Barnaby each have a short signature phrase that plays when they make a request and again over their epilogue lines.
 - **Text blips:** each speaker types in their own voice, so you can tell who is talking before you read the line.
-- The SFX and Music buttons (and the `M` key) mute each side separately, so blips follow SFX and themes follow Music. Pausing suspends the audio.
+- The SFX and Music buttons (and the `M` key) mute each side separately, so blips follow SFX and themes follow Music. Music has a button on the top bar (phones included), the title and the pause menu, and a volume level in Options. Pausing suspends the audio.
+- Browsers keep a page silent until the first tap, click or key. Until then the title button says **Play Music**, and pressing it starts the music.
 
 ## Display
 
@@ -218,7 +220,7 @@ Any standard gamepad works. The first button press connects it (a small toast co
 
 ## Self test
 
-Open `index.html?selftest` (add `?selftest` to the address). The game runs about 175 checks on itself in the page and shows a PASS or FAIL list: canvas size, palette rules, sprite grids, pure black and white pixels in rendered frames, seeded RNG, starting prices and elasticity, repair costs, recipes and their exact lines, haggle math, mood shifts, perks, request and event caps over many simulated days, journal and hall of fame rules, Detour Plus, Daily Detour, challenge links, the secret code, the screen wipe, the Ridge Gate boss rules, music data and state mapping, save and load, a fake gamepad, the sky at six times of day, the three questlines end to end, fishing from cast to catch, the map, the opening, the credits and every merit badge. It runs in memory, never touches your saved data, and puts the title screen back when it finishes. The result is also in the tab title and in `window.__selftest`.
+Open `index.html?selftest` (add `?selftest` to the address). The game runs about 180 checks on itself in the page and shows a PASS or FAIL list: canvas size, palette rules, sprite grids, pure black and white pixels in rendered frames, seeded RNG, starting prices and elasticity, repair costs, recipes and their exact lines, haggle math, mood shifts, perks, request and event caps over many simulated days, journal and hall of fame rules, Detour Plus, Daily Detour, challenge links, the secret code, the screen wipe, the Ridge Gate boss rules, music data and state mapping, save and load, a fake gamepad, the sky at six times of day, the three questlines end to end, fishing from cast to catch, the map, the opening, the credits and every merit badge. It runs in memory, never touches your saved data, and puts the title screen back when it finishes. The result is also in the tab title and in `window.__selftest`.
 
 ## How it is built
 
@@ -238,6 +240,7 @@ This is deliberately one file with no toolchain. Notes for anyone reading the so
 - **Display:** the 2D canvas is the source of truth. A single pass WebGL shader (NEAREST filtered texture) draws the CRT look on top, and the game falls back to plain 2D when WebGL is missing or lost.
 - **Audio:** every sound is synthesized with the Web Audio API at runtime. Music is data: each track is a tempo, a chord and bass per bar, an arpeggio, a lead melody and drum patterns, played by one lookahead scheduler with crossfades between tracks.
 - **Persistence:** a thin `localStorage` wrapper with an in memory mode, which the self test uses. The save slot is the morning snapshot plus run counters (questlines and the catch log included), validated field by field on load, and older saves without the newer fields still load.
+- **Two pixel fonts:** a 3x5 font for labels and speech, and a 5x7 one for the title and every painted sign, because N, W and M need the extra room. Signs are drawn after the night shading, the lantern light and the mist, so they read the same at any hour.
 - **Writing rule:** the project uses no em dashes or en dashes in code, comments, strings or docs, and the self test checks the page source for them.
 
 ## Debug console
