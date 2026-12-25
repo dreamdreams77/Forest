@@ -106,6 +106,10 @@ At dawn on Day 3 the cast asks who you walk out with. If you reach the Ridge Gat
 - Lose on Day 3 and the loss card adds **Retry With Someone Else**: the same morning, with a different answer.
 - Press Space, click, or tap Next to skip ahead to the score card. The title screen keeps count of the endings you have found, and the scene theater replays them.
 
+### Overheard at the crossroads
+
+Leave the clearing quiet for a while and the cast start bickering among themselves, by day and by dusk. They hush the moment you are busy. Inspecting the same thing twice gets you a second, less helpful opinion. None of it touches the seed, so challenge links and the daily run still play out the same.
+
 ### Merit badges
 
 Thirty seven small honors, kept in local storage between runs: trades, natural 20s, perfect pours, steady hands, flares, shooing, crafts, stats, requests, the three questlines, fishing, the map, the secret code, and a run of escape badges (Not Camping, Express Detour, Decaf Detour, Flawless Gate, Second Wind, Detour Plus, Daily Driver, Small Fortune, Plus One, All Roads Out). A few are secret until you earn them. A toast announces each one. Open the case with **Merit Badges** on the title screen, the Badges button in the journal, or from the victory card, which also lists the badges you earned that run. Filling the whole journal earns the **Gold Edition** journal cover, and earning every badge earns the title of **Chief Warden** and one more epilogue line. Badges never change the numbers of a run.
