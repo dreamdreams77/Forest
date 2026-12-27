@@ -114,6 +114,14 @@ Leave the clearing quiet for a while and the cast start bickering among themselv
 
 On December 31 and January 1 the crew let off fireworks over the pines, on the title screen and through the dusk shift, and the title gains a **Watch The Fireworks** button. Keep the game open at midnight and it counts the last ten seconds in by your own clock. The scene theater replays the party on any night, and adding `?newyear` to the address turns it all on early. Nothing about it changes the run. With shake and flashes off, or reduced motion on, there are fewer bursts and no crackle.
 
+### The Squirrel Derby
+
+Once a day in the market, press **Squirrel Derby** (or **D**, or **DERBY** on the phone bar after your hearing) to put 10 gold on one of four runners. The board shows what each one pays and whether it is fresh, steady or sulking. In the race, cheer while the marker is in the gold: a good cheer is a burst of speed, and a bad one makes him look round to see who is shouting. The day clock stops. The longest shot also pays a Brass Rivet. The race card comes from the run seed and the day, so a shared seed gives everybody the same field. The scene theater runs practice races for free.
+
+### The Night Desk
+
+On November 1 and 2 the crossroads puts up paper flags, marigolds and candles, and the Margin Ghost opens a travel desk for departures only. Ask him about four terrible holidays, or leave a light on the shelf. The title gains a **Visit The Night Desk** button, the market gains **Travel Desk** (or **T**), and the scene theater opens the desk on any night. Adding `?marigold` to the address turns it all on early. Nothing about it changes the run.
+
 ### Merit badges
 
 Thirty seven small honors, kept in local storage between runs: trades, natural 20s, perfect pours, steady hands, flares, shooing, crafts, stats, requests, the three questlines, fishing, the map, the secret code, and a run of escape badges (Not Camping, Express Detour, Decaf Detour, Flawless Gate, Second Wind, Detour Plus, Daily Driver, Small Fortune, Plus One, All Roads Out). A few are secret until you earn them. A toast announces each one. Open the case with **Merit Badges** on the title screen, the Badges button in the journal, or from the victory card, which also lists the badges you earned that run. Filling the whole journal earns the **Gold Edition** journal cover, and earning every badge earns the title of **Chief Warden** and one more epilogue line. Badges never change the numbers of a run.
@@ -183,6 +191,7 @@ No keyboard needed. The scene stays pinned while the controls scroll under it, i
 | W | Map of Roaring Pines |
 | G | Cast a line at the creek (again to reel in before a bite) |
 | H | Call a Tree Law Hearing (arrows, Enter and Escape, or 1 to 4, inside it) |
+| D | Squirrel Derby (arrows and Enter to pick, Space to cheer) |
 | O | Options |
 | Backquote (`~`) | Debug console |
 
@@ -221,7 +230,7 @@ Any standard gamepad works. The first button press connects it (a small toast co
 | Y | Haggle the selected item |
 | LB / RB | Sell / buy the selected item |
 | RT | WAYFINDER FLARE |
-| LT | Tree Law Hearing (inside it, the D-pad picks, A confirms and B goes back) |
+| LT | Tree Law Hearing, then the Squirrel Derby once court is done (inside it, the D-pad picks, A confirms and B goes back) |
 | D-pad or left stick | Up and down pick an item, left and right talk to the cast (in menus they move focus, and A clicks) |
 | Left stick click | Cast a line, or reel in |
 | Right stick click | Map |

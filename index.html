@@ -387,6 +387,8 @@ button{touch-action:manipulation}
         <button id="btnRepair" class="cmd sm" type="button">Repair Waypost</button>
         <button id="btnFish" class="cmd sm" type="button">Cast Line</button>
         <button id="btnCourt" class="cmd sm" type="button">Tree Law Hearing</button>
+        <button id="btnDerby" class="cmd sm" type="button">Squirrel Derby</button>
+        <button id="btnDesk" class="cmd sm" type="button" hidden>Travel Desk</button>
       </div>
       <div class="hint" id="verbHint"></div>
     </div>
@@ -1005,6 +1007,38 @@ const Snd = (() => {
         { c: [57, 61, 64], b: 45, l: [[0, 85, 2], [2, 81, 1], [3, 79, 1], [4, 76, 1], [5, 73, 1], [6, 69, 2]] }
       ]
     },
+    /* a village band that has been told it is a race */
+    derby: {
+      bpm: 176, arp: { p: [0, 2, 1, 2, 0, 2, 1, 2], vol: 0.02, type: "square", oct: 12 },
+      bass: { at: [0, 2, 4, 6], vol: 0.065, len: 0.8, type: "triangle", fifth: true }, lead: { vol: 0.04, type: "square" },
+      drums: { k: "x...x...", s: "..x...x.", h: "xx.xxx.x" },
+      bars: [
+        { c: [60, 65, 69], b: 41, l: [[0, 77, 1], [1, 77, 1], [2, 81, 1], [3, 77, 1], [4, 84, 2], [6, 81, 2]] },
+        { c: [60, 65, 69], b: 41, l: [[0, 82, 1], [1, 81, 1], [2, 79, 1], [3, 77, 1], [4, 76, 2], [6, 72, 2]] },
+        { c: [58, 62, 65], b: 46, l: [[0, 74, 1], [1, 77, 1], [2, 82, 2], [4, 81, 1], [5, 79, 1], [6, 77, 2]] },
+        { c: [60, 64, 67], b: 48, l: [[0, 79, 1], [1, 78, 1], [2, 79, 1], [3, 81, 1], [4, 79, 2], [6, 72, 2]] },
+        { c: [57, 62, 65], b: 50, l: [[0, 86, 2], [2, 81, 1], [3, 77, 1], [4, 74, 2], [6, 77, 2]] },
+        { c: [59, 62, 67], b: 43, l: [[0, 83, 1], [1, 83, 1], [2, 79, 1], [3, 74, 1], [4, 79, 2], [6, 83, 2]] },
+        { c: [58, 64, 67], b: 48, l: [[0, 84, 1], [1, 82, 1], [2, 79, 1], [3, 76, 1], [4, 82, 1], [5, 79, 1], [6, 76, 2]] },
+        { c: [60, 65, 69], b: 41, l: [[0, 77, 1], [1, 81, 1], [2, 84, 1], [3, 81, 1], [4, 77, 2]] }
+      ]
+    },
+    /* the night desk: a slow dance in A minor for people who have all the time there is */
+    marigold: {
+      bpm: 104, pad: 0.018, arp: { p: [0, 1, 2, 1, 0, 2, 1, 2], vol: 0.02, type: "triangle", oct: 12 },
+      bass: { at: [0, 3, 4, 6], vol: 0.07, len: 1.2, type: "triangle" }, lead: { vol: 0.045, type: "triangle" },
+      drums: { k: "x..x..x.", s: "........", h: "..x...x." },
+      bars: [
+        { c: [57, 60, 64], b: 45, l: [[0, 76, 3], [3, 77, 1], [4, 76, 2], [6, 72, 2]] },
+        { c: [57, 60, 64], b: 45, l: [[0, 69, 2], [2, 71, 1], [3, 72, 1], [4, 76, 4]] },
+        { c: [57, 62, 65], b: 38, l: [[0, 77, 3], [3, 76, 1], [4, 74, 2], [6, 69, 2]] },
+        { c: [57, 60, 64], b: 45, l: [[0, 72, 3], [3, 71, 1], [4, 69, 4]] },
+        { c: [53, 57, 60], b: 41, l: [[0, 81, 2], [2, 79, 1], [3, 77, 1], [4, 76, 2], [6, 77, 2]] },
+        { c: [55, 60, 64], b: 48, l: [[0, 79, 3], [3, 77, 1], [4, 76, 2], [6, 72, 2]] },
+        { c: [56, 59, 64], b: 40, l: [[0, 74, 2], [2, 72, 1], [3, 71, 1], [4, 68, 2], [6, 71, 2]] },
+        { c: [57, 60, 64], b: 45, l: [[0, 69, 6]] }
+      ]
+    },
     title: {
       bpm: 76, pad: 0.02, arp: { p: [0, 1, 2, 1, 0, 1, 2, 1], vol: 0.016, type: "sine", oct: 12 },
       bass: { at: [0, 4], vol: 0.06, len: 3.5, type: "triangle", fifth: true }, lead: { vol: 0.045, type: "triangle" },
@@ -1170,6 +1204,7 @@ const Snd = (() => {
     ditche: { f: [380, 520], type: "triangle", dur: 0.045, vol: 0.07, glide: 1.12 },
     sarual: { f: [200, 232], type: "square", dur: 0.022, vol: 0.045, glide: 0.95 },
     barnaby: { f: [110, 150], type: "sawtooth", dur: 0.05, vol: 0.05, glide: 0.9 },
+    ghost: { f: [150, 176], type: "triangle", dur: 0.07, vol: 0.06, glide: 0.86 },
     sys: { f: [900, 1000], type: "sine", dur: 0.02, vol: 0.03, glide: 1 }
   };
   return {
@@ -2396,7 +2431,7 @@ const SHOCKS = [
   { item: "planks", kind: "demand", d: -0.35, region: "MOSSY TOLL BRIDGE", text: "The toll bridge cancels its renovation. Plank demand sags." }
 ];
 const priceDir = (kind, d) => (kind === "supply" ? (d < 0 ? 1 : -1) : (d > 0 ? 1 : -1));
-const SPEAKER_NAME = { warden: "WARDEN", ditche: "DITCHE", sarual: "SARUAL", barnaby: "BARNABY", sys: "CROSSROADS" };
+const SPEAKER_NAME = { warden: "WARDEN", ditche: "DITCHE", sarual: "SARUAL", barnaby: "BARNABY", ghost: "MARGIN GHOST", sys: "CROSSROADS" };
 
 /* =====================================================================
    ECONOMY: mean reverting supply and demand, price chases its equilibrium
@@ -2488,7 +2523,7 @@ function freshGame() {
     evt: null, nextEvT: 12, evToday: { market: 0, dusk: 0 }, lastEvent: "", calm: 0, fogBank: 0, ghostFly: null,
     plus: false, daily: "", vs: null, side: "", sideAll: false, sideSaid: null, perks: {}, boss: null, cup: { step: 0, asked: false, poured: false }, opening: null,
     qs: QS_DEFAULT(), fish: FISH_NEW(), bs: BS_NEW(), newBadges: [],
-    diff: "standard", easiest: "standard", sandbox: false, weather: WEATHER_NEW(), court: COURT_NEW(), battle: null, mimic: MIMIC_NEW(), road: ROAD_NEW()
+    diff: "standard", easiest: "standard", sandbox: false, weather: WEATHER_NEW(), court: COURT_NEW(), battle: null, mimic: MIMIC_NEW(), road: ROAD_NEW(), derby: DERBY_NEW()
   };
 }
 const phase = () => (G.dayTime < MARKET_LEN ? "market" : "dusk");
@@ -3252,6 +3287,7 @@ function talkTo(who) {
       "I don't give a dam, matey. I sell 'em. Very reasonable rates.",
       "When the lantern burns low, the planks belong to the tide. Or to me. Mostly me.",
       "Think ye know Tree Law better than me, matey? Press Tree Law Hearing and prove it on the stump.",
+      "Fancy a flutter, matey? There be a Squirrel Derby behind the stalls. Once a day, ten gold, no refunds, no dignity.",
       "I passed the bar, matey. Then I went back and chewed it.",
       "Yeah, nah, matey. That be legal advice. That'll be six gold.",
       "Me lumber supplier be a real character. Bit wooden. Goes against the grain."
@@ -3331,7 +3367,7 @@ function tryCombine(a, b) {
 function takeSnapshot() {
   G.snapshot = JSON.parse(JSON.stringify({
     gold: G.gold, stock: G.stock, fuel: G.fuel, limit: G.limit, xp: G.xp, stats: G.stats, stages: G.stages,
-    sat: G.sat, crafted: G.crafted, ditcheDisc: G.ditcheDisc, kettle: G.kettle, talkN: G.talkN, signTip: G.signTip, favors: G.favors, cup: G.cup, qs: G.qs, fish: { log: G.fish.log, pity: G.fish.pity, slips: G.fish.slips }, court: G.court, mimic: G.mimic, road: G.road, side: G.side, sideAll: G.sideAll
+    sat: G.sat, crafted: G.crafted, ditcheDisc: G.ditcheDisc, kettle: G.kettle, talkN: G.talkN, signTip: G.signTip, favors: G.favors, cup: G.cup, qs: G.qs, fish: { log: G.fish.log, pity: G.fish.pity, slips: G.fish.slips }, court: G.court, mimic: G.mimic, road: G.road, derby: G.derby, side: G.side, sideAll: G.sideAll
   }));
   G.snapshot.eco = Eco.snapshot();
 }
@@ -3405,7 +3441,7 @@ function retryDay() {
   G.gold = s.gold; G.stock = s.stock; G.limit = s.limit; G.xp = s.xp; G.stats = s.stats; G.stages = s.stages;
   G.sat = s.sat; G.crafted = s.crafted; G.ditcheDisc = s.ditcheDisc; G.kettle = s.kettle; G.talkN = s.talkN; G.signTip = s.signTip; G.favors = s.favors;
   G.cup = s.cup || { step: 0, asked: false, poured: false };
-  G.qs = restoreQs(s.qs); restoreFish(s.fish); G.court = restoreCourt(s.court); G.mimic = restoreMimic(s.mimic); G.road = restoreRoad(s.road);
+  G.qs = restoreQs(s.qs); restoreFish(s.fish); G.court = restoreCourt(s.court); G.mimic = restoreMimic(s.mimic); G.road = restoreRoad(s.road); G.derby = restoreDerby(s.derby);
   G.side = SIDES[s.side] ? s.side : ""; G.sideAll = !!s.sideAll; G.sideSaid = null;
   G.bs.retries++;
   G.perks = {}; checkPerks(true);
@@ -4038,7 +4074,7 @@ const Save = {
       G.gold = s.gold; G.stock = s.stock; G.limit = s.limit; G.xp = s.xp; G.stats = s.stats; G.stages = s.stages;
       G.sat = s.sat; G.crafted = s.crafted; G.ditcheDisc = s.ditcheDisc || 0; G.kettle = s.kettle; G.talkN = s.talkN; G.signTip = s.signTip || 0; G.favors = s.favors;
       G.cup = s.cup ? { step: s.cup.step, asked: !!s.cup.asked, poured: !!s.cup.poured } : { step: 0, asked: false, poured: false };
-      G.qs = restoreQs(s.qs); restoreFish(s.fish); G.court = restoreCourt(s.court); G.mimic = restoreMimic(s.mimic); G.road = restoreRoad(s.road);
+      G.qs = restoreQs(s.qs); restoreFish(s.fish); G.court = restoreCourt(s.court); G.mimic = restoreMimic(s.mimic); G.road = restoreRoad(s.road); G.derby = restoreDerby(s.derby);
       G.side = SIDES[s.side] ? s.side : ""; G.sideAll = !!s.sideAll;
       G.bs = Object.assign(BS_NEW(), d.c.bs || {});
       G.fuel = d.retry ? Math.max(s.fuel, 75) : s.fuel;
@@ -5961,7 +5997,7 @@ function nookTick(dt) {
   N.t += dt;
   if (N.ask) N.ask.t += dt;
   if (N.big) N.big.t += dt;
-  if (N.kind === "mimic") mimicTick(dt); else if (N.kind === "route") routeTick(dt);
+  if (N.kind === "mimic") mimicTick(dt); else if (N.kind === "route") routeTick(dt); else if (N.kind === "derby") derbyTick(dt); else if (N.kind === "desk") deskTick();
 }
 
 /* ---------- one: the fire that asks ---------- */
@@ -6319,6 +6355,7 @@ function nookPress() {
   if (N.kind === "mimic") mimicPress();
   else if (N.ask) nookPick(N.ask.cur);
   else if (N.kind === "route") routePress();
+  else if (N.kind === "derby") derbyPress();
   else if (N.big) bigDone();
 }
 function nookBack() {
@@ -6380,16 +6417,19 @@ function nookBoard() {
 }
 function nookQuick(btn) {
   const N = NOOK;
-  if (N.ask) return { mode: "ask" + N.ask.text + (N.yes || 0), row: N.ask.opts.map((o, i) => btn(o, true, () => nookPick(i))) };
+  if (N.ask) return { mode: "ask" + N.ask.text + (N.yes || 0), row: N.ask.opts.map((o, i) => btn(N.ask.tags ? N.ask.tags[i] : o, true, () => nookPick(i))) };
   if (N.kind === "mimic") return N.phase === "menu" ? { mode: "bite", row: MIMIC_CMDS.map(c => btn(c.name, mimicCan(c.id), () => mimicDo(c.id))) } : { mode: "bitten", hold: btn(N.phase === "act" ? "NEXT" : "...", N.phase === "act", mimicPress), row: [] };
   if (N.big) return { mode: "big", hold: btn("NEXT", N.big.t >= BIG_WAIT, bigDone), row: [] };
   if (N.kind === "route") return routeQuick(btn);
+  if (N.kind === "derby") return derbyQuick(btn);
   return null;
 }
-const nookGoal = () => (NOOK.kind === "mimic" ? "<b>THE LOOSE CRATE:</b> Bonk it, Feed it, or Guard against the next bite. Being bitten fills the Limit bar." : NOOK.kind === "route" ? "<b>ROUTE 12:</b> the sign it carries is its next move. Dam the rocks, object to a toll or a dead end, and keep the coffee coming. Losing costs nothing." : "");
+const nookGoal = () => (NOOK.kind === "mimic" ? "<b>THE LOOSE CRATE:</b> Bonk it, Feed it, or Guard against the next bite. Being bitten fills the Limit bar." : NOOK.kind === "route" ? "<b>ROUTE 12:</b> the sign it carries is its next move. Dam the rocks, object to a toll or a dead end, and keep the coffee coming. Losing costs nothing." : NOOK.kind === "derby" ? "<b>SQUIRREL DERBY:</b> fresh runs fast, sulking runs slow. Cheer when the marker is in the gold. Too soon and he looks round." : NOOK.kind === "desk" ? "<b>THE NIGHT DESK:</b> ask about a trip, or leave a light." : "");
 function nookMusic() {
   if (NOOK.kind === "mimic") return NOOK.result === "won" ? "victory" : "boss";
   if (NOOK.kind === "route") return NOOK.result === "won" ? "victory" : "route";
+  if (NOOK.kind === "derby") return "derby";
+  if (NOOK.kind === "desk") return "marigold";
   if (NOOK.kind === "fire" || NOOK.kind === "road") return phase() === "dusk" ? "dusk" : "market";
   return NOOK.open ? "nook" : null;
 }
@@ -6476,7 +6516,7 @@ function drawAsk(g, t) {
 function drawNook(g, t) {
   if (!nookFull()) return false;
   const N = NOOK;
-  if (N.kind === "mimic") drawMimic(g, t); else if (N.kind === "camp") drawCamp(g, t); else if (N.kind === "route") drawRoute(g, t); else drawRoom(g, t);
+  if (N.kind === "mimic") drawMimic(g, t); else if (N.kind === "camp") drawCamp(g, t); else if (N.kind === "route") drawRoute(g, t); else if (N.kind === "derby") drawDerby(g, t); else if (N.kind === "desk") drawDesk(g, t); else drawRoom(g, t);
   FX.drawParts(g); FX.drawRings(g);
   if (N.big) drawBig2(g, t);
   drawAsk(g, t);
@@ -7306,6 +7346,7 @@ const BANTER = {
     [["barnaby", "Me cousin built a dam out of old furniture."], ["warden", "Was it any good?"], ["barnaby", "It held up. Very supportive. Mostly chairs."]],
     [["warden", "Is anything in this forest going to try to kill me?"], ["barnaby", "Nah, mate. Well. Yeah. But they be shy."]],
     [["ditche", "Your coat is very brave, darling."], ["warden", "Thank you."], ["ditche", "It was not a compliment. It was a eulogy."]],
+    [["barnaby", "I have a sure thing in the Derby."], ["ditche", "You own the squirrel, darling."], ["barnaby", "Aye. And I'm still not sure."]],
     [["sarual", "I have alphabetized the queue."], ["warden", "There is only me."], ["sarual", "Yes. You are now at the back of it."]],
     [["barnaby", "What do ye call a boomerang that won't come back?"], ["sarual", "A stick."], ["barnaby", "Evidence, matey. I call it evidence."]],
     [["warden", "I am not one to complain."], ["sarual", "You have nine complaints on file."], ["warden", "I am not one to complain once."]]
@@ -7505,6 +7546,398 @@ function playNewYear(fromTitle) {
   Dlg.cutscene(NY_LINES.map(l => [l[0], l[1], !!l[2]]), endScene);
 }
 
+/* =====================================================================
+   THE SQUIRREL DERBY: once a day, behind the stalls, on the small stage.
+   Read the form, back a runner for ten gold, then cheer on the breath.
+   The day clock stops. The field comes from the run seed and the day, on
+   its own stream, so the market never notices and a shared seed gives
+   everybody the same race card.
+   ===================================================================== */
+const DERBY_NEW = () => ({ day: 0, wins: 0 });
+const restoreDerby = d => (d && typeof d === "object" ? { day: clamp(d.day | 0, 0, 3), wins: clamp(d.wins | 0, 0, 9) } : DERBY_NEW());
+const DERBY_STAKE = 10;
+const DERBY = [
+  { id: "nuts", name: "NUTS AND BOLTS", pays: 20, v: 8.3, wild: 0.24, bib: "R" },
+  { id: "tail", name: "TAIL RISK", pays: 30, v: 8.0, wild: 0.55, bib: "L" },
+  { id: "snack", name: "SNACK BREAK", pays: 35, v: 8.85, wild: 0.3, bib: "M" },
+  { id: "horse", name: "LEGALLY A HORSE", pays: 50, v: 7.22, wild: 0.32, bib: "K" }
+];
+const DERBY_FORM = { fresh: 1.035, steady: 1, sulking: 0.96 };
+const DERBY_CHEER = { lo: 0.7, hi: 0.93, time: 1.2, push: 1.15, last: 0.7 };
+const derbyOpen = () => nookFree() && phase() === "market" && G.derby.day !== G.day;
+const DERBY_HELLO = [
+  ["barnaby", "Welcome to the Squirrel Derby, matey. The sport of kings. Kings with very low standards."],
+  ["sarual", "It is licensed. I licensed it. I have regretted it in writing."]
+];
+const DERBY_BACK = [
+  ["The form be on the board. The form be mostly guesswork.", "barnaby"],
+  ["They be warmed up, matey. One of them be asleep, but warm.", "barnaby"],
+  ["Place your bets, darling. I have none. I dress for the winner either way.", "ditche"]
+];
+const DERBY_CHAT = [
+  "THEY BE RUNNING LEFT TO RIGHT, WHICH BE THE PLAN.", "WHAT A RACE. I CANNOT TELL THEM APART.", "THE CROWD GOES MILD.",
+  "BEAUTIFUL FORM. TERRIBLE MANNERS.", "SOMEBODY HAS DROPPED A NUT. DO NOT LOOK, LADS.", "THE GOING BE GOOD. THE STAYING BE POOR.", "I HAVE SEEN FASTER PAPERWORK."
+];
+function derbyRng(seed, day) { return mulberry32((seed ^ Math.imul(day + 7, 2246822519) ^ 0xDE4B) >>> 0); }
+function derbyCard(r) {
+  const forms = ["fresh", "steady", "steady", "sulking"];
+  for (let i = 3; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [forms[i], forms[j]] = [forms[j], forms[i]]; }
+  return DERBY.map((d, i) => ({ i, form: forms[i], pos: 0, seg: 0, k: 1, stop: 0, ate: false, late: 62 + r() * 14, push: 0, look: 0, hop: r(), done: 0 }));
+}
+function startDerby(theater) {
+  if (!theater && !derbyOpen()) {
+    if (G && G.state === "play" && phase() !== "market") say("barnaby", "No racing after dusk, matey. They be nocturnal, and they get ideas.");
+    else if (G && G.state === "play" && G.derby.day === G.day) say("barnaby", "One race a day, matey. The athletes be having a lie down.");
+    Snd.fx.error(); return false;
+  }
+  if (!theater && G.gold < DERBY_STAKE) { say("barnaby", "It be ten gold a ticket, matey. I would lend it to ye, but I have met ye."); Snd.fx.error(); return false; }
+  nookOpen("derby", theater ? endScene : null);
+  Dlg.clear(); FX.clear();
+  const r = derbyRng(theater ? Math.floor(crand() * 1e9) : RNG.seed, G.day);
+  Object.assign(NOOK, { open: true, phase: "talk", r, run: derbyCard(r), pick: -1, tm: 0, breath: 0, hits: 0, cheers: 0, streak: 0, note: "", noteT: 0, msg: "", mt: 0, lead: -1, won: -1, chat: crand() * 9 | 0 });
+  const first = theater || !G.derby.wins && G.day === 1;
+  nookSay(first ? DERBY_HELLO : [quipDerby()], derbyAsk);
+  return true;
+}
+function quipDerby() { const q = DERBY_BACK[Math.floor(crand() * DERBY_BACK.length)]; return [q[1], q[0]]; }
+function derbyAsk() {
+  NOOK.phase = "pick";
+  nookAsk("TEN GOLD. WHO DO YOU LIKE?", DERBY.map((d, i) => d.name + ", " + NOOK.run[i].form.toUpperCase() + ", PAYS " + d.pays).concat(["JUST LOOKING"]), i => {
+    if (i >= DERBY.length) { const box = G.sandbox; nookLeave(); if (!box) say("warden", "I only came to look. I looked. It was a lot."); return; }
+    derbyBet(i);
+  }, { no: DERBY.length, y: 44, tags: ["1 NUTS", "2 TAIL", "3 SNACK", "4 HORSE", "JUST LOOK"] });
+}
+function derbyBet(i) {
+  const N = NOOK;
+  N.pick = i; N.phase = "gates"; N.tm = 0;
+  G.gold -= DERBY_STAKE; G.derby.day = G.day;
+  Snd.fx.coin(); uiDirty.all = true;
+  derbyCall("TEN GOLD ON " + DERBY[i].name + ". BRAVE. THEY BE GOING INTO THE GATES.");
+}
+function derbyCall(s) { NOOK.msg = s; NOOK.mt = 0; say("barnaby", courtSentence(s), false, true); }
+/* one step for one runner. Everything random comes from the race stream, and nothing here draws. */
+function derbyRun(m, dt, r) {
+  const d = DERBY[m.i];
+  m.push = Math.max(0, m.push - dt); m.look = Math.max(0, m.look - dt);
+  if (m.stop > 0) { m.stop -= dt; return; }
+  m.seg -= dt;
+  if (m.seg <= 0) {
+    m.seg = 0.7; m.k = 1 + (r() * 2 - 1) * d.wild;
+    if (d.id === "snack" && !m.ate && m.pos > 28 && r() < 0.17) { m.ate = true; m.stop = 1.35; return; }
+  }
+  let v = d.v * DERBY_FORM[m.form] * m.k;
+  if (d.id === "horse" && m.pos > m.late) v *= 1.42;
+  if (m.look > 0) v *= 0.35;
+  if (m.push > 0) v += DERBY_CHEER.push;
+  m.pos += v * dt; m.hop += v * dt * 0.42;
+}
+function derbyCheer() {
+  const N = NOOK;
+  if (N.phase !== "race" || N.pick < 0) return;
+  const m = N.run[N.pick], b = N.breath;
+  if (m.look > 0) return;
+  N.cheers++; N.breath = 0;
+  if (b >= DERBY_CHEER.lo && b <= DERBY_CHEER.hi) {
+    N.hits++; N.streak++; m.push = DERBY_CHEER.last; m.stop = Math.min(m.stop, 0.2);
+    derbyNote(N.streak >= 4 ? "ROARING!" : N.streak >= 2 ? "GO ON!" : "GOOD CHEER"); Snd.fx.shoo();
+    FX.sparkBurst(derbyX(m) + 6, derbyY(m.i) - 6, 8, 0.6);
+  } else {
+    N.streak = 0; m.look = 0.28;
+    derbyNote(b < DERBY_CHEER.lo ? "TOO SOON. HE LOOKS ROUND." : "TOO LATE. WHEEZE."); Snd.fx.back();
+  }
+}
+function derbyNote(s) { NOOK.note = s; NOOK.noteT = 0.9; }
+const derbyX = m => 20 + Math.min(104, m.pos) * 2.36;
+const derbyY = i => 94 + i * 17;
+function derbyTick(dt) {
+  const N = NOOK;
+  N.tm += dt; N.mt += dt; N.noteT = Math.max(0, N.noteT - dt);
+  if (N.phase === "gates") { if (N.tm > 2.6) { N.phase = "race"; N.tm = 0; N.breath = 0; Snd.fx.bell(1); derbyCall("AND THEY BE OFF! ONE OF THEM BE OFF ENTIRELY."); } return; }
+  if (N.phase === "finish") { if (N.tm > 1.8) derbyResult(); return; }
+  if (N.phase !== "race") return;
+  N.breath += dt / (DERBY_CHEER.time * (N.streak >= 4 ? 0.86 : 1));
+  if (N.breath > 1) { N.breath = 0; N.streak = 0; }
+  for (const m of N.run) {
+    const was = m.stop, hop = Math.floor(m.hop * 2);
+    derbyRun(m, dt, N.r);
+    if (m.stop > 0 && was <= 0) derbyCall("SNACK BREAK HAS STOPPED FOR A SNACK. THE CLUE WAS THERE.");
+    if (Math.floor(m.hop * 2) !== hop && crand() < 0.4) FX.dust(derbyX(m), derbyY(m.i) + 1, 1);
+  }
+  const by = [...N.run].sort((a, b) => b.pos - a.pos), top = by[0];
+  if (N.mt > 2.6 && top.pos < 92) {
+    if (N.lead !== top.i && top.pos > 12) { N.lead = top.i; derbyCall(DERBY[top.i].name + quip("dlead", [" TAKES THE LEAD!", " HITS THE FRONT, AND ALSO A SHRUB!", " LEADS BY A WHISKER!"])); }
+    else if (N.run[3].pos > N.run[3].late && !N.gallop) { N.gallop = true; derbyCall("LEGALLY A HORSE HAS REMEMBERED HE IS LEGALLY A HORSE!"); }
+    else if (N.mt > 3.4) derbyCall(DERBY_CHAT[N.chat++ % DERBY_CHAT.length]);
+  }
+  if (top.pos >= 100) {
+    N.won = top.i; N.phase = "finish"; N.tm = 0; N.photo = top.pos - by[1].pos < 1.6;
+    Snd.fx.bell(1); FX.sparkBurst(derbyX(top) + 6, derbyY(top.i) - 6, 24, 1);
+    derbyCall(N.photo ? "PHOTO FINISH! THE PHOTO BE MOSTLY OF ME THUMB. " + DERBY[top.i].name + "!" : DERBY[top.i].name + " WINS! HE DOES NOT KNOW WHAT HE HAS WON!");
+  }
+}
+function derbyResult() {
+  const N = NOOK, win = N.won === N.pick, d = DERBY[N.pick], long = win && d.pays >= 50;
+  N.phase = "after";
+  if (win) {
+    G.gold += d.pays; G.derby.wins++; Snd.fx.fanfare(); Snd.fx.coin();
+    if (long) G.stock.rivets++;
+  } else Snd.fx.bad();
+  gainXp(win ? 12 : 4); uiDirty.all = true;
+  const lines = win ? [
+    ["barnaby", d.pays + " gold to the Warden." + (long ? " And a Brass Rivet. The squirrel had it on him. Do not ask." : " Paid in full. Counted twice. Kept nothing. It hurt.")],
+    quip("dwin", [["warden", "I would like to thank the squirrel. He would like to thank nobody. He has left."], ["ditche", "A winner, darling. Try not to look so surprised, it dates you."], ["sarual", "Winnings recorded. So is the shouting."]])
+  ] : [
+    quip("dlose", [["warden", "I have seen glaciers with more urgency. I still love him."], ["barnaby", "Hard luck, matey. He ran his heart out. Then he ran the wrong way."], ["warden", "He came home in his own time. I respect that in an athlete."]]),
+    quip("dlose2", [["sarual", "Ten gold, filed under entertainment. I have put a question mark."], ["ditche", "Chin up, darling. You backed a squirrel. This was always one of the outcomes."]])
+  ];
+  nookSay(lines, () => {
+    if (!G.sandbox) { nookLeave(); return; }
+    nookAsk("ONE MORE RACE?", ["GO ON THEN", "THAT WILL DO"], i => { if (i) { nookLeave(); return; } G.gold = 100; const b = NOOK.back; NOOK = null; G.state = "cut"; startDerby(true); NOOK.back = b; }, { no: 1 });
+  });
+}
+function derbyPress() { if (NOOK.phase === "race") derbyCheer(); }
+function derbyQuick(btn) {
+  const N = NOOK;
+  return { mode: "derby" + N.phase, hold: btn(N.phase === "race" ? "CHEER IN THE GOLD" : "...", N.phase === "race", derbyCheer), row: [] };
+}
+function playDerby() { sandboxGame({ state: "cut", stages: 1, day: 1, dayTime: 20, gold: 100 }); G.weather.lv = 0; UI.scene = "derby"; hideOverlay(); startDerby(true); }
+
+/* ---------- drawing the track: palette colors, whole pixels ---------- */
+let DERBY_BG = null;
+function bakeDerby() {
+  if (DERBY_BG) return DERBY_BG;
+  const [c, g] = mkCanvas(WORLD_W, WORLD_H);
+  bakeGlade(g, 0.4, 4242);
+  /* the stand: one log, best seats in the house, only seats in the house */
+  rect(g, 78, 70, 116, 7, "W"); rect(g, 78, 70, 116, 1, "C"); rect(g, 78, 76, 116, 1, "O"); rect(g, 190, 70, 4, 7, "C"); dot(g, 192, 73, "D");
+  /* a notice about birds */
+  rect(g, 232, 62, 2, 17, "D"); rect(g, 296, 62, 2, 17, "D"); rect(g, 224, 40, 84, 24, "O"); rect(g, 225, 41, 82, 22, "W"); rect(g, 225, 41, 82, 1, "C");
+  TC(g, "NO BIRDS.", 266, 45, "L", false); TC(g, "WE HAVE BEEN", 266, 51, "K", false); TC(g, "OVER THIS.", 266, 57, "K", false);
+  /* the lanes */
+  for (let y = 80; y < 156; y++) for (let x = 0; x < WORLD_W; x++) {
+    const n = vnoise(x * 0.09, y * 0.3) * 0.6 + bayerAt(x, y) * 0.5;
+    dot(g, x, y, y < 82 || y > 153 ? "P" : n < 0.3 ? "P" : n < 0.8 ? "T" : "M");
+  }
+  for (let i = 0; i <= 4; i++) { const y = 80 + i * 17 + (i === 4 ? 5 : 0); for (let x = 0; x < WORLD_W; x += 8) rect(g, x, y, 5, 1, "K"); }
+  for (let y = 81; y < 154; y += 3) for (let k = 0; k < 3; k++) rect(g, 268 + k * 3, y, 3, 3, ((y / 3 | 0) + k) % 2 ? "K" : "O");
+  rect(g, 14, 81, 2, 73, "K");
+  DERBY_BG = c;
+  return c;
+}
+function drawDerby(g, t) {
+  const N = NOOK;
+  g.drawImage(bakeDerby(), 0, 0);
+  const up = N.phase === "race" || N.phase === "finish", bob = k => (up && Math.sin(t * 9 + k) > 0.2 ? 2 : 0);
+  drawChar(g, "ditche", 88, 48 - bob(1), { beat: Math.floor(t * 2) & 1 }); drawChar(g, "sarual", 112, 48, {}); drawChar(g, "warden", 136, 48 - bob(3), {});
+  drawSmall(g, "ghost", 166, 56 - Math.round(Math.sin(t * 2) * 2), false);
+  /* Barnaby and his megaphone, which is a traffic cone */
+  drawChar(g, "barnaby", 30, 52 - bob(5), { flip: true });
+  for (let k = 0; k < 6; k++) rect(g, 45 + k, 62 - (k >> 1) - bob(5), 1, 3 + (k >> 1) * 2, k % 3 === 2 ? "K" : "B");
+  for (const m of [...N.run]) {
+    const d = DERBY[m.i], x = derbyX(m), y = derbyY(m.i), hop = up && m.stop <= 0 ? Math.abs(Math.round(Math.sin(m.hop * 6.283) * 3)) : 0, mine = m.i === N.pick;
+    contactShadow(g, x + 6, y + 1, 6 - (hop >> 1));
+    if (mine) { const yy = y - 21 - hop - (Math.floor(t * 4) & 1); for (let k = 0; k < 3; k++) rect(g, x + 4 + k, yy + k, 5 - k * 2, 1, "L"); }
+    drawSmall(g, "squirrel", x, y - 11 - hop, m.look <= 0);
+    rect(g, x + 4, y - 6 - hop, 5, 5, "O"); rect(g, x + 4, y - 6 - hop, 5, 4, d.bib); T(g, String(m.i + 1), x + 5, y - 6 - hop, d.bib === "R" ? "K" : "O", false);
+    if (d.id === "horse") { rect(g, x + 1, y - 14 - hop, 6, 2, "D"); rect(g, x, y - 12 - hop, 2, 3, "D"); }
+    if (m.stop > 0) { rect(g, x + 13, y - 5, 3, 3, "B"); rect(g, x + 13, y - 6, 3, 1, "D"); TC(g, "MUNCH", x + 7, y - 19, "K"); }
+    if (m.push > 0) for (let k = 0; k < 3; k++) rect(g, x - 5 - k * 4 - (Math.floor(t * 20) % 3), y - 8 + k * 3, 4, 1, "L");
+  }
+  drawWin(g, 3, 2, 314, 20);
+  if (N.msg && N.phase !== "talk" && N.phase !== "pick") wrapText(N.msg.slice(0, Math.floor(N.mt * 70)), 74).slice(0, 2).forEach((l, i) => T(g, l, 9, 5 + i * 8, "K"));
+  else TC(g, "THE ROARING PINES SQUIRREL DERBY", 160, 9, "L");
+  if (N.pick >= 0) {
+    drawWin(g, 3, 157, 314, 21);
+    T(g, "YOURS: " + DERBY[N.pick].name, 10, 161, "L"); T(g, N.noteT > 0 ? N.note : N.phase === "race" ? kt("SPACE OR CLICK IN THE GOLD", "TAP IN THE GOLD") : "", 10, 169, N.noteT > 0 && N.streak ? "L" : "K");
+    const x = 150, w = 156; rect(g, x, 163, w, 9, "O"); rect(g, x + 1, 164, w - 2, 7, "S");
+    rect(g, x + Math.round(w * DERBY_CHEER.lo), 164, Math.round(w * (DERBY_CHEER.hi - DERBY_CHEER.lo)), 7, "A"); rect(g, x + Math.round(w * DERBY_CHEER.lo), 164, Math.round(w * (DERBY_CHEER.hi - DERBY_CHEER.lo)), 2, "L");
+    if (N.phase === "race") rect(g, x + 1 + Math.round((w - 5) * N.breath), 162, 3, 11, "K");
+  }
+}
+
+/* =====================================================================
+   THE NIGHT DESK: on November 1 and 2 the crossroads remembers people.
+   Paper flags go up, marigolds and candles come out, and the Margin Ghost
+   opens a travel desk for departures only. It changes nothing in a run.
+   The scene theater replays it any night, and ?marigold turns it on early.
+   ===================================================================== */
+const DOD_FORCE = /[?&]marigold\b/.test(location.search);
+const dodDate = d => d.getMonth() === 10 && d.getDate() <= 2;
+const DOD = { on: DOD_FORCE || dodDate(LAMP.now()), acc: 0, said: null };
+function dodTick(dt) {
+  DOD.acc -= dt;
+  if (DOD.acc <= 0) { DOD.acc = 0.5; DOD.on = DOD_FORCE || dodDate(LAMP.now()); }
+  if (DOD.on && G.state === "play" && !G.sandbox && DOD.said !== G && phase() === "market" && banterQuiet()) {
+    DOD.said = G;
+    say("sarual", "The Margin Ghost has opened a travel desk. He has no license, and no legs. The Travel Desk button will find him.");
+  }
+}
+const DESK_HELLO = [
+  ["sys", "There is a desk between the pines that was not there before. A lamp, a bell, and a ghost in a very good mood.", true],
+  ["ghost", "Evening. Margin Travel. We handle departures. Strictly departures."],
+  ["warden", "I am only after directions home."],
+  ["ghost", "They all are, friend. Have a seat. Not that one. That one is a customer."]
+];
+const DESK_TRIPS = [
+  { id: "train", name: "THE EXPRESS TRAIN", lines: [
+    ["ghost", "The express. Sleeper car, club soda, no stops. It is for people who were very, very good."],
+    ["warden", "How good is very good?"],
+    ["ghost", "Have you ever returned a shopping cart in the rain?"],
+    ["warden", "Once."],
+    ["ghost", "Then you may hold the brochure. Do not open it."]] },
+  { id: "car", name: "THE LONG WAY, BY CAR", lines: [
+    ["ghost", "South, by car. Bone white interior. Runs on spite and premium."],
+    ["warden", "Does it have cup holders?"],
+    ["ghost", "It has one cup holder, friend. It is the saddest part of the car."],
+    ["warden", "I took one wrong turn in a car. I would rather not pay for another."]] },
+  { id: "lake", name: "THE LAKESIDE PACKAGE", lines: [
+    ["ghost", "Fresh air. A tent. A lake."],
+    ["warden", "No."],
+    ["ghost", "There is a sing along."],
+    ["warden", "I would rather be dead."],
+    ["ghost", "That can be arranged. That is the entire business."]] },
+  { id: "stick", name: "THE WALKING STICK", lines: [
+    ["ghost", "The economy package. One stick, with a compass in the handle. Four years, on foot."],
+    ["warden", "Four years? I have managed three days, and I am mostly mug."],
+    ["ghost", "Everybody says that. Then they ask about shortcuts."],
+    ["warden", "Is there a shortcut?"],
+    ["ghost", "There is always a shortcut, friend. That is how I get customers."]] }
+];
+const DESK_LIGHT = [
+  ["sys", "Beside the desk is a shelf of marigolds and small lights. People have left things. A rivet. A teaspoon. A very old map.", true],
+  ["ghost", "This part is free. You light one for somebody you would like to see again. Or somebody you just like."],
+  ["warden", "The Warden sets down the empty mug, and lights one.", true, 1],
+  ["ditche", "One for the woman who taught me to pour, darling. Her coffee was dreadful. I would give anything.", false, 2],
+  ["barnaby", "One for me old mum. She always said look at them teeth. She were right about the teeth.", false, 3],
+  ["sarual", "One. I have left the reason blank. I have never left a box blank before.", false, 4],
+  ["ghost", "That is the whole trick. Nobody is properly gone while somebody still puts the kettle on for them."],
+  ["warden", "Same time next year?"],
+  ["ghost", "I will be here. I am always here. It is a real problem."]
+];
+function startDesk(theater) {
+  if (!theater && !(DOD.on && nookFree())) { Snd.fx.error(); return false; }
+  nookOpen("desk", theater ? endScene : null);
+  Dlg.clear(); FX.clear();
+  Object.assign(NOOK, { open: true, seen: {}, card: "", lit: 0, say: null });
+  Snd.fx.bell(1);
+  deskSay(DESK_HELLO, deskAsk);
+  return true;
+}
+/* the shelf fills up as the lines go by, so remember which script is running */
+function deskSay(lines, then) { NOOK.say = lines; nookSay(lines, () => { NOOK.say = null; NOOK.card = ""; then(); }); }
+function deskAsk() {
+  const N = NOOK, opts = DESK_TRIPS.map(d => d.name).concat(["LEAVE A LIGHT", "GOOD NIGHT"]);
+  nookAsk("WHERE TO, FRIEND?", opts, i => {
+    if (i < DESK_TRIPS.length) { const d = DESK_TRIPS[i]; N.card = d.id; N.seen[d.id] = true; deskSay(d.lines, deskAsk); }
+    else if (i === DESK_TRIPS.length) deskSay(DESK_LIGHT, nookLeave);
+    else { N.card = ""; deskSay([["ghost", "Mind how you go. Or do not. It is good for business."]], nookLeave); }
+  }, { no: 5, y: 26, tags: ["TRAIN", "CAR", "LAKE", "STICK", "LIGHT", "BYE"], cur: DESK_TRIPS.every(d => N.seen[d.id]) ? 4 : 0 });
+}
+function deskTick() {
+  const N = NOOK;
+  if (N.say === DESK_LIGHT && Dlg.cut) { const n = (DESK_LIGHT[Dlg.cut.i] || [])[3]; if (n && n > N.lit) { N.lit = n; Snd.fx.wish(); FX.sparkBurst(deskCandle(n - 1), 82, 10, 0.4); } }
+}
+function playDesk(fromTitle) { sandboxGame({ state: "cut", stages: 1, day: 2, dayTime: 70 }); G.weather.lv = 0; UI.scene = "desk"; UI.sceneHome = !!fromTitle; hideOverlay(); startDesk(true); }
+
+/* ---------- drawing: flowers, flags and flames ---------- */
+function drawMarigold(g, x, y, k) { x = rnd(x); y = rnd(y); rect(g, x - 1, y, 3, 1, "A"); rect(g, x, y - 1, 1, 3, "A"); dot(g, x - 1, y - 1, "B"); dot(g, x + 1, y - 1, k ? "L" : "B"); dot(g, x - 1, y + 1, "B"); dot(g, x + 1, y + 1, "B"); dot(g, x, y, "L"); }
+function drawCandle(g, x, y, t, h, col) {
+  x = rnd(x); y = rnd(y); h = h || 5;
+  for (let j = -7; j <= 7; j++) for (let i = -7; i <= 7; i++) { const d = Math.hypot(i, j); if (d < 7 && bayerAt(x + i, y - h - 2 + j) < (1 - d / 7) * (0.5 + 0.12 * Math.sin(t * 9 + x))) dot(g, x + i, y - h - 2 + j, "A"); }
+  rect(g, x - 1, y - h, 3, h, col || "K"); rect(g, x + 1, y - h, 1, h, "E");
+  const f = Math.floor(t * 8 + x) % 3; dot(g, x, y - h - 1, "R"); rect(g, x, y - h - 3, 1, 2, "L"); dot(g, x + (f === 1 ? 1 : f === 2 ? -1 : 0), y - h - 3, "A"); if (f) dot(g, x, y - h - 4, "L");
+}
+/* cut paper flags on a string that sags in the middle and stirs a little */
+function drawFlags(g, t, y0, sag, x0, x1) {
+  const n = Math.floor((x1 - x0) / 17), cols = "RAKMBL";
+  const at = x => y0 + sag * (1 - Math.pow((x - (x0 + x1) / 2) / ((x1 - x0) / 2), 2));
+  for (let x = x0; x <= x1; x++) dot(g, x, at(x), "S");
+  for (let i = 0; i < n; i++) {
+    const x = x0 + 4 + i * 17, y = rnd(at(x + 6)) + 1, c = cols[i % 6], w = Math.sin(t * 1.7 + i * 0.9) > 0.4 ? 1 : 0;
+    rect(g, x, y, 12, 5, c); rect(g, x + w, y + 5, 12, 4, c);
+    for (let k = 0; k < 4; k++) rect(g, x + w + k * 3, y + 9, 2, 1, c);
+    const o = "O";
+    if (i % 3 === 0) { rect(g, x + 4, y + 2, 4, 3, o); dot(g, x + 5, y + 3, c); rect(g, x + w + 5, y + 6, 2, 1, o); }
+    else if (i % 3 === 1) { dot(g, x + 6, y + 2, o); rect(g, x + 5, y + 3, 3, 1, o); dot(g, x + 6, y + 4, o); dot(g, x + w + 2, y + 6, o); dot(g, x + w + 9, y + 6, o); }
+    else { for (let k = 0; k < 3; k++) dot(g, x + 2 + k * 4, y + 2, o); for (let k = 0; k < 3; k++) dot(g, x + w + 2 + k * 4, y + 6, o); }
+  }
+}
+/* the crossroads, dressed for the night */
+function drawMarigolds(g, t) {
+  if (!DOD.on || UI.scene || G.state === "victory") return;
+  drawFlags(g, t, G.state === "title" ? 78 : 22, 9, 14, 306);
+  for (let i = 0; i < 9; i++) { drawMarigold(g, 20 + i * 5, 135 + (i % 2), i % 3 === 0); if (i < 8) drawMarigold(g, 70 + i * 5, 137 + (i % 2), i % 3 === 1); }
+  for (const [x, y] of [[148, 158], [170, 158], [188, 160], [222, 160]]) { drawCandle(g, x, y, t, 5); drawMarigold(g, x - 4, y, true); drawMarigold(g, x + 4, y, false); }
+}
+const deskCandle = i => 226 + i * 18;
+let DESK_BG = null;
+function bakeDesk() {
+  if (DESK_BG) return DESK_BG;
+  const [c, g] = mkCanvas(WORLD_W, WORLD_H);
+  bakeGlade(g, 0.95, 112); darkness(g, 0.2);
+  /* an arch of flowers over a path nobody walks twice */
+  for (let i = 0; i <= 64; i++) { const a = Math.PI * i / 64, x = 104 - Math.cos(a) * 84, y = 124 - Math.sin(a) * 88; for (let k = 0; k < 3; k++) drawMarigold(g, x + hash2(i, k) * 7 - 3, y + hash2(i, k + 5) * 7 - 3, k === 0); if (i % 5 === 0) rect(g, x + 3, y + 3, 3, 1, "M"); }
+  /* the desk */
+  rect(g, 58, 112, 92, 4, "C"); rect(g, 58, 112, 92, 1, "K"); rect(g, 62, 116, 84, 28, "D"); rect(g, 62, 116, 84, 2, "O"); for (let x = 70; x < 142; x += 18) { rect(g, x, 121, 14, 19, "O"); rect(g, x + 1, 122, 12, 17, "W"); }
+  TC(g, "MARGIN TRAVEL", 104, 128, "L");
+  /* three shelves for the lights */
+  for (const [y, x, w] of [[84, 216, 72], [104, 208, 88], [124, 200, 104]]) { rect(g, x, y, w, 3, "C"); rect(g, x, y, w, 1, "K"); rect(g, x, y + 3, w, 17, "R"); for (let k = 0; k < w; k += 6) rect(g, x + k, y + 3 + (k % 4 ? 0 : 1), 3, 3, "A"); }
+  for (let k = 0; k < 12; k++) { drawMarigold(g, 204 + k * 9, 145 + (k % 2) * 2, k % 3 === 0); if (k < 9) drawMarigold(g, 212 + k * 10, 122, k % 2); if (k < 7) drawMarigold(g, 220 + k * 11, 102, k % 2); }
+  /* what people left: a rivet, a teaspoon, a map */
+  rect(g, 216, 99, 3, 4, "A"); rect(g, 215, 98, 5, 1, "L"); rect(g, 284, 97, 2, 6, "G"); rect(g, 283, 95, 4, 3, "K"); rect(g, 212, 116, 11, 7, "E"); rect(g, 214, 118, 7, 1, "B"); rect(g, 216, 120, 4, 1, "R");
+  DESK_BG = c;
+  return c;
+}
+function drawPostcard(g, id) {
+  const x = 176, y = 26, w = 128, h = 52;
+  rect(g, x - 2, y - 2, w + 4, h + 4, "O"); rect(g, x - 1, y - 1, w + 2, h + 2, "K"); rect(g, x, y, w, h, "S");
+  for (let j = 0; j < 30; j++) for (let i = 0; i < w; i++) { const b = bayerAt(i, j); dot(g, x + i, y + j, j / 30 + (b - 0.5) * 0.5 < 0.4 ? (id === "lake" ? "G" : "P") : id === "car" ? "A" : id === "train" ? "B" : "E"); }
+  rect(g, x, y + 30, w, h - 30, id === "lake" ? "T" : "D");
+  if (id === "train") {
+    rect(g, x, y + 41, w, 1, "G"); for (let k = 2; k < w; k += 7) rect(g, x + k, y + 42, 3, 2, "O");
+    for (let k = 0; k < 3; k++) { rect(g, x + 4 + k * 30, y + 25, 28, 14, "O"); rect(g, x + 5 + k * 30, y + 26, 26, 12, "R"); for (let q = 0; q < 3; q++) rect(g, x + 8 + k * 30 + q * 8, y + 28, 5, 4, "L"); rect(g, x + 7 + k * 30, y + 38, 4, 3, "O"); rect(g, x + 23 + k * 30, y + 38, 4, 3, "O"); }
+    rect(g, x + 94, y + 23, 24, 16, "O"); rect(g, x + 95, y + 24, 22, 14, "G"); rect(g, x + 110, y + 16, 4, 8, "O"); rect(g, x + 97, y + 26, 6, 5, "L"); rect(g, x + 118, y + 34, 4, 5, "K"); for (let k = 0; k < 6; k++) rect(g, x + 106 - k * 9, y + 13 - (k % 3) * 2, 7, 3, "K");
+  } else if (id === "car") {
+    rect(g, x + 88, y + 8, 14, 14, "L"); rect(g, x, y + 42, w, 5, "S"); for (let k = 0; k < w; k += 12) rect(g, x + k, y + 44, 6, 1, "K");
+    rect(g, x + 26, y + 32, 72, 9, "O"); rect(g, x + 27, y + 33, 70, 7, "K"); rect(g, x + 44, y + 24, 30, 9, "O"); rect(g, x + 46, y + 26, 12, 6, "G"); rect(g, x + 60, y + 26, 12, 6, "G"); rect(g, x + 27, y + 37, 70, 1, "R");
+    for (const k of [36, 80]) { rect(g, x + k, y + 37, 9, 9, "O"); rect(g, x + k + 3, y + 40, 3, 3, "G"); } rect(g, x + 95, y + 34, 3, 3, "L"); rect(g, x + 22, y + 30, 6, 4, "K");
+  } else if (id === "lake") {
+    rect(g, x + 50, y + 34, 78, 14, "G"); for (let k = 0; k < 8; k++) rect(g, x + 54 + k * 9, y + 37 + (k * 5) % 9, 5, 1, "K");
+    for (let k = 0; k < 16; k++) rect(g, x + 28 - k, y + 22 + k, k * 2 + 1, 1, k < 1 ? "O" : "A"); for (let k = 0; k < 9; k++) rect(g, x + 28 - (k >> 1), y + 29 + k, (k >> 1) * 2 + 1, 1, "O");
+    /* the Warden's opinion, added in red ink */
+    for (let k = 0; k < 40; k++) { rect(g, x + 8 + k, y + 16 + (k >> 1) + (k >> 3), 2, 2, "R"); rect(g, x + 48 - k, y + 16 + (k >> 1) + (k >> 3), 2, 2, "R"); }
+  } else {
+    for (let k = 0; k < 22; k++) { const hw = 1 + Math.round(k * 0.7); rect(g, x + 64 + Math.round(Math.sin(k * 0.35) * 9) - hw, y + 30 + k, hw * 2, 1, "C"); }
+    for (const [a, b] of [[14, 26], [104, 22]]) for (let k = 0; k < b; k++) rect(g, x + a - (k >> 1), y + 32 - b + k, (k >> 1) * 2 + 1, 1, "S");
+    rect(g, x + 86, y + 20, 2, 28, "W"); rect(g, x + 83, y + 14, 8, 8, "O"); rect(g, x + 84, y + 15, 6, 6, "K"); rect(g, x + 86, y + 16, 2, 3, "R");
+  }
+  rect(g, x + w - 14, y + 2, 12, 9, "K"); rect(g, x + w - 13, y + 3, 10, 7, "A"); rect(g, x + w - 10, y + 5, 4, 3, "K");
+}
+function drawDesk(g, t) {
+  const N = NOOK;
+  g.drawImage(bakeDesk(), 0, 0);
+  for (let i = 0; i < 30; i++) { const x = Math.floor(hash2(i, 61) * 320), y = Math.floor(hash2(i, 62) * 34); if (Math.sin(t * (1 + hash2(i, 64)) + i) > -0.2) dot(g, x, y, i % 5 ? "G" : "K"); }
+  drawFlags(g, t, 3, 8, 6, 314);
+  /* the agent, at twice life size, if life is the word */
+  const by = 78 + Math.round(Math.sin(t * 1.6) * 2), im = SPR.ghost.n;
+  g.drawImage(im, 0, 0, 12, 12, 92, by, 24, 24);
+  rect(g, 90, by - 1, 28, 3, "O"); rect(g, 95, by - 8, 18, 8, "O"); rect(g, 96, by - 7, 16, 5, "S"); rect(g, 95, by - 2, 18, 1, "R"); drawMarigold(g, 110, by - 3, true);
+  rect(g, 101, by + 19, 6, 2, "R"); rect(g, 103, by + 20, 2, 5, "R");
+  g.drawImage(bakeDesk(), 58, 112, 92, 32, 58, 112, 92, 32);
+  /* lamp and bell */
+  rect(g, 70, 98, 2, 14, "A"); rect(g, 64, 94, 14, 5, "M"); rect(g, 64, 94, 14, 1, "K"); for (let j = 0; j < 13; j++) for (let i = -10 - j; i <= 10 + j; i++) if (bayerAt(71 + i, 99 + j) < 0.34 - j * 0.015) dot(g, 71 + i, 99 + j, "L");
+  rect(g, 134, 108, 8, 4, "A"); rect(g, 136, 106, 4, 2, "L"); rect(g, 137, 105, 2, 1, "K");
+  for (let i = 0; i < 5; i++) { drawCandle(g, 210 + i * 21, 124, t + i, 4 + (i % 2) * 2, i % 2 ? "K" : "E"); if (i < 4) drawCandle(g, 228 + i * 16, 104, t + i * 3, 5 - (i % 2), "K"); }
+  for (let i = 0; i < 4; i++) { const x = deskCandle(i); if (N.lit > i) drawCandle(g, x, 84, t + i * 2, 6, "K"); else { rect(g, x - 1, 78, 3, 6, "G"); dot(g, x, 77, "O"); } }
+  const gang = N.say === DESK_LIGHT;
+  if (N.lit) { rect(g, 292, 78, 6, 6, "O"); rect(g, 293, 79, 4, 4, "G"); }
+  contactShadow(g, gang ? 188 : 172, 169, 7); drawChar(g, "warden", gang ? 180 : 164, 146, { beat: Math.floor(t * 1.2) & 1, blink: t % 3.7 < 0.13 });
+  if (gang) [["ditche", 206], ["sarual", 258], ["barnaby", 284]].forEach(([w, x], i) => { contactShadow(g, x + 8, 175, 7); drawChar(g, w, x, 152, { flip: false, beat: Math.floor(t * 1.2 + i * 0.4) & 1, blink: (t + i) % 4.1 < 0.13 }); });
+  /* petals */
+  for (let i = 0; i < 14; i++) { const u = (t * (0.05 + hash2(i, 71) * 0.05) + hash2(i, 72)) % 1, x = hash2(i, 73) * 330 + Math.sin(t + i) * 9; rect(g, x, 20 + u * 156, 2, 1, i % 3 ? "A" : "L"); }
+  if (N.card) drawPostcard(g, N.card);
+}
+
 
 /* =====================================================================
    WORLD RENDERING: everything lands on the locked 320x180 offscreen canvas
@@ -7590,7 +8023,7 @@ function drawLeaves(g, t, day) {
 }
 function sceneTick(dt) {
   if (!G) return;
-  ambientTick(dt); weatherTick(dt); nyTick(dt);
+  ambientTick(dt); weatherTick(dt); nyTick(dt); dodTick(dt);
   if (inCourt() || nookFull()) return;
   friendTick(dt); lampTick(dt);
   steamClock.k -= dt; steamClock.w -= dt;
@@ -8121,7 +8554,7 @@ function drawTitleCast(g, t) {
   const a = "WRONG TURN", b = "AT ROARING PINES";
   signTextC(g, a, 160, 7, "L", 3, "shadow");
   signTextC(g, b, 160, 32, "K", 2, "shadow");
-  signTextC(g, NY.on ? "NEW YEAR. STILL NOT CAMPING." : "NOT CAMPING. DEFINITELY NOT.", 160, 69, "K", 1, "outline");
+  signTextC(g, NY.on ? "NEW YEAR. STILL NOT CAMPING." : DOD.on ? "NOT CAMPING. JUST REMEMBERING." : "NOT CAMPING. DEFINITELY NOT.", 160, 69, "K", 1, "outline");
   /* the extras */
   const bobS = Math.floor(t * 3) & 1;
   contactShadow(g, POS.crate.x + 10, 157, 11);
@@ -8288,6 +8721,7 @@ function renderWorld() {
   drawFireworks(g, t);
   drawLantern(g, t);
   drawStallSigns(g);
+  drawMarigolds(g, t);
   if (G.boss) drawBossGate(g);
   drawHeadlights(g, t);
   drawFireRing(g, t);
@@ -8802,6 +9236,7 @@ function showTitle() {
     "<div class=\"btns\">" + (sv ? "<button class=\"cmd\" id=\"bCont\" type=\"button\">Continue</button>" : "") + "<button class=\"cmd\" id=\"bStart\" type=\"button\">Begin Detour</button>" +
     (vs ? "<button class=\"cmd\" id=\"bVs\" type=\"button\">Challenge: Beat " + vs.score + "</button>" : "") +
     (NY.on ? "<button class=\"cmd\" id=\"bNY\" type=\"button\">Watch The Fireworks</button>" : "") +
+    (DOD.on ? "<button class=\"cmd\" id=\"bDOD\" type=\"button\">Visit The Night Desk</button>" : "") +
     "<button class=\"cmd\" id=\"bDaily\" type=\"button\">Daily Detour</button>" +
     (plusUnlocked() ? "<button class=\"cmd\" id=\"bPlus\" type=\"button\">Detour Plus</button>" : "") +
     "<button class=\"cmd\" id=\"bHelp\" type=\"button\">How To Play</button>" +
@@ -8815,6 +9250,7 @@ function showTitle() {
   bindBtn("bCont", () => transition("DAY " + sv.day + " OF 3", "WELCOME BACK", () => { if (!Save.load()) showTitle(); }));
   bindBtn("bStart", fresh("DAY 1", "NOT CAMPING. DEFINITELY NOT."));
   bindBtn("bVs", () => showChallengeCard(vs));
+  bindBtn("bDOD", () => playDesk(true));
   bindBtn("bNY", () => playNewYear(true));
   bindBtn("bDaily", fresh("DAILY DETOUR", dailyDate(), { daily: true }));
   bindBtn("bPlus", fresh("DETOUR PLUS", "STINGIER, FASTER, LOUDER", { plus: true }));
@@ -8838,7 +9274,7 @@ function showHelp(fromTitle, fromPause, back) {
     "<li><b>Perks, gear, journal:</b> Charm, Logistics, or Grit at 3 and at 5 earns a named perk. The gear slots show your three crafted items. " + kt("Press J for the journal", "Tap Journal for the field notebook") + ", which remembers every person, critter, good, recipe, and event you meet across runs.</li>" +
     "<li><b>Modes:</b> win once to unlock Detour Plus. The Daily Detour shares one starting seed per UTC date. Wins can sign the Hall of Fame with three arcade initials.</li>" +
     "<li><b>Challenge a friend:</b> the victory card makes a link that starts the same run, with your score to beat.</li>" +
-    "<li><b>Controller:</b> A is the main action (pour, strike, shoo, repair, haggle), X and B answer requests, the D-pad picks a good, the bumpers sell and buy, Y haggles, Back opens the journal, a left stick click casts a line, a right stick click opens the map, the right trigger fires the flare, the left trigger calls a hearing, and Start pauses. Options has a page to test your controls.</li>" +
+    "<li><b>Controller:</b> A is the main action (pour, strike, shoo, repair, haggle), X and B answer requests, the D-pad picks a good, the bumpers sell and buy, Y haggles, Back opens the journal, a left stick click casts a line, a right stick click opens the map, the right trigger fires the flare, the left trigger calls a hearing, then the Derby once court is done, and Start pauses. Options has a page to test your controls.</li>" +
     "<li><b>Random events:</b> crates, squirrels, ghosts, peddlers, audits, and at dusk a stampede, a moonlit calm, or a fog bank. Choice events default after 20 seconds.</li>" +
     "<li><b>Talk To, Inspect:</b> pick the verb, then " + kt("click", "tap") + " a character or object, or use the target chips. With coffee poured, Ditche and Sarual share price tips.</li>" +
     "<li><b>Combine:</b> pair satchel items. Try the compass, the mug, and the toll form.</li>" +
@@ -8847,6 +9283,7 @@ function showHelp(fromTitle, fromPause, back) {
     "<li><b>Fishing:</b> in the market, " + kt("press Cast Line (or G, or click the creek). Wait for the bobber to dip, hook it with Space or a click, then hold Space or the mouse", "tap Cast or the creek. Wait for the bobber to dip, tap to hook it, then hold") + " to push the gold window right and release to drift left. Keep it on the fish. Trout, boots, pikes and a shy Golden Trout pay in goods and gold. Three casts a day. A Golden Trout that slips away tires, so the window is wider next time.</li>" +
     "<li><b>Weather:</b> each day has a morning, an afternoon and a dusk sky, and the day card posts the forecast. Rain lifts planks and coffee and wakes the fish. Mist lifts rivets and slows thieves. Storms drop planks, lift coffee and trout, and burn the lantern 25 percent faster, but most thieves stay home.</li>" +
     "<li><b>Tree Law Hearing:</b> once a day in the market, " + kt("press Tree Law Hearing (or H)", "tap Court or Tree Law Hearing") + " for a turn based battle with Barnaby. The clock stops. Read the stance: Argue beats bluster, Haggle beats fine print, and an Item beats a sob story. A win pays gold, XP and a Tree Law Shield. A loss costs a few coins.</li>" +
+    "<li><b>Squirrel Derby:</b> once a day in the market, " + kt("press Squirrel Derby (or D)", "tap Squirrel Derby, or Derby on the bar after your hearing") + ". Back a runner for 10 gold, mind the form, and cheer when the marker is in the gold. The clock stops for the race.</li>" +
     "<li><b>Options:</b> " + kt("press O", "tap Options") + " for difficulty, text speed, text size, shake and flashes, sound, and the CRT screen.</li>" +
     "<li><b>Extras:</b> escape once to open the sound test, the scene theater and the cast gallery.</li>" +
     "<li><b>Merit badges:</b> " + BADGE_CORE.length + " small honors kept between runs. Open the case from the title screen, the journal or the victory card.</li>" +
@@ -9357,6 +9794,9 @@ function refreshActions() {
   const cb = $("btnCourt");
   cb.disabled = !courtOpen() || !!G.die || G.repair.active || G.pour.state !== "idle" || G.flare.t > 0 || !!G.barn || fishBusy();
   cacheTxt(cb, G.court.day === G.day ? "Court Adjourned" : "Tree Law Hearing");
+  $("btnDerby").disabled = !derbyOpen();
+  cacheTxt($("btnDerby"), G.derby.day === G.day ? "Derby Has Been Run" : "Squirrel Derby (10g)");
+  $("btnDesk").hidden = !DOD.on; $("btnDesk").disabled = !nookFree();
   $("btnRefuel").disabled = !playing || G.stock.planks <= 0 || G.fuel >= 99.5;
   cacheTxt($("btnRefuel"), "Refuel Lantern (+25%)");
   $("btnPour").disabled = !playing || G.coffeeBonus > 0 && G.pour.state === "idle" && !cupPourOpen();
@@ -9569,6 +10009,8 @@ window.addEventListener("keydown", ev => {
   if (ev.code === "KeyF") triggerFlare(false);
   else if (ev.code === "KeyG") fishAction();
   else if (ev.code === "KeyH") startHearing();
+  else if (ev.code === "KeyD") startDerby();
+  else if (ev.code === "KeyT" && DOD.on) startDesk();
   else if (ev.code === "KeyM") { $("btnMusic").click(); }
   else if (ev.code === "KeyC") toggleCrt();
   else if (ev.code === "KeyB") { buyItem(G.selected); refreshMarket(true); }
@@ -9588,6 +10030,8 @@ $("btnPour").addEventListener("click", () => { Snd.init(); openPour(); });
 $("btnRefuel").addEventListener("click", () => { Snd.init(); refuel(); });
 $("btnFish").addEventListener("click", () => { Snd.init(); fishAction(); });
 $("btnCourt").addEventListener("click", () => { Snd.init(); startHearing(); });
+$("btnDerby").addEventListener("click", () => { Snd.init(); startDerby(); });
+$("btnDesk").addEventListener("click", () => { Snd.init(); startDesk(); });
 $("btnOpt").addEventListener("click", () => { Snd.init(); openOptions(); });
 $("modal").addEventListener("pointerdown", ev => { if (UI.ctest) controlTestNote((ev.pointerType === "touch" ? "Touch" : ev.pointerType === "pen" ? "Pen" : "Mouse") + " registered at " + Math.round(ev.clientX) + ", " + Math.round(ev.clientY) + "."); });
 $("btnRepair").addEventListener("click", () => { Snd.init(); if (G.repair.active) strike(); else startRepair(); });
@@ -9879,7 +10323,7 @@ function padPress(n) {
   else if (n === "lb") { sellItem(G.selected); refreshMarket(true); }
   else if (n === "rb") { buyItem(G.selected); refreshMarket(true); }
   else if (n === "rt") triggerFlare(false);
-  else if (n === "lt") startHearing();
+  else if (n === "lt") { if (G.court.day === G.day) startDerby(); else startHearing(); }
   else if (n === "up" || n === "down") {
     const i = ITEMS.findIndex(it => it.k === G.selected);
     G.selected = ITEMS[(i + (n === "down" ? 1 : ITEMS.length - 1)) % ITEMS.length].k;
@@ -10174,6 +10618,7 @@ function mapInfo(id) {
     if (G.req && G.req.m.giver === "barnaby") L.push("Barnaby has a request open.");
     L.push(qHint("barnaby"));
     L.push(G.court.day === G.day ? "Today's hearing is adjourned." : "The hearing stump is free. A win today pays " + courtReward() + " gold.");
+    L.push(G.derby.day === G.day ? "Today's Derby has been run. The athletes are asleep." : "The Squirrel Derby is taking bets behind the stalls, ten gold a ticket.");
   } else if (id === "bridge") {
     L.push(G.stages >= 2 ? "Repaired. The creek is politely bridged." : G.stages === 1 ? "Stage 2 is next. The creek still wants planks." : "Broken. Barnaby is already eyeing the planks.");
     L.push("Fishing: " + kt("press Cast Line or G", "tap Cast") + " in the market. " + (phase() === "market" ? fishLeft() + " of " + fishCap() + " casts left today. " : "The creek is quiet at dusk. ") + "Landed so far: " + fishTotal() + ".");
@@ -10529,7 +10974,7 @@ function drawCredits(g) {
    never touch a save, a badge, the journal, a score or the locked seed.
    ===================================================================== */
 const extrasUnlocked = () => winsCount() > 0;
-const SOUND_TRACKS = [["title", "Wrong Turn"], ["market", "Crossroads Market"], ["dusk", "Dusk Rush"], ["flare", "Wayfinder Flare"], ["court", "Tree Law Hearing"], ["boss", "The Ridge Gate"], ["victory", "The Good Cup"], ["nook", "Off The Map"], ["route", "Route 12"]];
+const SOUND_TRACKS = [["title", "Wrong Turn"], ["market", "Crossroads Market"], ["dusk", "Dusk Rush"], ["flare", "Wayfinder Flare"], ["court", "Tree Law Hearing"], ["boss", "The Ridge Gate"], ["victory", "The Good Cup"], ["nook", "Off The Map"], ["derby", "And They Be Off"], ["marigold", "The Night Desk"], ["route", "Route 12"]];
 const SOUND_JINGLES = [["fanfare", "Fanfare"], ["carol", "Carol"], ["stageClear", "Stage Clear"], ["level", "Level Up"], ["flare", "Flare"], ["bossIntro", "Gate Wakes"], ["bossDown", "Gate Falls"], ["bell", "Dusk Bell"], ["thunder", "Thunder"], ["swirl", "Encounter"], ["wish", "An Answer"], ["lose", "Lantern Out"]];
 const castLast = (who, n) => () => CAST_QUESTS[who].steps[n].done;
 const SCENES = [
@@ -10546,6 +10991,8 @@ const SCENES = [
   { id: "camp", name: "Fine. Camping.", ok: () => journalSeen("s_camp") > 0, run: () => { sandboxGame({ state: "cut", stages: 1, day: 2, dayTime: 70 }); UI.scene = "camp"; hideOverlay(); nookOpen("camp", endScene); campBegin(); } },
   { id: "route", name: "Route 12, Again", ok: () => journalSeen("s_road") > 0, run: () => { sandboxGame({ state: "cut", stages: 2, day: 3, dayTime: 70, stats: { charm: 4, logi: 4, grit: 4 } }); UI.scene = "route"; hideOverlay(); nookOpen("route", endScene); startRoute(); } },
   { id: "tenth", name: "The Tenth Place", ok: tenthFound, run: () => { UI.scene = null; enterRoom(() => showExtras("SCENES")); } },
+  { id: "derby", name: "The Squirrel Derby", run: playDerby },
+  { id: "desk", name: "The Night Desk", run: () => playDesk(false) },
   { id: "newyear", name: "New Year's Eve", run: () => playNewYear(false) },
   { id: "credits", name: "Credits", run: () => { UI.scene = "credits"; startCredits("title"); } }
 ];
@@ -10811,7 +11258,7 @@ function quickModel() {
     btn("POUR", free && !$("btnPour").disabled, openPour),
     btn("HAGGLE " + SHORT_NAME[G.selected].toUpperCase(), free && G.haggleCd <= 0 && !haggleShut(), startHaggle),
     btn(F === "idle" ? "CAST" : "REEL IN", !$("btnFish").disabled, fishAction),
-    btn("COURT", !$("btnCourt").disabled, startHearing), flare].concat(roadUp() ? [btn("ROAD", nookFree(), askRoad)] : []) };
+    G.court.day === G.day && derbyOpen() ? btn("DERBY", true, () => startDerby()) : btn("COURT", !$("btnCourt").disabled, startHearing), flare].concat(roadUp() ? [btn("ROAD", nookFree(), askRoad)] : []) };
 }
 function buildQuick() {
   const mk = (host, n) => { for (let i = 0; i < n; i++) { const b = document.createElement("button"); b.type = "button"; b.className = "cmd qb"; b.hidden = true; host.appendChild(b); b.addEventListener("click", () => quickTap(b)); } };
@@ -11345,7 +11792,7 @@ function runSelfTest() {
   t("music data is valid and every game state maps to a track", () => {
     const names = Snd.tracks().join();
     const at = (o, f) => { play(o); if (f) f(); return musicFor(); };
-    return Snd.validate().length === 0 && names === "nook,route,title,market,dusk,flare,boss,court,victory" &&
+    return Snd.validate().length === 0 && names === "nook,route,derby,marigold,title,market,dusk,flare,boss,court,victory" &&
       at({ state: "title" }) === "title" && at({ dayTime: 3 }) === "market" && at({ dayTime: MARKET_LEN + 1 }) === "dusk" &&
       at({ dayTime: MARKET_LEN + 1 }, () => { G.flare.t = 5; }) === "flare" && at({ state: "victory" }) === "victory" && at({ state: "loss" }) === "none" &&
       at({ stages: 2, dayTime: MARKET_LEN + 1 }, () => { G.stock.planks = 20; G.stock.rivets = 20; startRepair(); }) === "boss";
@@ -12268,6 +12715,41 @@ function runSelfTest() {
     const run = home => { playNewYear(home); let k = 0; const seen = NY_LINES.length; while (UI.scene && k++ < 80) { sceneTick(0.05); Dlg.advance(); } return k >= seen && !UI.scene && G.state === "title" && !G.sandbox; };
     const a = run(true) && !!$("bStart"), b = run(false) && !!$("xbody"); hideOverlay(); nyDone();
     return a && b && /^[\x20-\x7e]*$/.test(JSON.stringify(NY_LINES)) && NY_LINES.every(l => l[0] in SPEAKER_NAME);
+  });
+
+  const race = (pick, press, seed) => {
+    const r = derbyRng(seed == null ? 5 : seed, 1); NOOK = { kind: "derby", open: true, prev: "play", back: null, t: 0, phase: "race", r, run: derbyCard(r), pick, tm: 0, breath: 0, hits: 0, cheers: 0, streak: 0, note: "", noteT: 0, msg: "", mt: 0, lead: -1, won: -1, chat: 0 };
+    let k = 0; while (NOOK.phase === "race" && k++ < 3000) { if (press && NOOK.breath > press) derbyCheer(); derbyTick(1 / 60); } const w = NOOK.won, t2 = k / 60; NOOK = null; return { won: w, secs: t2 };
+  };
+  t("the Derby finishes, takes about a quarter of a minute, and a good cheer beats a bad one", () => {
+    play(); const n = 60, run = (p, c) => { let w = 0; for (let s = 0; s < n; s++) w += race(p, c, s * 77 + 3).won === p; return w / n; };
+    const one = race(0, 0, 9), same = race(0, 0, 9), good = run(0, 0.75), none = run(0, 0), bad = run(0, 0.3); play();
+    return one.won >= 0 && one.secs > 8 && one.secs < 18 && one.won === same.won && good > none && none > bad;
+  });
+  t("a Derby ticket costs ten, once a day, by day only, and rides the snapshot", () => {
+    play({ gold: 50 }); const r = RNG.f; let n = 0; RNG.f = () => { n++; return r(); };
+    startDerby(); const talk = !!Dlg.cut; while (Dlg.cut) Dlg.advance(); const asks = NOOK.ask && NOOK.ask.opts.length === 5; NOOK.ask.t = 1; nookPick(1); RNG.f = r; const paid = G.gold === 40 && G.derby.day === 1 && n === 0;
+    nookLeave(); const shut = !startDerby(); takeSnapshot(); const snap = G.snapshot.derby.day === 1 && restoreDerby(undefined).day === 0 && restoreDerby({ day: 99, wins: -4 }).day === 3;
+    play({ gold: 5 }); const poor = !startDerby(); play({ gold: 50, dayTime: 60 }); const late = !startDerby(); play();
+    return talk && asks && paid && shut && snap && poor && late && !NOOK;
+  });
+  t("winning pays what the board said, and just looking is free", () => {
+    play({ gold: 50 }); startDerby(); while (Dlg.cut) Dlg.advance(); NOOK.ask.t = 1; nookPick(4); const free = G.gold === 50 && G.derby.day === 0 && !NOOK;
+    startDerby(); while (Dlg.cut) Dlg.advance(); NOOK.ask.t = 1; nookPick(3); const rv = G.stock.rivets; NOOK.won = 3; NOOK.phase = "finish"; NOOK.tm = 9; derbyTick(0.01); const paid = G.gold === 90 && G.stock.rivets === rv + 1 && G.derby.wins === 1;
+    let k = 0; while (NOOK && k++ < 20) Dlg.advance(); return free && paid && !NOOK && G.state === "play";
+  });
+  t("the night desk opens on two dates, every trip comes back, and four lights are lit", () => {
+    const at = (m, d) => { LAMP.now = () => new Date(2026, m, d, 20); DOD.acc = 0; dodTick(0.01); return DOD.on; };
+    play(); const dates = at(10, 1) && at(10, 2) && (DOD_FORCE || !at(10, 3) && !at(9, 31)); at(10, 1);
+    Dlg.clear(); const was = [G.gold, G.fuel, G.dayTime].join(); startDesk(); const lines = () => { let k = 0; while (Dlg.cut && k++ < 40) { nookTick(0.02); Dlg.advance(); } }; lines();
+    let ok = true; for (let i = 0; i < 4; i++) { NOOK.ask.t = 1; nookPick(i); ok = ok && NOOK.card === DESK_TRIPS[i].id; renderWorld(); lines(); ok = ok && !!NOOK.ask && NOOK.card === ""; }
+    const hint = NOOK.ask.cur === 4; NOOK.ask.t = 1; nookPick(4); let lit = 0, k = 0; while (NOOK && k++ < 40) { nookTick(0.02); lit = NOOK.lit; Dlg.advance(); }
+    const kept = [G.gold, G.fuel, G.dayTime].join() === was; at(5, 1); return dates && ok && hint && lit === 4 && kept && !NOOK && G.state === "play";
+  });
+  t("the track and the desk are painted in palette colors, and every line is plain ASCII", () => {
+    const [c, g] = mkCanvas(WORLD_W, WORLD_H), on = DOD.on; DOD.on = true; play(); drawMarigolds(g, 2.2); DOD.on = on; DESK_TRIPS.forEach(d => drawPostcard(g, d.id));
+    return onlyPalette(c) && onlyPalette(bakeDerby()) && onlyPalette(bakeDesk()) && /^[\x20-\x7e]*$/.test(JSON.stringify([DERBY, DERBY_HELLO, DERBY_BACK, DERBY_CHAT, DESK_HELLO, DESK_TRIPS, DESK_LIGHT])) &&
+      [...DESK_HELLO, ...DESK_LIGHT, ...DESK_TRIPS.flatMap(d => d.lines)].every(l => l[0] in SPEAKER_NAME) && SPR.ghost && DERBY.every(d => signW(d.name + ", SULKING, PAYS 50") + 38 <= 312);
   });
 
   /* ---- put everything back ---- */
