@@ -110,6 +110,10 @@ At dawn on Day 3 the cast asks who you walk out with. If you reach the Ridge Gat
 
 Leave the clearing quiet for a while and the cast start bickering among themselves, by day and by dusk. They hush the moment you are busy. Inspecting the same thing twice gets you a second, less helpful opinion. None of it touches the seed, so challenge links and the daily run still play out the same.
 
+### New Year's Eve
+
+On December 31 and January 1 the crew let off fireworks over the pines, on the title screen and through the dusk shift, and the title gains a **Watch The Fireworks** button. Keep the game open at midnight and it counts the last ten seconds in by your own clock. The scene theater replays the party on any night, and adding `?newyear` to the address turns it all on early. Nothing about it changes the run. With shake and flashes off, or reduced motion on, there are fewer bursts and no crackle.
+
 ### Merit badges
 
 Thirty seven small honors, kept in local storage between runs: trades, natural 20s, perfect pours, steady hands, flares, shooing, crafts, stats, requests, the three questlines, fishing, the map, the secret code, and a run of escape badges (Not Camping, Express Detour, Decaf Detour, Flawless Gate, Second Wind, Detour Plus, Daily Driver, Small Fortune, Plus One, All Roads Out). A few are secret until you earn them. A toast announces each one. Open the case with **Merit Badges** on the title screen, the Badges button in the journal, or from the victory card, which also lists the badges you earned that run. Filling the whole journal earns the **Gold Edition** journal cover, and earning every badge earns the title of **Chief Warden** and one more epilogue line. Badges never change the numbers of a run.
