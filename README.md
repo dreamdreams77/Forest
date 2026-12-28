@@ -206,7 +206,7 @@ All audio is synthesized at runtime with the Web Audio API. There are no audio f
 - **Fanfares and jingles:** stage clear, the victory fanfare ahead of the carol, a boss intro, hit, phase and defeat set, the dusk bell, and a short game over jingle.
 - **Cast themes:** Ditche, Sarual and Barnaby each have a short signature phrase that plays when they make a request and again over their epilogue lines.
 - **Text blips:** each speaker types in their own voice, so you can tell who is talking before you read the line.
-- The SFX and Music buttons (and the `M` key) mute each side separately, so blips follow SFX and themes follow Music. Music has a button on the top bar (phones included), the title and the pause menu, and a volume level in Options. Pausing suspends the audio.
+- The SFX and Music buttons (and the `M` key) mute each side separately, so blips follow SFX and themes follow Music. Music has a button on the top bar (phones included), the title and the pause menu, and a volume level in Options. Pausing suspends the audio, and so does hiding the tab on any screen.
 - Browsers keep a page silent until the first tap, click or key. Until then the title button says **Play Music**, and pressing it starts the music.
 
 ## Display
