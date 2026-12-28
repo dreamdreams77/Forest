@@ -783,18 +783,29 @@ function textW(str) { return str.length * 4 - 1; }
    ===================================================================== */
 const Snd = (() => {
   let ctx = null, master = null, sfxBus = null, musBus = null, noiseBuf = null;
-  const st = { sfx: true, music: true, vol: 1, duck: 1, paused: false, hush: 1 };
+  const st = { sfx: true, music: true, vol: 1, duck: 1, paused: false, away: false, hush: 1 };
   const musGain = () => (st.music ? 0.5 * st.vol * st.duck : 0);
   let rainBus = null;
   let hiss = null, musicTimer = null, nextT = 0, step = 0, analyser = null, anaBuf = null;
+  let song = null, wakeAt = 0;
   const mf = m => 440 * Math.pow(2, (m - 69) / 12);
+  const now = () => performance.now();
+  /* a stopped audio clock keeps every sound it is given and plays the lot at once when it starts, so do not feed it */
+  const quiet = () => st.paused || st.away || (ctx.state !== "running" && now() - wakeAt > 500);
+  /* volume changes glide for a moment, because a jump clicks */
+  const glide = (bus, v) => { if (bus) bus.gain.setTargetAtTime(v, ctx.currentTime, 0.02); };
+  const wakeUp = () => { if (ctx && !st.paused && !st.away && ctx.state !== "running" && ctx.state !== "closed") { wakeAt = now(); ctx.resume(); } };
+  const lieDown = () => { if (ctx && ctx.state !== "closed") ctx.suspend(); };
   function init() {
     /* a phone call or a locked screen leaves an iPhone in a third state, "interrupted" */
-    if (ctx) { if (!st.paused && ctx.state !== "running" && ctx.state !== "closed") { ctx.resume(); } return; }
+    if (ctx) { if (ctx.state === "interrupted") wakeUp(); else if (!st.paused && !st.away && ctx.state === "suspended") ctx.resume(); return; }
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
-    ctx = new AC();
-    master = ctx.createGain(); master.gain.value = 0.9; master.connect(ctx.destination);
+    ctx = new AC(); wakeAt = now();
+    /* the synth voices are quiet, so the master lifts them, and a limiter catches the rare pile up */
+    const lim = ctx.createDynamicsCompressor();
+    lim.threshold.value = -3; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.002; lim.release.value = 0.12; lim.connect(ctx.destination);
+    master = ctx.createGain(); master.gain.value = 1.8; master.connect(lim);
     analyser = ctx.createAnalyser(); analyser.fftSize = 1024; anaBuf = new Float32Array(1024); master.connect(analyser);
     sfxBus = ctx.createGain(); sfxBus.gain.value = st.sfx ? 0.9 * st.hush : 0; sfxBus.connect(master);
     musBus = ctx.createGain(); musBus.gain.value = musGain(); musBus.connect(master);
@@ -806,7 +817,7 @@ const Snd = (() => {
     applyTrack(want);
   }
   function tone(o) {
-    if (!ctx) return;
+    if (!ctx || quiet()) return;
     if (o.mus ? !st.music : !st.sfx) return;
     const t0 = ctx.currentTime + (o.delay || 0);
     const osc = ctx.createOscillator(), g = ctx.createGain();
@@ -820,9 +831,9 @@ const Snd = (() => {
     osc.start(t0); osc.stop(t0 + o.dur + 0.05);
   }
   function noise(o) {
-    if (!ctx || !st.sfx) return null;
+    if (!ctx || !st.sfx || quiet()) return null;
     const t0 = ctx.currentTime + (o.delay || 0);
-    const src = ctx.createBufferSource(); src.buffer = noiseBuf; src.loop = !!o.loop;
+    const src = ctx.createBufferSource(); src.buffer = noiseBuf; src.loop = !!o.loop || o.dur > 0.45;   /* the noise is one second long, so a long rumble goes round again */
     const flt = ctx.createBiquadFilter(); flt.type = o.ftype || "bandpass";
     flt.frequency.value = o.freq || 1000; flt.Q.value = o.q || 1;
     const g = ctx.createGain();
@@ -974,13 +985,18 @@ const Snd = (() => {
         [69, 1], [69, 0.5], [71, 0.5], [69, 0.5], [67, 0.5], [66, 1], [62, 1], [62, 1],
         [71, 1], [71, 0.5], [72, 0.5], [71, 0.5], [69, 0.5], [67, 1], [64, 1], [62, 0.5], [62, 0.5],
         [64, 1], [69, 1], [66, 1], [67, 3]];
+      fx.carolStop();
+      if (!ctx) return;
+      const bus = song = ctx.createGain(); bus.connect(sfxBus);
       let t = d0 || 0;
       seq.forEach(([m, b]) => {
-        tone({ f: mf(m), dur: b * 0.34, vol: 0.09, type: "triangle", delay: t, attack: 0.01 });
-        tone({ f: mf(m - 12), dur: b * 0.34, vol: 0.04, type: "square", delay: t });
+        tone({ f: mf(m), dur: b * 0.34, vol: 0.09, type: "triangle", delay: t, attack: 0.01, bus });
+        tone({ f: mf(m - 12), dur: b * 0.34, vol: 0.04, type: "square", delay: t, bus });
         t += b * 0.36;
       });
-    }
+    },
+    /* the whole carol is queued at once, so leaving the ending early has to hush the rest */
+    carolStop() { glide(song, 0); song = null; }
   };
   /* ---------- music: data driven tracks, one scheduler, crossfaded changes ----------
      A track has a tempo, a chord and bass note per bar, an arpeggio, an optional
@@ -1168,7 +1184,9 @@ const Snd = (() => {
     }
   }
   function musicTick() {
-    if (!ctx) return;
+    if (!ctx || quiet()) return;
+    /* after a stall, skip the notes that were missed instead of playing them in a heap */
+    if (trk && nextT < ctx.currentTime) { const sd = stepDur(trk, inten), n = Math.ceil((ctx.currentTime + 0.03 - nextT) / sd); nextT += n * sd; step += n; }
     if (!st.music || !trk) { nextT = Math.max(nextT, ctx.currentTime + 0.05); return; }
     while (nextT < ctx.currentTime + 0.35) {
       const bar = trk.bars[Math.floor(step / 8) % trk.bars.length];
@@ -1220,9 +1238,9 @@ const Snd = (() => {
   };
   return {
     st, fx, init,
-    setSfx(on) { st.sfx = on; if (sfxBus) sfxBus.gain.value = on ? 0.9 * st.hush : 0; if (!on) fx.hissStop(); },
+    setSfx(on) { st.sfx = on; glide(sfxBus, on ? 0.9 * st.hush : 0); if (!on) fx.hissStop(); },
     /* the attract demo keeps its voice down */
-    hush(v) { st.hush = v; if (sfxBus) sfxBus.gain.value = st.sfx ? 0.9 * v : 0; },
+    hush(v) { st.hush = v; glide(sfxBus, st.sfx ? 0.9 * v : 0); },
     /* a steady rain bed under everything else, level 0 to 1 */
     rain(v) {
       if (!ctx) return;
@@ -1230,13 +1248,15 @@ const Snd = (() => {
       if (Math.abs((rainBus.v || 0) - v) < 0.02 && !(v === 0 && rainBus.v)) return;
       rainBus.v = v; rainBus.g.gain.setTargetAtTime(v * 0.055, ctx.currentTime, 0.2);
     },
-    setMusic(on) { st.music = on; if (musBus) musBus.gain.value = musGain(); },
-    setMusicVol(v) { st.vol = v; if (musBus) musBus.gain.value = musGain(); },
-    duck(v) { st.duck = v; if (musBus) musBus.gain.value = musGain(); },
+    setMusic(on) { st.music = on; glide(musBus, musGain()); },
+    setMusicVol(v) { st.vol = v; glide(musBus, musGain()); },
+    duck(v) { st.duck = v; glide(musBus, musGain()); },
     /* true until the first touch (browsers keep a page silent before that), and after a phone call cut in */
     asleep: () => !ctx || ctx.state === "interrupted",
-    pause() { st.paused = true; fx.hissStop(); if (ctx && ctx.state === "running") ctx.suspend(); },
-    resume() { st.paused = false; if (ctx && ctx.state !== "running" && ctx.state !== "closed") ctx.resume(); },
+    pause() { st.paused = true; fx.hissStop(); lieDown(); },
+    resume() { st.paused = false; wakeUp(); },
+    /* a hidden tab goes silent on every screen, and comes back only if the game is not paused */
+    away(on) { st.away = on; if (on) lieDown(); else wakeUp(); },
     track(name) { want = name; if (ctx && name !== cur) applyTrack(name); },
     intensity(n) { inten = n; },
     current() { return want; },
@@ -9417,8 +9437,8 @@ function showVictory() {
   bindBtn("bEpi", showEpilogue);
   bindBtn("bCredits", () => startCredits("victory"));
   bindBtn("bBadges", () => showBadges(showVictory));
-  bindBtn("bAgain", () => { Snd.duck(1); transition("NEW DETOUR", "", () => newRun()); });
-  bindBtn("bPlusAgain", () => { Snd.duck(1); transition("DETOUR PLUS", "STINGIER, FASTER, LOUDER", () => newRun({ plus: true })); });
+  bindBtn("bAgain", () => { Snd.duck(1); Snd.fx.carolStop(); transition("NEW DETOUR", "", () => newRun()); });
+  bindBtn("bPlusAgain", () => { Snd.duck(1); Snd.fx.carolStop(); transition("DETOUR PLUS", "STINGIER, FASTER, LOUDER", () => newRun({ plus: true })); });
   bindBtn("bShare", () => showChallengeSend(rate));
 }
 function showEpilogue() {
@@ -10136,7 +10156,7 @@ $("btnSfx").addEventListener("click", () => { Snd.init(); Snd.setSfx(!Snd.st.sfx
 $("btnMusic").addEventListener("click", () => { toggleMusic(); if (G) META.toast = { text: Snd.st.music ? "MUSIC ON" : "MUSIC OFF", age: 0 }; });
 $("btnPause").addEventListener("click", () => { Snd.init(); togglePause(); });
 $("btnMap").addEventListener("click", () => { Snd.init(); Snd.fx.select(); if (G && G.state === "play") openMap(); else Snd.fx.error(); });
-document.addEventListener("visibilitychange", () => { if (document.hidden) pauseGame(true); });
+document.addEventListener("visibilitychange", () => { if (document.hidden) pauseGame(true); Snd.away(document.hidden); });
 window.addEventListener("blur", () => pauseGame(true));
 $("btnCrt").addEventListener("click", () => { Snd.init(); toggleCrt(); });
 $("btnJournal").addEventListener("click", () => { Snd.init(); openJournal(); });
@@ -11104,7 +11124,7 @@ function sandboxGame(o) {
 function leaveSandbox() {
   NOOK = null; CREDITS = null;
   UI.scene = null; UI.snd = null; UI.fishHold = false;
-  G = freshGame(); Dlg.clear(); FX.clear(); Snd.duck(1); Snd.fx.hissStop();
+  G = freshGame(); Dlg.clear(); FX.clear(); Snd.duck(1); Snd.fx.hissStop(); Snd.fx.carolStop();
   G.weather.lv = 0;
   uiDirty.all = true; buildTargets();
 }
@@ -11887,6 +11907,12 @@ function runSelfTest() {
     bossSetup(); const a = musicIntensity(); G.boss.phase = 2; const b = musicIntensity(); G.boss.enraged = true; const c = musicIntensity();
     play({ dayTime: MARKET_LEN + 1, fuel: 80 }); const d0 = musicIntensity(); G.fuel = 25; const d1 = musicIntensity(); G.fuel = 10; const d2 = musicIntensity();
     return a === 0 && b === 1 && c === 2 && d0 === 0 && d1 === 1 && d2 === 2;
+  });
+  t("a hidden tab silences the game on any screen, and a paused game stays silent when you return", () => {
+    const pausedSave = Snd.st.paused, go = h => { Object.defineProperty(document, "hidden", { get: () => h, configurable: true }); document.dispatchEvent(new Event("visibilitychange")); };
+    play({ state: "title" }); Snd.st.paused = false; go(true); const a = Snd.st.away; go(false); const b = !Snd.st.away && !Snd.st.paused;
+    Snd.st.paused = true; go(true); go(false); const c = Snd.st.paused && !Snd.st.away; delete document.hidden; Snd.st.paused = pausedSave;
+    return a && b && c;
   });
   t("voices and motifs are safe to call without a running audio context", () => {
     ["warden", "ditche", "sarual", "barnaby", "sys", "nobody"].forEach(w => Snd.voice(w));
