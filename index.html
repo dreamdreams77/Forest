@@ -318,6 +318,17 @@ button{touch-action:manipulation}
   #hud{gap:4px 10px}
   #dlg{min-height:96px}
 }
+/* a phone on its side has width to spare and no height: the bar stays one row, so it never climbs over the scene */
+@media (max-width:1000px) and (max-height:539px) and (orientation:landscape) and (pointer:coarse){
+  #quick:not([hidden]){flex-direction:row;gap:4px}
+  #qTop:not([hidden]){flex:2 1 0;min-width:0}
+  #qRow:not([hidden]){flex:3 1 0;min-width:0}
+  #qTop .qb,#qRow .qb,#qHold{min-height:36px}
+  #qHold{flex:3 1 0;width:auto;min-width:0}
+}
+/* large text on a small phone: prices and buttons may wrap, and the thumb bar keeps whole words */
+@media (max-width:1000px){.bigtext .mrow .r2{flex-wrap:wrap}.bigtext .mrow .pr{min-width:max-content}.bigtext .mrow .bt{margin-left:auto}.bigtext .gslot .gh{letter-spacing:0;gap:2px}}
+@media (max-width:480px){.qb{font-size:min(calc(11px*var(--fs)),3.7vw)}}
 @media (max-width:374px){#toggles{gap:3px}#toggles .mini{padding:2px 1px}}
 @media (pointer:coarse){
   .cmd,.mini,.ob .mini,.snd .mini,#targets .chip{min-height:36px}
@@ -9873,6 +9884,7 @@ function uiTick(dt) {
 }
 
 /* ---------- layout: integer scaled stage ---------- */
+const TOUCH_BAR = window.matchMedia("(max-width:1000px) and (max-height:539px) and (orientation:landscape) and (pointer:coarse)");
 function layout() {
   const wrap = $("stagewrap"), stage = $("stage");
   const wide = window.innerWidth > 1000 && window.innerHeight >= 540;
@@ -9884,6 +9896,11 @@ function layout() {
     const gaps = 8 * 4 + 16;
     /* large text needs room to scroll, so the scene is pinned and takes a share of the window instead */
     availH = OPT.size !== "normal" ? Math.max(180, window.innerHeight * 0.56) : Math.max(180, window.innerHeight - gaps - $("top").offsetHeight - $("hud").offsetHeight - $("bottom").offsetHeight - 8);
+  }
+  /* on its side a phone leaves room for the one row thumb bar and, below it, the safe area */
+  else if (TOUCH_BAR.matches) {
+    const fs = (TEXT_SIZE[OPT.size] || TEXT_SIZE.normal).fs, safe = Math.max(0, (parseFloat(getComputedStyle($("app")).paddingBottom) || 0) - 64 * fs);
+    availH = Math.max(140, window.innerHeight - 50 - 25 * (fs - 1) - safe);
   }
   const s = Math.min(availW / WORLD_W, availH / WORLD_H);
   /* integer scale in device pixels, so every world pixel is the same size on screen */
