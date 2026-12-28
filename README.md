@@ -220,21 +220,22 @@ Toggle with the CRT button, the `C` key, or the `crt` console command. If the ef
 
 ### Controller
 
-Any standard gamepad works. The first button press connects it (a small toast confirms), and rumble is used for flares, natural 20s, rivet hits and thefts where the pad supports it.
+Any standard gamepad works. The first button press connects it (a small toast confirms), and rumble is used for flares, natural 20s, rivet hits and thefts where the pad supports it. On-screen prompts name the controller's buttons while you use it, and unplugging it pauses the game.
 
 | Button | Action |
 | --- | --- |
 | A | The main action: pour coffee, strike the rivet bar, shoo the nearest pest, start the repair, or start a haggle |
-| B | Decline, back, or close |
+| B | Decline, back, or close. Also cancels a pour or a cast that has not started |
 | X | Accept or hand in |
-| Y | Haggle the selected item |
+| Y | Haggle the selected item by day, refuel the lantern at dusk |
 | LB / RB | Sell / buy the selected item |
 | RT | WAYFINDER FLARE |
 | LT | Tree Law Hearing, then the Squirrel Derby once court is done (inside it, the D-pad picks, A confirms and B goes back) |
 | D-pad or left stick | Up and down pick an item, left and right talk to the cast (in menus they move focus, and A clicks) |
 | Left stick click | Cast a line, or reel in |
 | Right stick click | Map |
-| Start | Pause |
+| Start | Pause. The pause menu also has Refuel Lantern, Level Up, Combine and Look Around |
+| Right stick | Scroll long menus |
 | Back | Journal |
 
 ## Self test

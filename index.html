@@ -71,7 +71,7 @@ button{font-family:inherit;font-size:inherit;color:inherit;cursor:pointer}
 #goal b{color:var(--gold)}
 #goal:empty{visibility:hidden}
 @media (max-width:1000px){#goal{white-space:normal;order:3;flex-basis:100%}}
-button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+button:focus-visible,input:focus-visible,.padded button:focus{outline:2px solid var(--gold);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){.flare.ready,#dlg.cut #dlgHint{animation:none}}
 #toggles{display:flex;gap:6px;flex-wrap:wrap}
 #hud{grid-area:hud;display:flex;gap:10px 14px;align-items:center;flex-wrap:wrap;padding:5px 9px}
@@ -2252,9 +2252,22 @@ const DIFFS = {
 const DIFF_ORDER = ["cozy", "standard", "stern"];
 /* TOUCH follows the last thing the player used, so prompts name keys to a keyboard and taps to a finger */
 let TOUCH = !!(window.matchMedia && matchMedia("(pointer:coarse)").matches);
-const kt = (keys, touch) => (TOUCH ? touch : keys);
+/* a controller press makes the prompts name its buttons, until a key, click or tap */
+let PADDED = false;
+const PAD_WORDS = [
+  [/hold Space or the mouse( button)?/g, "hold A"], [/Hold Space or the mouse( button)?/g, "Hold A"],
+  [/Press Space or click the post/g, "Press A"], [/Press Space or click/g, "Press A"], [/Space or (a )?click/g, "A"],
+  [/SPACE OR CLICK THE POST/g, "PRESS A"], [/SPACE OR CLICK/g, "PRESS A"], [/CLICK OR PRESS SPACE/g, "PRESS A"], [/\(Space\)/g, "(A)"],
+  [/ESC OR CLICK SKIPS/g, "A SKIPS"], [/ESC (SKIPS|LEAVES)/g, "START $1"], [/PRESS ANY KEY/g, "PRESS ANY BUTTON"], [/and Escape leaves/g, "and Start leaves"],
+  [/Press F or the button/g, "Press RT"], [/Press F\b/g, "Press RT"], [/press Cast Line or G/g, "click the left stick"], [/click the kettle/g, "press A"],
+  [/Y or N/g, "X or B"], [/Y accepts, N declines/g, "X accepts, B declines"], [/Y hands in/g, "X hands in"], [/Click them when you are ready/g, "Pause and pick Look Around when you are ready"]
+];
+const padWords = s => PAD_WORDS.reduce((t, [a, b]) => t.replace(a, b), s);
+function setPadded(on) { if (PADDED === on) return; PADDED = on; document.documentElement.classList.toggle("padded", on); }
+["pointerdown", "keydown"].forEach(n => window.addEventListener(n, ev => { if (ev.isTrusted) setPadded(false); }, true));
+const kt = (keys, touch) => (PADDED ? padWords(keys) : TOUCH ? touch : keys);
 /* "Accept (Y)" is just "Accept" to a finger */
-const keyless = s => (TOUCH ? s.replace(/ \([A-Z]\)$/, "") : s);
+const keyless = s => (PADDED ? s.replace(/\(Y\)$/, "(X)").replace(/\(N\)$/, "(B)") : (TOUCH ? s.replace(/ \([A-Z]\)$/, "") : s));
 window.addEventListener("pointerdown", ev => { TOUCH = ev.pointerType !== "mouse"; }, true);
 window.addEventListener("keydown", ev => { if (ev.isTrusted && ev.code && !(ev.target && ev.target.tagName === "INPUT")) TOUCH = false; }, true);
 const txt = () => TEXT_SPEED[OPT.text] || TEXT_SPEED.normal;
@@ -9220,11 +9233,36 @@ function pauseGame(auto) {
 function showPauseOverlay(auto) {
   Snd.pause();
   showOverlay("<h2>PAUSED</h2><p>" + (auto ? "The pines paused the clock while you were away." : quip("pause", ["The clock is stopped. Barnaby's lawyer is guarding the crate.", "The clock is stopped. Put the kettle on. No rush. Well, some rush.", "The clock is stopped. The pines are pretending not to look."])) + "</p>" +
-    "<div class=\"btns\"><button class=\"cmd\" id=\"bResume\" type=\"button\">Resume</button><button class=\"cmd\" id=\"bPOpt\" type=\"button\">Options</button>" + musicButton() + "<button class=\"cmd\" id=\"bPHelp\" type=\"button\">How To Play</button></div>");
+    "<div class=\"btns\"><button class=\"cmd\" id=\"bResume\" type=\"button\">Resume</button><button class=\"cmd\" id=\"bPOpt\" type=\"button\">Options</button>" + musicButton() + "<button class=\"cmd\" id=\"bPHelp\" type=\"button\">How To Play</button></div>" +
+    (PADDED ? "<div class=\"btns small\"><button class=\"cmd sm\" id=\"kFuel\" type=\"button\">Refuel Lantern</button><button class=\"cmd sm\" id=\"kLevel\" type=\"button\">Level Up</button><button class=\"cmd sm\" id=\"kComb\" type=\"button\">Combine</button><button class=\"cmd sm\" id=\"kLook\" type=\"button\">Look Around</button></div>" : ""));
   bindBtn("bResume", closeModal);
+  bindBtn("kFuel", () => { closeModal(); refuel(); });
+  bindBtn("kLevel", showLevels);
+  bindBtn("kComb", showCombine);
+  bindBtn("kLook", showLook);
   bindMusic();
   bindBtn("bPOpt", () => showOptions(() => showPauseOverlay(false)));
   bindBtn("bPHelp", () => showHelp(false, true));
+}
+/* the side panels are out of a controller's reach, so the pause menu offers their jobs as cards */
+function showLevels() {
+  const low = G.xp < statCost;
+  showOverlay("<h2>LEVEL UP</h2><p>" + (low ? (statCost - G.xp) + " XP to next level." : "You have " + G.xp + " XP. A level costs " + statCost + ".") + "</p><div class=\"btns\">" +
+    STAT_DEF.map(([k, name]) => "<button class=\"cmd\" id=\"lv_" + k + "\" type=\"button\"" + (low || G.stats[k] >= 6 ? " disabled" : "") + ">" + name + " LV " + G.stats[k] + "</button>").join("") +
+    "<button class=\"cmd\" id=\"kBack\" type=\"button\">Back</button></div>");
+  STAT_DEF.forEach(([k]) => bindBtn("lv_" + k, () => { levelUp(k); refreshSheet(); showLevels(); }));
+  bindBtn("kBack", () => showPauseOverlay(false));
+}
+function showLook() {
+  const spots = ["kettle", "lantern", "waypost", "crate", "fire", "creek", "gate", "ditche", "sarual", "barnaby", "warden"].map(k => [cap(k), () => inspect(k)]);
+  spots.push([ITEM_BY[G.selected].name, () => inspect(G.selected)]);
+  if (roadUp()) spots.unshift(["Headlights", askRoad]);
+  if (DOD.on) spots.unshift(["Night Desk", startDesk]);
+  Object.keys(PUZZLE).filter(k => G.sat[k]).forEach(k => spots.push([PUZZLE[k].name, () => inspect(k)]));
+  showOverlay("<h2>LOOK AROUND</h2><p>What do you want a closer look at?</p><div class=\"btns\">" + spots.map((x, i) => "<button class=\"cmd sm\" id=\"lk" + i + "\" type=\"button\">" + x[0] + "</button>").join("") +
+    "<button class=\"cmd sm\" id=\"kBack\" type=\"button\">Back</button></div>");
+  spots.forEach((x, i) => bindBtn("lk" + i, () => { closeModal(); x[1](); }));
+  bindBtn("kBack", () => showPauseOverlay(false));
 }
 function togglePause() { if (UI.paused) closeModal(); else pauseGame(false); }
 function bindBtn(id, fn) { const b = $(id); if (b) b.addEventListener("click", () => { Snd.init(); Snd.fx.select(); fn(); }); }
@@ -9294,7 +9332,7 @@ function showHelp(fromTitle, fromPause, back) {
     "<li><b>Perks, gear, journal:</b> Charm, Logistics, or Grit at 3 and at 5 earns a named perk. The gear slots show your three crafted items. " + kt("Press J for the journal", "Tap Journal for the field notebook") + ", which remembers every person, critter, good, recipe, and event you meet across runs.</li>" +
     "<li><b>Modes:</b> win once to unlock Detour Plus. The Daily Detour shares one starting seed per UTC date. Wins can sign the Hall of Fame with three arcade initials.</li>" +
     "<li><b>Challenge a friend:</b> the victory card makes a link that starts the same run, with your score to beat.</li>" +
-    "<li><b>Controller:</b> A is the main action (pour, strike, shoo, repair, haggle), X and B answer requests, the D-pad picks a good, the bumpers sell and buy, Y haggles, Back opens the journal, a left stick click casts a line, a right stick click opens the map, the right trigger fires the flare, the left trigger calls a hearing, then the Derby once court is done, and Start pauses. Options has a page to test your controls.</li>" +
+    "<li><b>Controller:</b> A is the main action (pour, strike, shoo, repair, haggle), X and B answer requests, the D-pad picks a good, the bumpers sell and buy, Y haggles by day and refuels the lantern at dusk, B also cancels a pour, Back opens the journal, a left stick click casts a line, a right stick click opens the map, the right trigger fires the flare, the left trigger calls a hearing, then the Derby once court is done, and Start pauses. The pause menu can also level up, combine items and look around. In long menus the right stick scrolls. Options has a page to test your controls.</li>" +
     "<li><b>Random events:</b> crates, squirrels, ghosts, peddlers, audits, and at dusk a stampede, a moonlit calm, or a fog bank. Choice events default after 20 seconds.</li>" +
     "<li><b>Talk To, Inspect:</b> pick the verb, then " + kt("click", "tap") + " a character or object, or use the target chips. With coffee poured, Ditche and Sarual share price tips.</li>" +
     "<li><b>Combine:</b> pair satchel items. Try the compass, the mug, and the toll form.</li>" +
@@ -10293,10 +10331,15 @@ function padAction() {
   if (G.coffeeBonus === 0 && (G.kettle.cups > 0 || G.stock.coffee > 0)) { openPour(); return; }
   startHaggle();
 }
+/* long cards scroll with the right stick, or with up and down when there is only one button */
+function padScroll(d) {
+  [$("overlay"), ...$("modal").querySelectorAll("*")].forEach(e => { if (e.scrollHeight > e.clientHeight + 2 && /auto|scroll/.test(getComputedStyle(e).overflowY)) e.scrollTop += d; });
+}
 function padFocusMove(dir) {
   const host = $("modal");
   const els = [...host.querySelectorAll("button:not([disabled]), input.ini, input#shareBox")];
   if (!els.length) return;
+  if (els.length === 1) { padScroll(dir * 90); els[0].focus({ preventScroll: true }); return; }
   let i = els.indexOf(document.activeElement);
   i = i < 0 ? 0 : (i + dir + els.length) % els.length;
   els[i].focus();
@@ -10314,18 +10357,19 @@ function padMenuPress(n) {
     else if (ae && ae.tagName === "BUTTON" && $("modal").contains(ae)) { Snd.init(); ae.click(); }
     else { const b = $("modal").querySelector("button:not([disabled])"); if (b) b.click(); }
   } else if (n === "b" || n === "start") {
-    if (G.state === "modal") { Snd.init(); closeModal(); return; }
-    const back = $("modal").querySelector("#bBack, #jBack, #bHallBack, #bBack2, #cKeep, #cX, #mapClose, #optBack, #sideX, #xBack, #bgBack, #nkNo, #fsKeep");
+    if (n === "start" && G.state === "modal") { closeModal(); return; }
+    const back = $("modal").querySelector("#bBack, #jBack, #bHallBack, #bBack2, #cKeep, #cX, #mapClose, #optBack, #sideX, #xBack, #bgBack, #nkNo, #fsKeep, #kBack, #vsLater, #vsBack");
     if (back) back.click();
+    else if (G.state === "modal") closeModal();
   }
 }
 function padPress(n) {
-  Snd.init();
+  Snd.init(); setPadded(true);
   if (UI.ctest) return;
   if (DEMO) { endDemo(false); return; }
   UI.idle = 0;
   if (CREDITS) { endCredits(); return; }
-  if (UI.scene === "ending") { endScene(); return; }
+  if (UI.scene === "ending" || (UI.scene && G.sandbox && n === "start")) { endScene(); return; }
   if (G.opening && n === "start") { skipOpening(); return; }
   if ($("overlay").classList.contains("show")) { padMenuPress(n); return; }
   if (inCourt()) {
@@ -10344,8 +10388,11 @@ function padPress(n) {
   if (n === "ls") { fishAction(); return; }
   if (n === "a") padAction();
   else if (n === "x") { if (boardAct(0)) refreshBoard(); }
-  else if (n === "b") { if (boardAct(1)) refreshBoard(); }
-  else if (n === "y") startHaggle();
+  else if (n === "b") {
+    if (G.pour.state === "ready") openPour();
+    else if (G.fish.state === "walk" || G.fish.state === "cast") fishAbort();
+    else if (boardAct(1)) refreshBoard();
+  } else if (n === "y") { if (phase() === "dusk") refuel(); else startHaggle(); }
   else if (n === "lb") { sellItem(G.selected); refreshMarket(true); }
   else if (n === "rb") { buyItem(G.selected); refreshMarket(true); }
   else if (n === "rt") triggerFlare(false);
@@ -10365,22 +10412,35 @@ function padRelease(n) {
 }
 Pad.poll = function (dt) {
   const list = navigator.getGamepads ? navigator.getGamepads() : [];
-  let pad = null;
-  for (const p of list) if (p && p.connected) { pad = p; break; }
-  if (!pad) { if (this.had) { this.had = false; this.prev = {}; this.hold = {}; this.pad = null; } return; }
-  this.pad = pad;
-  if (!this.had) {
-    this.had = true;
-    META.toast = { text: "GAMEPAD CONNECTED", age: 0 };
+  /* some keyboards and headsets pose as a pad, so listen to whichever one is really being pressed */
+  const live = Array.from(list).filter(p => p && p.connected && p.buttons.length), busy = p => p.buttons.some(b => b.pressed);
+  const mine = this.pad && live.find(p => p.index === this.pad.index);
+  const pad = mine && busy(mine) ? mine : live.find(busy) || mine || live[0];
+  if (!pad) {
+    if (this.had) {
+      /* a pad that dies mid pour or mid reel lets go, and the clock waits for it */
+      if (this.prev.a) padRelease("a");
+      this.had = false; this.prev = {}; this.hold = {}; this.pad = null;
+      if (G && G.state === "play" && !DEMO) pauseGame(true);
+    }
     return;
   }
+  this.pad = pad;
+  const fresh = !this.had;
+  if (fresh) { this.had = true; META.toast = { text: "GAMEPAD CONNECTED", age: 0 }; }
   const down = b => !!pad.buttons[b] && (pad.buttons[b].pressed || pad.buttons[b].value > 0.5);
   const ax = pad.axes[0] || 0, ay = pad.axes[1] || 0;
   const now = {};
   for (const i in PAD_NAMES) now[PAD_NAMES[i]] = down(+i);
   now.up = down(12) || ay < -0.6; now.down = down(13) || ay > 0.6;
   now.left = down(14) || ax < -0.6; now.right = down(15) || ax > 0.6;
-  const dirs = { up: 1, down: 1, left: 1, right: 1 };
+  /* the press that wakes a pad only connects it, so it cannot start a run by accident */
+  if (fresh) { this.prev = now; return; }
+  const menu = $("overlay").classList.contains("show"), look = pad.axes[3] || 0;
+  if (menu && Math.abs(look) > 0.25) padScroll(look * 700 * dt);
+  /* in play left and right start a chat, so holding them must not repeat */
+  const side = menu || !G || G.state !== "play" || !!NOOK;
+  const dirs = { up: 1, down: 1, left: side, right: side };
   for (const n in now) {
     if (now[n] && !this.prev[n]) { this.hold[n] = 0.38; padPress(n); }
     else if (now[n] && dirs[n]) {
@@ -12387,7 +12447,7 @@ function runSelfTest() {
   /* ---- touch ---- */
   const touchSave = TOUCH, KEYS_RE = /\b(Press [A-Z]\b|Space|ESC|Escape|mouse|[Cc]lick|CLICK|PRESS)/;
   t("on a touch screen no prompt asks for a key or a mouse", () => {
-    TOUCH = true; const bad = [], chk = s => { if (KEYS_RE.test(s)) bad.push(s.slice(0, 60)); };
+    setPadded(false); TOUCH = true; const bad = [], chk = s => { if (KEYS_RE.test(s)) bad.push(s.slice(0, 60)); };
     play({ nextEvT: 999, nextReqT: 999 }); G.coffeeBonus = 0; chk(goalText()); openPour(); chk(goalText()); chk(Dlg.q.map(l => l.text).join() + Dlg.lines.map(l => l.text).join());
     play({ nextEvT: 999, nextReqT: 999 }); fishAction(); ["wait", "bite", "reel"].forEach(s => { G.fish.state = s; chk(goalText()); }); chk(Dlg.q.map(l => l.text).join());
     play({ dayTime: 55 }); G.stock.planks = G.stock.rivets = 9; startRepair(); chk(goalText()); chk(Dlg.q.map(l => l.text).join()); refreshActions(); chk($("btnRepair").textContent + $("dlgHint").textContent);
@@ -12420,6 +12480,19 @@ function runSelfTest() {
     const moved = G.selected === "rivets";
     delete navigator.getGamepads; Pad.had = false; Pad.pad = null; Pad.prev = {};
     return poured && moved;
+  });
+  t("controller: B cancels a pour, Y refuels at dusk, a lost pad lets go and pauses, and the pause menu reaches the panels", () => {
+    const pad = { connected: true, index: 1, id: "selftest pad", axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) };
+    let list = [{ connected: true, index: 0, id: "not a pad", axes: [], buttons: [] }, pad];
+    const press = i => { pad.buttons[i].pressed = true; Pad.poll(0.016); pad.buttons[i].pressed = false; Pad.poll(0.016); };
+    navigator.getGamepads = () => list; Pad.had = false; Pad.pad = null; Pad.prev = {}; Pad.hold = {};
+    play({ nextEvT: 999, nextReqT: 999 }); G.coffeeBonus = 0; Pad.poll(0.016);
+    press(0); const a = G.pour.state === "ready" && kt("Hold Space or the mouse", "") === "Hold A"; press(1); const b = G.pour.state === "idle";
+    press(0); pad.buttons[0].pressed = true; Pad.poll(0.016); const c = G.pour.state === "filling"; list = []; Pad.poll(0.016); const d = G.pour.state !== "filling" && G.state === "modal"; closeModal();
+    pad.buttons[0].pressed = false; list = [pad]; play({ dayTime: 55 }); G.raiders = []; G.stock.planks = 3; G.fuel = 40; Pad.poll(0.016); press(3); const e = G.fuel > 60;
+    G.xp = 40; press(9); $("kLevel").click(); $("lv_grit").click(); const f = G.stats.grit > 0 && G.xp === 0; press(1); const g = !!$("kLook"); $("kLook").click(); const h = !!$("lk0"); press(9); const i = G.state === "play";
+    delete navigator.getGamepads; Pad.had = false; Pad.pad = null; Pad.prev = {}; setPadded(false);
+    return { ok: a && b && c && d && e && f && g && h && i, info: [a, b, c, d, e, f, g, h, i].join() };
   });
   t("page structure: four market rows, four verbs, a dialog, a journal button", () =>
     document.querySelectorAll("#rows .mrow").length === 4 && document.querySelectorAll(".verb").length === 4 &&
