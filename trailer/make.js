@@ -15,8 +15,6 @@ drawDemo = drawSentence = drawToast = drawPointer = () => {};
 openBars = g => { rect(g, 0, 0, 320, 15, "O"); rect(g, 0, 15, 320, 1, "G"); };
 LAMP.now = () => TR.date ? new Date(TR.date) : new Date(2026, 5, 1);
 OPT.shake = true;
-/* the panel has no result to print in the half second between the die landing and the verdict */
-const dieArt = drawDie; drawDie = g => { const D = G.die, wait = D && D.phase === "rest" && !D.result; if (wait) D.result = "NATURAL 20"; dieArt(g); if (wait) D.result = null; };
 const box = (o, scene) => { TR.date = null; NOOK = null; CREDITS = null; WIPE = null; UI.scene = null; UI.fishHold = false; NY.on = false; NY.party = 0; NY.count = 0; NY.shells = []; NY.bits = [];
   RNG.init(20261231); sandboxGame(Object.assign({ state: "play", nextEvT: 999, nextReqT: 999, gold: 90 }, o)); Eco.init(); G.weather.plan = ["clear", "clear", "clear"]; G.weather.lv = 0; UI.scene = scene || null; hideOverlay(); };
 const opening = (scene, st) => { box({ state: "title" }); G.opening = { t: 5, scene, st, preview: true }; updateStory = dt => { if (G.opening) { G.opening.t += dt; G.opening.st += dt; } }; };

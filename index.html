@@ -1313,6 +1313,7 @@ function drawSmall(g, name, x, y, flip, variant) {
 }
 /* Grounded contact shadow: Bayer dithered rows of #181d2c under the feet. */
 function contactShadow(g, cx, y, hw) {
+  cx = rnd(cx); y = rnd(y);                              /* a half pixel would blur into colors we do not own */
   g.fillStyle = PAL.O;
   const dens = [0.85, 0.6, 0.32];
   for (let r = 0; r < 3; r++) {
@@ -2608,7 +2609,13 @@ const say = (who, text, act, prio) => Dlg.say(who, text, act, prio);
 /* =====================================================================
    SMALL HELPERS: floaters, banners, shake, xp, limit
    ===================================================================== */
-function floater(text, x, y, col) { G.floaters.push({ text, x, y, col: col || "L", age: 0, life: 1.3 }); }
+/* an older note still in the way is lifted, so two never print on top of each other */
+function floater(text, x, y, col) {
+  const now = f => f.y - f.age * 14, near = G.floaters.filter(f => Math.abs(f.x - x) < (textW(f.text) + textW(text)) / 2).sort((a, b) => now(b) - now(a));
+  let top = y;
+  for (const f of near) if (now(f) > top - 7 && now(f) < top + 7) { f.y -= now(f) - (top - 7); top -= 7; }
+  G.floaters.push({ text, x, y, col: col || "L", age: 0, life: 1.3 });
+}
 function showBanner(text, col) { G.banner = { text, col: col || "L", age: 0, life: 2.4 }; }
 const REDUCED_MOTION = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 function shake(amp, t) { if (REDUCED_MOTION || !OPT.shake) return; G.shake.amp = Math.max(G.shake.amp, amp); G.shake.t = Math.max(G.shake.t, t); }
@@ -2903,8 +2910,8 @@ function strike() {
     shake(2, 0.14); rumble(90, 0.5);
     Snd.fx.hammer();
     FX.sparkBurst(BAR.inner + R.x + 1, BAR.y + 4, 16, 1);
-    if (R.hits <= 3 && R.r - R.saved > 1) { R.saved++; G.stock.rivets++; floater("RIVET SAVED", 162, 98, "L"); uiDirty.market = true; uiDirty.sheet = true; }
-    else floater("SWEET HIT", 162, 98, "L");
+    if (R.hits <= 3 && R.r - R.saved > 1) { R.saved++; G.stock.rivets++; floater("RIVET SAVED", 162, 90, "L"); uiDirty.market = true; uiDirty.sheet = true; }
+    else floater("SWEET HIT", 162, 90, "L");
     gainLimit(3);
   } else {
     R.marks.push(false);
@@ -4885,7 +4892,7 @@ function drawFishing(g, t) {
     drawGlyph(g, QUEST_BANG, bx - 2, by - 16 + Math.round(Math.sin(t * 20) * 1), Math.floor(t * 10) % 2 ? "L" : "R");
   }
   /* the window */
-  const wxn = BAR.x - 6, wyn = BAR.y - 15, ww = BAR.w + 12, wh = 38;
+  const wxn = BAR.x - 6, wyn = BAR.y - 15, ww = BAR.w + 12, wh = F.state === "reel" ? 44 : 38;
   drawWin(g, wxn, wyn, ww, wh);
   const cx = wxn + ww / 2;
   if (F.state === "cast" || F.state === "wait") {
@@ -4894,7 +4901,7 @@ function drawFishing(g, t) {
     TC(g, "CAST " + Math.max(1, F.casts) + " OF " + fishCap(), cx, wyn + 26, "A");
   } else if (F.state === "bite") {
     const flash = Math.floor(t * 8) % 2 === 0;
-    TC(g, "HOOK IT NOW", cx, wyn + 9, flash ? "R" : "L");
+    TC(g, "HOOK IT NOW", cx, wyn + 9, flash ? "K" : "L");
     TC(g, kt("SPACE OR CLICK", "TAP"), cx, wyn + 21, "K");
   } else if (F.state === "reel") {
     const d = FISH_TYPES[F.type];
@@ -4918,7 +4925,7 @@ function drawFishing(g, t) {
     rect(g, BAR.inner, by0 + 13, Math.round(F.p * bw), 3, F.p > 0.7 ? "L" : "A");
     T(g, "CATCH", BAR.inner, by0 + 19, "G");
   } else if (F.state === "result") {
-    TC(g, F.ok ? "LANDED" : "LOST", cx, wyn + 6, F.ok ? "L" : "R");
+    TC(g, F.ok ? "LANDED" : "LOST", cx, wyn + 6, F.ok ? "L" : "E");
     TC(g, F.msg, cx, wyn + 16, F.ok ? "K" : "G");
     if (F.ok && F.line) TC(g, F.line, cx, wyn + 26, F.type === "golden" ? "L" : "A");
   }
@@ -8345,9 +8352,10 @@ function drawTimingBar(g) {
   const done = R.finish > 0;
   const boss = !!G.boss && R.stage === 2;
   const head = boss ? "STRIKE " + (R.tries + (done ? 0 : 1)) + "  RIDGE GATE" : "BOLT " + Math.min(3, R.tries + (done ? 0 : 1)) + "/3  " + STAGE_NAMES[R.stage].toUpperCase();
-  /* the window grows to fit the longest stage name */
-  const ww = Math.max(BAR.w + 12, textW(head) + 12), wx0 = rnd(BAR.x + BAR.w / 2 - ww / 2);
-  drawWin(g, wx0, BAR.y - 15, ww, 38);
+  /* the window fits the longest line, and is taller while the hint is up */
+  const hint = kt("SPACE OR CLICK THE POST", "TAP TO STRIKE");
+  const ww = Math.max(BAR.w + 12, textW(head) + 12, textW(hint) + 12), wx0 = rnd(BAR.x + BAR.w / 2 - ww / 2);
+  drawWin(g, wx0, BAR.y - 15, ww, R.tries === 0 ? 45 : 38);
   TC(g, head, BAR.x + BAR.w / 2, BAR.y - 11, "K");
   rect(g, BAR.x, BAR.y, BAR.w, BAR.h, "K");
   rect(g, BAR.x + 1, BAR.y + 1, BAR.w - 2, BAR.h - 2, "O");
@@ -8364,7 +8372,7 @@ function drawTimingBar(g) {
     rect(g, BAR.x + 20 + i * 9, BAR.y + 11, 7, 6, "O");
     rect(g, BAR.x + 21 + i * 9, BAR.y + 12, 5, 4, m === undefined ? "G" : m ? "L" : "R");
   }
-  if (R.tries === 0) TC(g, kt("SPACE OR CLICK THE POST", "TAP TO STRIKE"), BAR.x + BAR.w / 2, BAR.y + 25, "L");
+  if (R.tries === 0) TC(g, hint, BAR.x + BAR.w / 2, BAR.y + 21, "L");
   else if (R.saved > 0) T(g, "SAVED " + R.saved, BAR.x + 46, BAR.y + 12, "L");
 }
 function drawDie(g) {
@@ -8387,15 +8395,17 @@ function drawDie(g) {
   else {
     const total = D.nat + G.stats.charm + G.coffeeBonus + (D.runway || 0);
     const ok = D.result === "NATURAL 20" || D.result === "SUCCESS";
-    TC(g, D.nat + " + " + G.stats.charm + " + " + G.coffeeBonus + (D.runway ? " + " + D.runway : "") + " = " + total + (D.result ? "  " + D.result : ""), wx + ww / 2, wy + 22, ok ? "L" : D.result ? "R" : "K");
+    TC(g, D.nat + " + " + G.stats.charm + " + " + G.coffeeBonus + (D.runway ? " + " + D.runway : "") + " = " + total + (D.result ? "  " + D.result : ""), wx + ww / 2, wy + 22, ok ? "L" : D.result ? "E" : "K");
   }
 }
 function drawPourGauge(g) {
   const P = G.pour;
   if (P.state === "idle") return;
   const gx = rnd(G.wx) - 12, gy = 88, gh = 44, gw = 8;
-  drawWin(g, gx - 5, gy - 14, gw + 36, gh + 24);
-  T(g, P.special ? "DITCHE" : "POUR", gx - 1, gy - 10, "L");
+  /* the verdict gets its own rows under the gauge, once the pour is over and the mug can be covered */
+  const verdict = P.state === "result" ? P.msg.split(" +").map((s, i) => (i ? "+" : "") + s) : [];
+  drawWin(g, gx - 5, gy - 14, gw + 36, gh + 24 + (verdict.length ? verdict.length * 7 - 2 : 0));
+  T(g, P.special ? "THIN BAND" : "POUR", gx - 1, gy - 10, P.special ? "A" : "L");
   rect(g, gx - 1, gy - 1, gw + 2, gh + 2, "K");
   rect(g, gx, gy, gw, gh, "O");
   const full = gh - 6;                                   /* the rim sits 6px below the top */
@@ -8407,11 +8417,10 @@ function drawPourGauge(g) {
   rect(g, gx + 1, top, gw - 2, gy + gh - 1 - top, "C");
   if (lvl > 0) rect(g, gx + 1, top, gw - 2, 1, "K");
   rect(g, gx - 3, fy(1), gw + 6, 1, "R");
-  T(g, "RIM", gx + gw + 3, fy(1) - 2, "R");
+  T(g, "RIM", gx + gw + 3, fy(1) - 2, "E");
   T(g, "BAND", gx + gw + 3, fy((P.lo + P.hi) / 2) - 2, "L");
   if (P.state === "ready") T(g, "HOLD", gx + gw + 3, gy + gh - 8, "K");
-  if (P.state === "result") TC(g, P.msg, gx + 16, gy + gh + 4, P.msg.indexOf("PERFECT") === 0 ? "L" : "R");
-  if (P.special && P.state !== "result") T(g, "THIN BAND", gx + gw + 3, gy - 10, "A");
+  verdict.forEach((s, i) => TC(g, s, gx + 17, gy + gh + 4 + i * 7, verdict[0] === "PERFECT" ? "L" : "E"));
   /* the stream from the kettle spout down into the mug */
   if (P.state === "filling") {
     const sx = POS.kettle.x, sy = POS.kettle.y + 5, my = POS.warden.y + 11;
@@ -8457,7 +8466,7 @@ function drawSentence(g) {
 }
 function drawFlareHud(g) {
   const F = G.flare;
-  if (F.t <= 0) return;
+  if (F.t <= 0 || F.el <= 1.9) return;                   /* the summon's black bars have the top edge until then */
   const s = "CLOCK FROZEN " + Math.ceil(F.t) + "S";
   const fy = G.boss ? 23 : 18;
   drawWin(g, 160 - (textW(s) + 10) / 2, fy, textW(s) + 10, 12);
@@ -8773,8 +8782,8 @@ function renderWorld() {
 }
 function drawEnding(g, t) {
   const e = G.ending ? G.ending.t : 0;
-  /* the Christmas pine at left with twinkling lights */
-  const tx = 24, ty = 92;
+  /* the Christmas pine at left with twinkling lights, clear of the name on the parts stall */
+  const tx = 10, ty = 92;
   for (let r = 0; r < 52; r++) {
     const hw = 2 + Math.floor(r * 0.28 + (r % 9 > 6 ? 1 : 0));
     rect(g, tx - hw, ty + r, hw * 2 + 1, 1, r % 9 < 3 ? "M" : "T");
@@ -12758,6 +12767,32 @@ function runSelfTest() {
     textCanvas = (str, ...o) => { seen.push(str); return real(str, ...o); };
     try { drawDie(WG); G.die.result = "SUCCESS"; drawDie(WG); } finally { textCanvas = real; }
     return !seen.some(x => /null|undefined/i.test(x)) && seen.some(x => / = \d+$/.test(x)) && seen.some(x => / = \d+  SUCCESS$/.test(x));
+  });
+
+  t("derby frames stay on the pixel grid and inside the palette", () => {
+    play(); startDerby(true); Object.assign(NOOK, { ask: null, phase: "race", pick: 1 });
+    const own = new Set(Object.values(PAL).filter(Boolean).map(h => parseInt(h.slice(1), 16)));
+    let off = 0;
+    for (let k = 0; k < 6; k++) {
+      NOOK.run.forEach((m, i) => { m.pos = 11.3 * k + i * 1.7; }); renderWorld();
+      const d = WG.getImageData(0, 0, WORLD_W, WORLD_H).data;
+      for (let i = 0; i < d.length; i += 4) if (!own.has(d[i] << 16 | d[i + 1] << 8 | d[i + 2])) off++;
+    }
+    NOOK = null; return { ok: off === 0, info: off + " stray pixels" };
+  });
+  t("gauge labels stay inside their windows", () => {
+    const win = drawWin, text = T, bad = [];
+    let w = null;
+    drawWin = (g, x, y, ww, wh) => { w = [rnd(x), rnd(y), ww, wh]; win(g, x, y, ww, wh); };
+    T = (g, s, x, y, ...o) => { x = rnd(x); y = rnd(y); if (x < w[0] + 2 || x + textW(s) > w[0] + w[2] - 2 || y < w[1] + 2 || y + 5 > w[1] + w[3] - 2) bad.push(s); text(g, s, x, y, ...o); };
+    try {
+      play();
+      for (const special of [false, true]) for (const [state, msg] of [["ready", ""], ["filling", ""], ["result", "PERFECT +3 HAGGLE"], ["result", "TOO WEAK"], ["result", "OVERFLOW"]]) { G.pour = { state, msg, special, level: 0.5, lo: 0.6, hi: 0.76, t: 0 }; drawPourGauge(WG); }
+      G.pour.state = "idle";
+      for (const state of ["wait", "bite", "reel"]) { G.fish.state = state; G.fish.type = "trout"; drawFishing(WG, 1); }
+      play({ dayTime: 60 }); G.stock.planks = 9; G.stock.rivets = 9; startRepair(); drawTimingBar(WG);
+    } finally { drawWin = win; T = text; }
+    return { ok: !bad.length, info: bad.join(", ") };
   });
 
   /* ---- put everything back ---- */
