@@ -8387,7 +8387,7 @@ function drawDie(g) {
   else {
     const total = D.nat + G.stats.charm + G.coffeeBonus + (D.runway || 0);
     const ok = D.result === "NATURAL 20" || D.result === "SUCCESS";
-    TC(g, D.nat + " + " + G.stats.charm + " + " + G.coffeeBonus + (D.runway ? " + " + D.runway : "") + " = " + total + "  " + D.result, wx + ww / 2, wy + 22, ok ? "L" : "R");
+    TC(g, D.nat + " + " + G.stats.charm + " + " + G.coffeeBonus + (D.runway ? " + " + D.runway : "") + " = " + total + (D.result ? "  " + D.result : ""), wx + ww / 2, wy + 22, ok ? "L" : D.result ? "R" : "K");
   }
 }
 function drawPourGauge(g) {
@@ -12750,6 +12750,14 @@ function runSelfTest() {
     const [c, g] = mkCanvas(WORLD_W, WORLD_H), on = DOD.on; DOD.on = true; play(); drawMarigolds(g, 2.2); DOD.on = on; DESK_TRIPS.forEach(d => drawPostcard(g, d.id));
     return onlyPalette(c) && onlyPalette(bakeDerby()) && onlyPalette(bakeDesk()) && /^[\x20-\x7e]*$/.test(JSON.stringify([DERBY, DERBY_HELLO, DERBY_BACK, DERBY_CHAT, DESK_HELLO, DESK_TRIPS, DESK_LIGHT])) &&
       [...DESK_HELLO, ...DESK_LIGHT, ...DESK_TRIPS.flatMap(d => d.lines)].every(l => l[0] in SPEAKER_NAME) && SPR.ghost && DERBY.every(d => signW(d.name + ", SULKING, PAYS 50") + 38 <= 312);
+  });
+
+  t("the haggle panel shows the total, and nothing odd, before the verdict", () => {
+    play(); startHaggle(); G.die.phase = "rest";
+    const real = textCanvas, seen = [];
+    textCanvas = (str, ...o) => { seen.push(str); return real(str, ...o); };
+    try { drawDie(WG); G.die.result = "SUCCESS"; drawDie(WG); } finally { textCanvas = real; }
+    return !seen.some(x => /null|undefined/i.test(x)) && seen.some(x => / = \d+$/.test(x)) && seen.some(x => / = \d+  SUCCESS$/.test(x));
   });
 
   /* ---- put everything back ---- */
