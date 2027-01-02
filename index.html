@@ -239,8 +239,8 @@ canvas.ic{width:24px;height:24px;image-rendering:pixelated;flex:0 0 auto}
 .modal ul{margin:0 0 8px 16px;padding:0}
 .modal li{margin-bottom:3px}
 .slotrow{display:flex;gap:10px;align-items:center;margin:6px 0 10px}
-.slot{flex:1;min-height:42px;background:var(--ink);border:2px dashed var(--slate2);border-radius:4px;padding:5px;display:flex;align-items:center;gap:6px}
-.slot.full{border-style:solid;border-color:var(--gold)}
+.slot{flex:1;min-height:42px;background:#132254;color:#7c98c7;border:2px dashed #4a6fa5;border-radius:4px;padding:5px;display:flex;align-items:center;gap:6px}
+.slot.full{background:var(--ink);color:var(--parch);border-style:solid;border-color:var(--gold)}
 .banner{color:var(--gold);font-size:calc(19px*var(--fs));line-height:1.3;margin:6px 0}
 /* ---------- debug console ---------- */
 #dbg{position:absolute;inset:6px;display:none;flex-direction:column;gap:4px;background:rgba(14,26,102,.9);border:3px double var(--parch);border-radius:4px;padding:6px 8px;z-index:20;line-height:1.25;font-size:calc(11px*var(--fs));text-shadow:none}
@@ -9906,6 +9906,9 @@ function refreshActions() {
   const open = playing && !dusk;
   const odds = open && haggleShut() ? "Ditche is not haggling today. The posted price is the price." : open ? "Haggle odds for " + ITEM_BY[G.selected].name + ": " + haggleOddsPct(G.selected) + "% at the posted DC. " + moodInfo().tell : "";
   cacheTxt(vh, !playing ? "" : dusk ? "Dusk rush: repair, refuel, and shoo thieves." : odds);
+  /* no trading before the game begins: the market stays away through the opening and the first day card */
+  const early = !!G.opening || (G.state === "intro" && G.day === 1);
+  if ($("market").hidden !== early) $("market").hidden = early;
   const locked = !!Dlg.cut || (!playing && G.state !== "modal");
   document.querySelectorAll(".verb,#targets .chip").forEach(b => { if (b.disabled !== locked) b.disabled = locked; });
   const hb = document.querySelector(".verb[data-v=haggle]");
@@ -12908,6 +12911,13 @@ function runSelfTest() {
     const run = home => { playStars(home); let k = 0; while (UI.scene && k++ < 80) { sceneTick(0.05); Dlg.advance(); } return k >= SS_LINES.length && !UI.scene && !UI.snd && G.state === "title" && !G.sandbox; };
     const a = run(true) && !!$("bStart"), b = run(false) && !!$("xbody"); hideOverlay(); ssDone();
     return a && b && /^[\x20-\x7e]*$/.test(JSON.stringify(SS_LINES)) && SS_LINES.every(l => l[0] in SPEAKER_NAME);
+  });
+
+  t("the market panel stays away until the first day begins", () => {
+    newRun({}); G.opening = null; startOpening(); refreshActions(); const a = $("market").hidden;
+    skipOpening(); refreshActions(); const b = $("market").hidden && G.state === "intro";
+    $("bGo").click(); G.state = "play"; refreshActions(); const c = !$("market").hidden;
+    Dlg.clear(); hideOverlay(); return a && b && c;
   });
 
   t("the planks share one letter size with room at the edges, and a scene locks the commands", () => {
