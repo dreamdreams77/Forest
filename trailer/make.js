@@ -31,29 +31,35 @@ const caption = (g, s, t, y) => { if (t < 0.12) return; const k = ease((t - 0.12
 
 /* pre: seconds simulated before the camera rolls. tick runs before each frame, t counts from the cut. */
 const CLIPS = {
-  road:  { d: 2.5, start: () => opening(0, 1.6), cap: "ONE WRONG TURN.", fadeIn: 0.7 },
-  sign:  { d: 2.6, start: () => opening(1, 0), cap: "HE IS NOT CAMPING." },
-  market:{ d: 2.0, pre: 1, start: () => box({ dayTime: 12 }), cap: "THREE DAYS TO ESCAPE." },
-  dice:  { d: 1.9, pre: 0.5, start: () => { box({ dayTime: 14 }); G.selected = "planks"; startHaggle(); if (G.die) G.die.nat = 20; }, cap: "HAGGLE.", y: 46 },
-  fish:  { d: 1.8, pre: 0, start: () => { box({ dayTime: 26 }); fishAction(); let n = 0; while (G.fish.state !== "reel" && n++ < 900) { if (G.fish.state === "bite") fishPress(); TR.step(); } for (n = 0; n < 40; n++) { CLIPS.fish.tick(); TR.step(); } },
+  road:  { d: 2.2, start: () => opening(0, 1.6), cap: "ONE WRONG TURN.", y: 0, fadeIn: 0.7 },
+  sign:  { d: 2.4, start: () => opening(1, 0), cap: "HE IS NOT CAMPING.", y: 0 },
+  light: { d: 1.8, start: () => opening(2, 1), cap: "FOLLOW THE LIGHT.", y: 0 },
+  /* the four portraits, dealt one at a time over the dark clearing */
+  faces: { d: 2.4, carry: true, cap: "MEET THE LOCALS.", draw: (g, t) => { ditherFill(g, 0.8, "O");
+    ["warden", "ditche", "sarual", "barnaby"].forEach((w, i) => { const k = ease((t - 0.15 - i * 0.2) / 0.2); if (k <= 0) return; const x = 21 + i * 74, y = 42 + Math.round((1 - k) * 20);
+      portraitTo(w); rect(g, x - 3, y - 3, 60, 76, "O"); rect(g, x - 2, y - 2, 58, 74, "L"); rect(g, x - 1, y - 1, 56, 72, "O"); g.imageSmoothingEnabled = false; g.drawImage($("portrait"), x, y, 54, 54);
+      const n = w.toUpperCase(); T(g, n, x + 27 - (textW(n) >> 1), y + 59, "L", false); }); } },
+  market:{ d: 1.7, pre: 1, start: () => box({ dayTime: 12 }), cap: "THREE DAYS TO ESCAPE." },
+  dice:  { d: 1.6, pre: 0.5, start: () => { box({ dayTime: 14 }); G.selected = "planks"; startHaggle(); if (G.die) G.die.nat = 20; }, cap: "HAGGLE.", y: 46 },
+  fish:  { d: 1.6, pre: 0, start: () => { box({ dayTime: 26 }); fishAction(); let n = 0; while (G.fish.state !== "reel" && n++ < 900) { if (G.fish.state === "bite") fishPress(); TR.step(); } for (n = 0; n < 40; n++) { CLIPS.fish.tick(); TR.step(); } },
            tick: () => { const F = G.fish; if (F.state === "reel") UI.fishHold = F.f - (F.z + 0.18 * F.vz) > 0; }, cap: "FISH." },
-  court: { d: 2.2, start: () => { box({ dayTime: 30 }); TR.step(); startHearing(); let n = 0; while (G.battle.phase !== "menu" && n++ < 2000) TR.step(); G.battle.stance = "bluster"; const roll = RNG.int; RNG.int = (a, b) => b; courtChoose("argue"); RNG.int = roll; }, cap: "SUE A BEAVER.", y: 0 },
-  derby: { d: 2.1, start: () => { box({ dayTime: 30 }); startDerby(true); Dlg.clear(); derbyBet(3); let n = 0; while (!(NOOK.phase === "race" && NOOK.run[0].pos > 34) && n++ < 2000) { CLIPS.derby.tick(); TR.step(); } },
+  court: { d: 1.8, start: () => { box({ dayTime: 30 }); TR.step(); startHearing(); let n = 0; while (G.battle.phase !== "menu" && n++ < 2000) TR.step(); G.battle.stance = "bluster"; const roll = RNG.int; RNG.int = (a, b) => b; courtChoose("argue"); RNG.int = roll; }, cap: "SUE A BEAVER.", y: 0 },
+  derby: { d: 1.8, start: () => { box({ dayTime: 30 }); startDerby(true); Dlg.clear(); derbyBet(3); let n = 0; while (!(NOOK.phase === "race" && NOOK.run[0].pos > 34) && n++ < 2000) { CLIPS.derby.tick(); TR.step(); } },
            tick: () => { if (NOOK && NOOK.phase === "race" && NOOK.breath > 0.8) derbyCheer(); }, cap: "BET ON A SQUIRREL.", y: 0 },
-  gate:  { d: 2.0, pre: 3.4, start: () => { box({ day: 3, stages: 2, dayTime: 64, fuel: 90 }); G.stock.planks = 9; G.stock.rivets = 9; startRepair(); }, tick: () => autoStrike(2), cap: "FIGHT A GATE." },
-  flare: { d: 1.5, start: () => { box({ day: 3, stages: 2, dayTime: 66, limit: 100 }); triggerFlare(true); } },
+  gate:  { d: 1.8, pre: 3.4, start: () => { box({ day: 3, stages: 2, dayTime: 64, fuel: 90 }); G.stock.planks = 9; G.stock.rivets = 9; startRepair(); }, tick: () => autoStrike(2), cap: "FIGHT A GATE." },
+  flare: { d: 1.3, start: () => { box({ day: 3, stages: 2, dayTime: 66, limit: 100 }); triggerFlare(true); } },
   /* the crew on the hill: a mug in the stars, the full shower, then the slow one */
-  stars: { d: 3.4, pre: 0.3, start: () => { box({ state: "cut", stages: 3, day: 3, dayTime: 74 }, "stars"); },
+  stars: { d: 3.0, pre: 0.3, start: () => { box({ state: "cut", stages: 3, day: 3, dayTime: 74 }, "stars"); },
            tick: t => { SS.line = 9; if (t > 0.5 && !SS.art) ssCue("mug"); }, cap: "LOOK UP.", capEnd: 2.9, fadeIn: 0.3 },
-  shower:{ d: 5.2, carry: true, tick: t => { if (t < 0.03) { ssCue("shower"); } if (t > 2.4 && !CLIPS.shower.big) { CLIPS.shower.big = true; ssBig(); } SS.shower = 9; SS.wait = Math.min(SS.wait, 0.16); } },
+  shower:{ d: 3.8, carry: true, tick: t => { if (t < 0.03) { ssCue("shower"); } if (t > 2.4 && !CLIPS.shower.big) { CLIPS.shower.big = true; ssBig(); } SS.shower = 9; SS.wait = Math.min(SS.wait, 0.16); } },
   title: { d: 2.8, carry: true,
            tick: () => { SS.shower = 9; SS.wait = Math.min(SS.wait, 0.2); }, draw: (g, t) => { drawWin(g, 48, 3, 224, 48); signTextC(g, "WRONG TURN", 160, 7, "L", 3, "shadow"); signTextC(g, "AT ROARING PINES", 160, 32, "K", 2, "shadow"); if (t < 0.35) return; drawWin(g, 56, 82, 208, 31); signTextC(g, "PLAY FREE IN YOUR BROWSER", 160, 88, "L", 1, ""); url(g, "dreamdreams77.github.io/Forest", 160, 100, "K"); }, fadeOut: 0.3 }
 };
 TR.step = () => { TR.now += 1000 / 60; META.toast = null; TR.cb(TR.now); };
 TR.start = id => { const c = TR.clip = CLIPS[id]; TR.f = 0; if (c.start) c.start(); for (let i = 0; i < (c.pre || 0) * 60; i++) { if (c.tick) c.tick(0); TR.step(); } return Math.round(c.d * 60); };
 TR.shoot = () => { const c = TR.clip, t = TR.f++ / 60, g = TR.cv[1]; if (c.tick) c.tick(t); TR.step();
-  if (c.cap && !(t > c.capEnd)) caption(g, c.cap, t, c.y);
   if (c.draw) c.draw(g, t);
+  if (c.cap && !(t > c.capEnd)) caption(g, c.cap, t, c.y);
   const f = Math.max(c.fadeIn ? 1 - t / c.fadeIn : 0, c.fadeOut ? 1 - (c.d - 1 / 60 - t) / c.fadeOut : 0); if (f > 0) ditherFill(g, f, "O");
   return TR.cv[0].toDataURL("image/png").slice(22); };
 window.__ids = Object.keys(CLIPS);
