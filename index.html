@@ -88,8 +88,9 @@ button:focus-visible,input:focus-visible,.padded button:focus{outline:2px solid 
 .bar .mark{position:absolute;top:0;bottom:0;width:2px;background:var(--parch);left:66.66%}
 .bar.low i{background:var(--wax)}
 .flare{font-weight:bold;letter-spacing:1px}
-.flare.ready{animation:pulse .8s steps(2) infinite;border-color:var(--gold);color:var(--gold)}
-@keyframes pulse{50%{background:linear-gradient(180deg,#e89c3a,#b86b28);color:var(--ink);text-shadow:none}}
+/* two looks, held in turn: gold on blue, ink on gold. No in between, so the words stay readable */
+.flare.ready{animation:pulse .8s step-end infinite;border-color:var(--gold);color:var(--gold)}
+@keyframes pulse{0%{background:linear-gradient(180deg,var(--win-top),var(--win-bot));color:var(--gold)}50%,100%{background:linear-gradient(180deg,var(--gold),var(--amber));color:var(--ink);text-shadow:none}}
 /* ---------- stage ---------- */
 #stage{grid-area:stage;min-width:0}
 #stagewrap{position:relative;margin:0 auto;border:4px double var(--parch);border-radius:4px;background:var(--ink);
@@ -322,6 +323,16 @@ button{touch-action:manipulation}
   #hud{gap:4px 10px}
   #dlg{min-height:96px}
 }
+/* a short phone held upright: the line being spoken sits right under the scene, where the thumb bar can never cover it.
+   device-height too, so the page does not jump when the browser's own bars slide away */
+@media (max-width:700px) and (orientation:portrait) and (pointer:coarse) and (max-height:700px),(max-width:700px) and (orientation:portrait) and (pointer:coarse) and (max-device-height:900px){
+  #app{grid-template-areas:"stage" "dlg" "hud" "top" "verbs" "side"}
+  #bottom{display:contents}
+  #dlg{grid-area:dlg;min-height:calc(108px*var(--fs))}
+  #verbs{grid-area:verbs}
+  #dlgLog p:nth-last-child(n+3){display:none}
+}
+@media (max-width:700px) and (orientation:portrait) and (pointer:coarse) and (max-height:639px){#dlgLog p:not(:last-child){display:none}}
 /* a phone on its side has width to spare and no height: the bar stays one row, so it never climbs over the scene */
 @media (max-width:1000px) and (max-height:539px) and (orientation:landscape) and (pointer:coarse){
   #quick:not([hidden]){flex-direction:row;gap:4px}
@@ -2586,12 +2597,35 @@ function nightLevel() {
    DIALOGUE: non-blocking log with typewriter, plus blocking cutscenes
    ===================================================================== */
 const Dlg = {
-  lines: [], q: [], cur: null, typed: 0, hold: 0, cut: null, dirty: true, lastWho: "warden",
+  lines: [], q: [], kept: [], cur: null, typed: 0, hold: 0, cut: null, dirty: true, lastWho: "warden",
+  /* prio 1: next in line, once the line being read is done. prio 2: speaks at once, and the line it talked over is said again after it */
   say(who, text, act, prio) {
     if (this.cut) return;
-    if (prio) { if (this.cur && this.lines.length) this.lines[this.lines.length - 1].text = this.cur.text; this.q.length = 0; this.cur = null; this.dirty = true; }
-    if (this.q.length > 7) this.q.shift();
-    this.q.push({ who, text, act: !!act });
+    const l = { who, text, act: !!act, prio: prio ? 1 : 0, age: 0 };
+    if (G && (G.state === "play" || G.state === "modal") && !NOOK) l.at = { g: G, day: G.day, stage: G.stages };
+    /* a hearing or a side scene calls its own play by play, so there the newest line replaces the last */
+    if (prio && G && (NOOK || G.state === "battle")) {
+      if (this.cur && this.lines.length) this.lines[this.lines.length - 1].text = this.cur.text;
+      this.q.length = 0; this.cur = null; this.dirty = true;
+    }
+    if (this.q.length > 7) { const i = this.q.findIndex(o => !o.prio); if (i >= 0) this.q.splice(i, 1); }
+    if (prio === 2) {
+      if (this.cur) { this.lines.pop(); if (this.unread()) this.q.unshift(this.cur); this.cur = null; this.dirty = true; }
+      this.q.unshift(l);
+    } else if (prio) { const i = this.q.findIndex(o => !o.prio); this.q.splice(i < 0 ? this.q.length : i, 0, l); }
+    else this.q.push(l);
+  },
+  /* true until the line on screen has been up long enough to read */
+  unread() { return !!this.cur && (this.typed < this.cur.text.length || this.hold > this.full * 0.35); },
+  /* a scene is starting: lines from the trail that were not read yet wait, and are said when the trail is back */
+  park() {
+    if (this.cut || DEMO) return;
+    if (this.unread()) { this.cur.age = 0; this.q.unshift(this.cur); }
+    this.kept = this.kept.concat(this.q.filter(l => l.at));
+  },
+  unpark() {
+    this.q = this.kept.filter(l => l.at.g === G && l.at.day === G.day && (l.at.stage === G.stages || !/^(Bolting|You need) /.test(l.text)));
+    this.kept = [];
   },
   /* one blip per three letters, in the speaker's own voice */
   voice(a, b) {
@@ -2600,7 +2634,7 @@ const Dlg = {
   },
   sayAll(arr) { arr.forEach(([w, t, a]) => this.say(w, t, a)); },
   begin(l) {
-    this.cur = l; this.typed = 0; this.hold = (1.5 + l.text.length * 0.022) * txt().hold;
+    this.cur = l; this.typed = 0; this.hold = this.full = (1.5 + l.text.length * 0.022) * txt().hold;
     this.lines.push({ who: l.who, text: "", act: l.act });
     if (this.lines.length > 3) this.lines.shift();
     this.lastWho = l.who; this.dirty = true; portraitTo(l.who);
@@ -2608,6 +2642,9 @@ const Dlg = {
   },
   update(dt) {
     if (this.cut) return;
+    /* small talk that has waited too long is let go: a price quip is no use once the price has moved */
+    for (const l of this.q) l.age += dt;
+    if (!this.cur) this.q = this.q.filter(l => l.prio || l.age < 14);
     if (this.cur) {
       const n = Math.min(this.cur.text.length, this.typed + 70 * txt().rate * dt);
       if (Math.floor(n) !== Math.floor(this.typed)) { this.dirty = true; this.voice(Math.floor(this.typed), Math.floor(n)); }
@@ -2615,8 +2652,10 @@ const Dlg = {
       this.lines[this.lines.length - 1].text = this.cur.text.slice(0, Math.floor(this.typed));
       if (this.typed >= this.cur.text.length) { this.hold -= dt; if (this.hold <= 0) this.cur = null; }
     } else if (this.q.length) this.begin(this.q.shift());
+    else if (this.kept.length && G && G.state === "play" && !NOOK) this.unpark();
   },
   cutscene(lines, done) {
+    this.park();
     this.q.length = 0; this.cur = null;
     this.cut = { lines, i: 0, done };
     G.state = "cut";
@@ -2650,7 +2689,7 @@ const Dlg = {
     } else this.cutLine();
     return true;
   },
-  clear() { this.lines.length = 0; this.q.length = 0; this.cur = null; this.cut = null; this.dirty = true; $("dlg").classList.remove("cut"); }
+  clear() { this.park(); this.lines.length = 0; this.q.length = 0; this.cur = null; this.cut = null; this.dirty = true; $("dlg").classList.remove("cut"); }
 };
 const say = (who, text, act, prio) => Dlg.say(who, text, act, prio);
 
@@ -2935,8 +2974,8 @@ function startRepair() {
   newZone();
   G.wState = "bolt";
   Snd.fx.select();
-  say("warden", "Bolting the " + STAGE_NAMES[G.stages] + ". " + kt("Press Space or click the post", "Tap the scene or Strike") + " when the marker crosses the gold zone.");
   if (G.stages === 2) bossStart();
+  else say("warden", "Bolting the " + STAGE_NAMES[G.stages] + ". " + kt("Press Space or click the post", "Tap the scene or Strike") + " when the marker crosses the gold zone.", false, 2);
   uiDirty.market = true; uiDirty.sheet = true;
 }
 function newZone() {
@@ -2951,6 +2990,8 @@ function strike() {
   R.tries++; R.lock = 0.32;
   const mx = R.x + 1;
   const hit = mx >= R.zoneX - 1 && mx <= R.zoneX + R.zoneW;
+  /* at the gate the notes rise by the crate, clear of the title cards */
+  const gate = G.boss && R.stage === 2, nx = gate ? 240 : 162, ny = gate ? 140 : 90;
   G.hammerT = 0.18;
   if (hit) {
     R.hits++; R.marks.push(true); G.bs.bestBolt = Math.max(G.bs.bestBolt, R.hits);
@@ -2958,13 +2999,13 @@ function strike() {
     shake(2, 0.14); rumble(90, 0.5);
     Snd.fx.hammer();
     FX.sparkBurst(BAR.inner + R.x + 1, BAR.y + 4, 16, 1);
-    if (R.hits <= 3 && R.r - R.saved > 1) { R.saved++; G.stock.rivets++; floater("RIVET SAVED", 162, 90, "L"); uiDirty.market = true; uiDirty.sheet = true; }
-    else floater("SWEET HIT", 162, 90, "L");
+    if (R.hits <= 3 && R.r - R.saved > 1) { R.saved++; G.stock.rivets++; floater("RIVET SAVED", nx, ny, "L"); uiDirty.market = true; uiDirty.sheet = true; }
+    else floater("SWEET HIT", nx, ny, "L");
     gainLimit(3);
   } else {
     R.marks.push(false);
     Snd.fx.knock(); shake(1, 0.08);
-    floater("MISS", 162, 98, "G");
+    floater("MISS", nx, gate ? ny : 98, "G");
   }
   if (G.boss && R.stage === 2) {
     bossDamage(hit);
@@ -3003,10 +3044,21 @@ function bossStart() {
   G.repair.lock = BOSS.intro;
   G.raidTimer = 1.4;
   jot("c_gate");
-  Snd.fx.bossIntro(); shake(2, 0.5); rumble(500, 0.8);
-  say("sarual", "Final inspection. The Ridge Gate has opinions, Warden, and a clipboard.", false, true);
-  say("barnaby", NUM_WORD[bossHitsNeeded()] + " good hits fell her, matey. Strike the gold, and mind the thieves.");
-  sideGateStart();
+  const gnawed = sideOn("barnaby", "all");
+  if (gnawed) G.boss.hp = gateHp();
+  /* everyone has their say first, and the fight waits for them */
+  const lines = [
+    ["sarual", "Final inspection. The Ridge Gate has opinions, Warden, and a clipboard."],
+    ["barnaby", NUM_WORD[bossHitsNeeded()] + " good hits fell her, matey. Strike the gold, and mind the thieves."],
+    ...sideGateLines()
+  ];
+  const go = () => {
+    /* market chatter does not follow anyone into the fight */
+    Dlg.kept = Dlg.kept.filter(l => l.prio);
+    Snd.fx.bossIntro(); shake(2, 0.5); rumble(500, 0.8);
+    if (gnawed) floater("GNAWED -" + SIDE.gnaw, 296, 96, "L");
+  };
+  if (DEMO) { Dlg.sayAll(lines); go(); } else Dlg.cutscene(lines, go);
 }
 function bossDamage(hit) {
   const B = G.boss, dmg = hit ? BOSS.hit : BOSS.miss;
@@ -3024,7 +3076,7 @@ function bossPhase2() {
   G.repair.lock = Math.max(G.repair.lock, BOSS.phaseFreeze);
   G.repair.zoneW = Math.max(8, G.repair.zoneW - 2);
   Snd.fx.bossPhase(); shake(3, 0.4); rumble(300, 0.8);
-  say("sarual", "Phase two. The gate filed an appeal. Marker faster, zone narrower, pests called in.", false, true);
+  say("sarual", "Phase two. The gate filed an appeal. Marker faster, zone narrower, pests called in.", false, 2);
   say("ditche", "Darling, it wears that padlock like a crown. Stay on the beat.");
 }
 function bossEnrage() {
@@ -3123,7 +3175,7 @@ function refuel() {
   if (G.fuel >= 99.5) { say("warden", quip("lit", ["The lantern is full. Burning a plank now would be vandalism.", "The lantern is full. A further plank would be surplus, and on fire."])); Snd.fx.error(); return; }
   G.stock.planks--; G.fuel = Math.min(100, G.fuel + 25);
   Snd.fx.knock(); FX.dust(LANTERN_C.x, LANTERN_C.y + 12, 6);
-  floater("+25% FUEL", LANTERN_C.x, 40, "L");
+  floater("+25% FUEL", LANTERN_C.x, G.die ? 62 : 40, "L");
   uiDirty.market = true; uiDirty.sheet = true;
 }
 function triggerFlare(force) {
@@ -3193,7 +3245,7 @@ function stealFrom(r) {
   r.speech = RNG.pick(def.say); r.sayT = 1.2;
   Snd.fx.steal(); shake(1, 0.1); rumble(160, 0.6);
   const what = loot === "planks" ? "1 Timber Plank" : loot === "rivets" ? "1 Brass Rivet" : "10 percent lantern fuel";
-  floater(loot === "fuel" ? "-10% FUEL" : "-1 " + (loot === "planks" ? "PLANK" : "RIVET"), r.x + 6, r.y - 6, "R");
+  floater(loot === "fuel" ? "-10% FUEL" : "-1 " + (loot === "planks" ? "PLANK" : "RIVET"), r.x + 6, r.y - 18, "R");
   FX.dust(r.x + def.w / 2, r.y + def.h, 6);
   if (r.type === "barnaby") say("barnaby", "Maritime Tree Law, section twelve. I be seizing " + what + ", matey." + quip("seize", ["", " Nothing personal. Bit personal.", " Ye'll get a receipt. I ate the receipt."]));
   else if (r.type === "ghost") say("barnaby", "The ghost took " + what + ". " + quip("ghost", ["I filed an objection with Sarual.", "Bold as brass, and ye can see straight through him.", "I would sue, matey, but he never appears in court."]));
@@ -3427,7 +3479,7 @@ function takeSnapshot() {
   G.snapshot.eco = Eco.snapshot();
 }
 function startDay(isRetry) {
-  Dlg.clear();
+  Dlg.clear(); Dlg.kept = [];
   G.dayTime = 0; G.flare = { t: 0, el: 0, ringT: 0 }; G.raiders = []; G.raidTimer = 1.5;
   G.fuelWarn = G.fuel < 15 ? 2 : G.fuel < 30 ? 1 : 0;
   G.battle = null; weatherDay();
@@ -3457,7 +3509,7 @@ function startDay(isRetry) {
 function lanternWarning(critical) {
   showBanner(critical ? "LANTERN CRITICAL" : "LANTERN LOW", "A");
   Snd.fx.bad();
-  if (critical) say("sarual", "Lantern under 15 percent. Filing a darkness advisory. Burn a plank, Warden, before I have to stamp the loss form.", false, true);
+  if (critical) say("sarual", "Lantern under 15 percent. Filing a darkness advisory. Burn a plank, Warden, before I have to stamp the loss form.", false, 2);
   else say("barnaby", "Lantern be runnin' low, matey. A plank in the flame buys another 25 percent.");
 }
 function rateRun() {
@@ -3470,8 +3522,8 @@ function onDusk() {
   G.nextEvT = RNG.range(5, 9);
   showBanner("DUSK CLEARING RUSH", "A");
   Snd.fx.level();
-  say("barnaby", "Dusk, matey. Any plank left unattended be salvage under Maritime Tree Law.");
-  say("sarual", "Stalls closed. Bolt the Waypost, keep the lantern fueled, and shoo anything with a tail.");
+  say("barnaby", "Dusk, matey. Any plank left unattended be salvage under Maritime Tree Law.", false, true);
+  say("sarual", "Stalls closed. Bolt the Waypost, keep the lantern fueled, and shoo anything with a tail.", false, true);
   charterDusk();
   uiDirty.all = true;
 }
@@ -5869,15 +5921,12 @@ function sideTalk(who) {
   return true;
 }
 /* ---------- the friend at the gate ---------- */
-function sideGateStart() {
-  const B = G.boss;
-  if (sideOn("barnaby", "all")) {
-    B.hp = gateHp();
-    floater("GNAWED -" + SIDE.gnaw, 296, 96, "L");
-    say("barnaby", "I had a wee nibble at the hinges before supper, matey. She be weaker than she looks.");
-  }
-  if (sideOn("ditche", "all")) say("ditche", "I brought the bad rivets, darling. The ones I would never sell. They are for throwing.");
-  if (sideOn("sarual", "all")) say("sarual", "The dusk bell has been served with a waiver. The gate may not become enraged. It may become disappointed.");
+function sideGateLines() {
+  const out = [];
+  if (sideOn("barnaby", "all")) out.push(["barnaby", "I had a wee nibble at the hinges before supper, matey. She be weaker than she looks."]);
+  if (sideOn("ditche", "all")) out.push(["ditche", "I brought the bad rivets, darling. The ones I would never sell. They are for throwing."]);
+  if (sideOn("sarual", "all")) out.push(["sarual", "The dusk bell has been served with a waiver. The gate may not become enraged. It may become disappointed."]);
+  return out;
 }
 function sideGateTick(dt) {
   const B = G.boss;
@@ -8183,7 +8232,7 @@ function drawCrate(g) {
   const np = Math.min(6, G.stock.planks), nr = Math.min(8, G.stock.rivets);
   for (let i = 0; i < np; i++) { rect(g, c.x + 1 + (i % 2) * 2, c.y - 2 - i * 2, 14, 2, i % 2 ? "W" : "D"); rect(g, c.x + 1 + (i % 2) * 2, c.y - 2 - i * 2, 1, 2, "L"); }
   for (let i = 0; i < nr; i++) dot(g, c.x + 16 + (i % 3), c.y - 1 - Math.floor(i / 3), i % 2 ? "L" : "A");
-  T(g, "P" + G.stock.planks + " R" + G.stock.rivets, c.x + 1, c.y + c.h + 2, "K");
+  if (!CREDITS) T(g, "P" + G.stock.planks + " R" + G.stock.rivets, c.x + 1, c.y + c.h + 2, "K");
 }
 /* ---------- the Ridge Gate boss: body, health bar, and title cards ---------- */
 const GATE_CRACKS = [[5, 5, 6, 0.12], [20, 8, 7, 0.2], [9, 28, 5, 0.32], [22, 30, 6, 0.4], [3, 18, 5, 0.5], [14, 3, 5, 0.6], [24, 44, 7, 0.72], [7, 46, 7, 0.82]];
@@ -8403,6 +8452,7 @@ function drawScene(g) {
 
 /* ---------- in-canvas tactile mechanics ---------- */
 function drawTimingBar(g) {
+  if (Dlg.cut) return;
   const R = G.repair;
   if (!R.active) return;
   const done = R.finish > 0;
@@ -9103,7 +9153,7 @@ function drawEndOffice(g, t, e) {
   rect(g, 116, 132, 14, 2, "K"); rect(g, 200, 132, 14, 2, "K");
   const stamp = (x, on) => { const y = on ? 127 : 121; rect(g, x, y, 6, 4, "R"); rect(g, x + 2, y - 4, 2, 4, "D"); rect(g, x + 1, y - 6, 4, 2, "W"); };
   stamp(120, sd); stamp(204, down);
-  for (const [x, k0] of [[124, (e + 1.2) % 2.4], [208, e % 2.4]]) if (k0 > 0.1 && k0 < 1.5 && e > 1.2) { const k = k0 / 1.5, s = "APPROVED"; if (bayerAt(rnd(x), rnd(k * 8)) > k - 0.35) TC(g, s, x, 112 - k * 16, x < 160 ? "M" : "L"); }
+  for (const [x, k0] of [[124, (e + 1.2) % 2.4], [208, e % 2.4]]) if (k0 > 0.1 && k0 < 1.5 && e > 1.2 && !CREDITS) { const k = k0 / 1.5, s = "APPROVED"; if (bayerAt(rnd(x), rnd(k * 8)) > k - 0.35) TC(g, s, x, 113 - k * 5, x < 160 ? "M" : "L"); }
   endBubble(g, "NEXT IN LINE, PLEASE.", 220, 92, e, 3, 6.2);
   endBubble(g, "THERE IS NO LINE.", 104, 92, e, 6.8, 9.8);
   endBubble(g, "THEN WE ARE WINNING.", 220, 92, e, 10.4, 15);
@@ -9849,6 +9899,7 @@ function applyVerbTo(key) {
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 /* the quest hint rides along at the end of the normal hint, so it never hides what matters */
 function goalText() {
+  if (Dlg.cut && G && G.boss && G.boss.card === "intro") return "<b>THE RIDGE GATE:</b> hear them out. The fight starts after.";
   const s = goalBase();
   if (!G || G.state !== "play" || !s || G.repair.active || G.pour.state !== "idle" || fishBusy() || boardModel()) return s;
   const ready = QUEST_WHO.find(w => qMark(w) === "?"), job = QUEST_WHO.find(w => qMark(w) === "!");
@@ -10314,6 +10365,7 @@ function musicFor() {
   if (s === "battle") return "court";
   if (s === "loss") return "none";
   if (s === "title" || s === "intro" || s === "summary") return "title";
+  if (s === "cut" && G.boss) return "boss";
   if (s === "cut") return G.stages >= 3 ? "victory" : "title";
   if (G.flare.t > 0) return "flare";
   if (G.boss) return G.boss.hp > 0 ? "boss" : "victory";
@@ -11927,7 +11979,7 @@ function runSelfTest() {
   });
 
   /* ---- the Ridge Gate boss ---- */
-  const bossSetup = () => { play({ day: 3, stages: 2, dayTime: MARKET_LEN + 1 }); G.stock.planks = 20; G.stock.rivets = 20; startRepair(); return G.boss; };
+  const bossSetup = () => { play({ day: 3, stages: 2, dayTime: MARKET_LEN + 1 }); G.stock.planks = 20; G.stock.rivets = 20; startRepair(); while (Dlg.cut) Dlg.advance(); return G.boss; };
   const swing = hit => { const R = G.repair; if (G.boss) G.boss.freeze = 0; R.lock = 0; R.x = hit ? R.zoneX + 3 : (R.zoneX + 30) % 58; strike(); };
   t("stage 3 starts the Ridge Gate boss and stages 1 and 2 do not", () => {
     const B = bossSetup(), a = B && B.hp === 100 && B.freeze === BOSS.intro && G.repair.lock === BOSS.intro;
@@ -12838,6 +12890,35 @@ function runSelfTest() {
       if (key() !== was || NOOK || G.state !== "play") same = false;
     }
     const ok = won === 1 && !long && same && G.road.done && !roadUp() && roadKnight() && journalSeen("s_road") > 0; showTitle(); const said = /Knight of the Roundabout/.test($("modal").textContent); hideOverlay(); return ok && said;
+  });
+  /* ---- lines are never talked over ---- */
+  const hear = n => { const out = []; for (let i = 0; i < n * 20; i++) { Dlg.update(0.05); const c = Dlg.cur; if (c && Dlg.typed >= c.text.length && Dlg.hold <= 0.06) out.push(c.text); } return out; };
+  t("an urgent line waits its turn and nothing queued is lost", () => {
+    play({ nextEvT: 999, nextReqT: 999 }); say("warden", "First line."); say("ditche", "Second line."); Dlg.update(0.05); say("sarual", "Urgent line.", false, true); say("barnaby", "Urgent too.", false, true);
+    return hear(12).join("|") === "First line.|Urgent line.|Urgent too.|Second line.";
+  });
+  t("a low lantern speaks at once and the line it talked over comes back", () => {
+    play({ nextEvT: 999, nextReqT: 999 }); say("warden", "First line."); Dlg.update(0.05); Dlg.update(0.05); say("sarual", "Lantern.", false, 2); Dlg.update(0.05);
+    return Dlg.cur.text === "Lantern." && hear(8).join("|") === "Lantern.|First line.";
+  });
+  t("unread lines wait through a scene, and never reach another day or run", () => {
+    const two = () => { play({ nextEvT: 999, nextReqT: 999 }); say("warden", "First line."); say("ditche", "Second line."); Dlg.update(0.05); Dlg.cutscene([["sarual", "A scene."]], null); while (Dlg.cut) Dlg.advance(); };
+    two(); const back = hear(8).join("|") === "First line.|Second line.";
+    two(); G.day++; const day = hear(8).length === 0; two(); G = freshGame(); G.state = "play";
+    return back && day && hear(8).length === 0;
+  });
+  t("every friend is heard out at the gate before the fight can start", () => ["ditche", "sarual", "barnaby", "alone", "all"].every(side => {
+    play({ day: 3, stages: 2, dayTime: 55, side, gold: 50, nextEvT: 999, nextReqT: 999 }); G.stock.planks = G.stock.rivets = 20; startRepair();
+    const said = Dlg.cut ? Dlg.cut.lines.map(l => l[1]).join() : "", f0 = G.fuel, d0 = G.dayTime;
+    for (let i = 0; i < 100; i++) update(0.1);
+    const held = !!Dlg.cut && Dlg.cut.i === 0 && G.fuel === f0 && G.dayTime === d0 && G.boss.freeze === BOSS.intro && G.boss.phase === 1;
+    runCut(); const has = (w, s) => said.includes(s) === (side === w || side === "all");
+    return held && G.state === "play" && has("ditche", "bad rivets") && has("barnaby", "wee nibble") && has("sarual", "served with a waiver");
+  }));
+  t("notes from a strike stay clear of the gate title cards", () => {
+    bossSetup(); swing(true); swing(true); G.floaters = []; swing(true);
+    const notes = G.floaters.filter(f => /SAVED|SWEET/.test(f.text));
+    return G.boss.phase === 2 && notes.length === 1 && notes[0].y - notes[0].life * 14 > 92;
   });
   t("route 12 beats a masher, costs nothing, and waits", () => {
     let lost = 0; for (let i = 0; i < 6; i++) { crewed(); G.road.n = 1; askRoad(); NOOK.ask.t = 1; nookPick(0); drive((N, m) => CREW_BY[m.id].cmds[0].id); if (!NOOK) { lost++; if (!roadUp() || G.state !== "play") return false; } else nookLeave(); }
