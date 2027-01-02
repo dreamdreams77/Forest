@@ -1,6 +1,6 @@
 # Wrong Turn at Roaring Pines
 
-**[Play it now in your browser](https://dreamdreams77.github.io/Forest/)**, on a computer or a phone. Free, with nothing to install.
+**[Play it now in your browser](https://dreamdreams77.github.io/Forest/)**, on a computer or a phone. Free. Nothing to install, though you can if you like.
 
 [![Title card: Warden, Ditche, Sarual and Barnaby at a forest market under a hanging lantern](social.png)](https://dreamdreams77.github.io/Forest/)
 
@@ -8,7 +8,20 @@ A single-file browser game. Warden took a wrong turn, ended up at a forest cross
 
 ## Run it
 
-Use the link above, or open `index.html` in any modern browser. The title screen introduces the cast; press Begin Detour (or Enter) to start. There is no server, no build step, and no external file or library. Everything (HTML, CSS, JavaScript, canvas art, procedural audio) lives in that one file. `social.png` is only the picture shown when the link is shared, and the game never loads it.
+Use the link above, or open `index.html` in any modern browser. The title screen introduces the cast; press Begin Detour (or Enter) to start. There is no server, no build step, and no outside library. The whole game (HTML, CSS, JavaScript, canvas art, procedural audio) lives in that one file. `social.png` is only the picture shown when the link is shared, and the game never loads it.
+
+## Install it on a phone
+
+Open the link above, then:
+
+- **iPhone or iPad (Safari):** Share, then Add to Home Screen.
+- **Android (Chrome):** the three dot menu, then Install app or Add to Home screen.
+
+It gets its own icon, opens without the browser's bars, and plays with no signal after the first visit. On an iPhone the installed game keeps its own saves, separate from Safari's.
+
+- `manifest.json` holds the name, colors and icons. It sets no orientation, because the game has a layout for both ways up and the phone's own rotation lock should win.
+- `sw.js` keeps the copy for offline play. It answers from the copy at once and checks for a new version in the background, so an update shows the next time the game is opened.
+- `icons/make.js` redraws the icons from the game's own art. It is only needed if the art changes.
 
 ## How to play
 

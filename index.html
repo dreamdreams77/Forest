@@ -2,7 +2,13 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Roaring Pines">
 <title>Wrong Turn at Roaring Pines</title>
 <meta name="description" content="Warden is lost in the woods and explicitly not camping. Trade, haggle and bolt your way out in three days. A free pixel art RPG in one file.">
 <meta name="theme-color" content="#181d2c">
@@ -356,6 +362,15 @@ button{touch-action:manipulation}
   .cmd,.mini,.ob .mini,.snd .mini,#targets .chip{min-height:36px}
   .cmd.sm{padding:6px 10px}
 }
+/* installed on a phone: no pull to refresh, no rubber band, no pinch, and nothing under a notch or a home bar */
+html,body{overscroll-behavior:none}
+html{touch-action:pan-x pan-y}
+#overlay{overscroll-behavior:contain;padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+#boot,#bootGo,#quick,#quick button{touch-action:none}
+#app{padding-left:max(8px,env(safe-area-inset-left));padding-right:max(8px,env(safe-area-inset-right))}
+#quick{padding-left:max(6px,env(safe-area-inset-left))!important;padding-right:max(6px,env(safe-area-inset-right))!important}
+@media (max-width:700px),(min-width:600px) and (max-height:539px){#stage{padding-top:env(safe-area-inset-top)}}
+@media (min-width:701px) and (min-height:540px){#app{padding-top:max(8px,env(safe-area-inset-top))}}
 </style>
 </head>
 <body>
@@ -12195,7 +12210,7 @@ function runSelfTest() {
     t("frame renders without pure black or white pixels: " + name, () => { setup(); renderWorld(); const n = pureBW(); return { ok: n === 0, info: n + " pixels" }; });
   });
   t("page source has no em or en dashes", () => noDash(document.documentElement.outerHTML));
-  t("zero external resources were loaded", () => performance.getEntriesByType("resource").every(e => /^(file|data|blob|about):/.test(e.name) || e.name === location.href));
+  t("zero external resources were loaded", () => performance.getEntriesByType("resource").every(e => /^(file|data|blob|about):/.test(e.name) || e.name.startsWith(new URL("./", location.href).href)));
 
   /* ---- randomness ---- */
   t("seeded RNG replays exactly", () => {
@@ -13318,6 +13333,12 @@ function runSelfTest() {
     return days && listed && told && once && hint && off && !$("btnMap").classList.contains("glow") && noDash(JSON.stringify(LAMP_LINES));
   });
   t("extra secrets never stand between anybody and the Gold Edition", () => JOURNAL.filter(e => e.bonus).length === 8 && BADGE_DEFS.filter(d => d.bonus).length === 5 && !JOURNAL_CORE.some(e => e.bonus) && !BADGE_CORE.some(d => d.bonus));
+  /* ---- installed on a phone ---- */
+  t("the page can be installed, fills the screen, and does not pull to refresh", () => {
+    const m = n => (document.querySelector("meta[name=" + n + "]") || {}).content || "";
+    return !!document.querySelector("link[rel=manifest]") && !!document.querySelector("link[rel=apple-touch-icon]") && /viewport-fit=cover/.test(m("viewport")) && m("apple-mobile-web-app-capable") === "yes" &&
+      m("theme-color") === PAL.O && getComputedStyle(document.documentElement).overscrollBehaviorY === "none";
+  });
   /* ---- mute ---- */
   t("mute covers everything, keeps the other switches, and is saved", () => {
     const was = { m: Snd.st.mute, mu: Snd.st.music, sf: Snd.st.sfx }, all = () => [Snd.st.mute, Snd.st.music, Snd.st.sfx].join();
@@ -13647,6 +13668,8 @@ dbgBoot();
 showTitle();
 if (!openChallengeLink(location.search) && bootWanted()) bootStart();
 requestAnimationFrame(frame);
+/* the installed game and offline play. A copy opened straight from a disk needs neither. */
+if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register("sw.js").catch(() => { /* still plays, with a signal */ });
 if (/[?&]selftest\b/.test(location.search)) setTimeout(runSelfTest, 400);
 </script>
 </body>
