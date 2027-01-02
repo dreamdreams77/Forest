@@ -292,6 +292,11 @@ canvas.ic{width:24px;height:24px;image-rendering:pixelated;flex:0 0 auto}
   .side .sf canvas+canvas{margin:-6px 0 0}
 }
 button{touch-action:manipulation}
+/* the startup screen: one floppy, one drive, and the whole window to itself */
+#boot{position:fixed;inset:0;z-index:60;background:var(--ink);overflow:hidden}
+#boot[hidden]{display:none}
+#bootGo{position:absolute;inset:0;width:100%;height:100%;padding:0;margin:0;border:0;background:none;cursor:pointer;outline:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#bootCv{position:absolute;left:0;top:0;image-rendering:pixelated}
 #quick{display:none}
 @media (max-width:700px),(max-width:1000px) and (pointer:coarse){
   #app{padding:0 8px 8px;gap:6px;grid-template-areas:"stage" "top" "hud" "bottom" "side"}
@@ -352,6 +357,7 @@ button{touch-action:manipulation}
 </style>
 </head>
 <body>
+<div id="boot" hidden><button id="bootGo" type="button" aria-label="Insert disk 1 of 1"><canvas id="bootCv" aria-hidden="true"></canvas></button></div>
 <div id="app">
   <header id="top" class="win">
     <h1>WRONG TURN AT ROARING PINES</h1>
@@ -890,6 +896,17 @@ const Snd = (() => {
       tone({ f: 1568, dur: 0.09, vol: 0.09, type: "sine" });
       tone({ f: 2093, dur: 0.16, vol: 0.09, type: "sine", delay: 0.05 });
       noise({ freq: 7000, ftype: "highpass", dur: 0.05, vol: 0.04 });
+    },
+    /* a floppy drive: the clunk going in, then the head hunting for its track */
+    diskIn() {
+      noise({ freq: 1800, q: 1, dur: 0.09, vol: 0.08 });
+      tone({ f: 120, f2: 60, dur: 0.12, vol: 0.22, type: "sine", delay: 0.5 });
+      noise({ freq: 900, q: 1.5, dur: 0.06, vol: 0.18, delay: 0.5 });
+      noise({ freq: 240, q: 3, dur: 0.8, vol: 0.06, delay: 0.62 });
+    },
+    diskSeek(n) {
+      for (let i = 0; i < n; i++) { tone({ f: 96 + (i % 3) * 14, dur: 0.035, vol: 0.09, type: "square", delay: i * 0.055 }); noise({ freq: 1300, q: 4, dur: 0.02, vol: 0.07, delay: i * 0.055 }); }
+      noise({ freq: 240, q: 3, dur: 0.44, vol: 0.05 });
     },
     knock() {
       tone({ f: 170, f2: 90, dur: 0.1, vol: 0.2, type: "sine" });
@@ -2266,7 +2283,7 @@ const Display = (() => {
    what counts for the score. The Daily Detour is always Standard, so
    everyone plays the same game. Standard is the tuned original.
    ===================================================================== */
-const OPT = { text: "normal", diff: "standard", size: "normal", shake: true, music: "on" };
+const OPT = { text: "normal", diff: "standard", size: "normal", shake: true, music: "on", boot: true };
 const MUSIC_VOL = { soft: { name: "Soft", v: 0.45 }, on: { name: "Normal", v: 1 }, loud: { name: "Loud", v: 1.5 } };
 const TEXT_SPEED = {
   slow: { name: "Slow", rate: 0.5, hold: 1.6 },
@@ -2322,6 +2339,7 @@ function loadOptions(o) {
   if (DIFFS[o.diff]) OPT.diff = o.diff;
   if (TEXT_SIZE[o.size]) OPT.size = o.size;
   if (typeof o.shake === "boolean") OPT.shake = o.shake;
+  if (typeof o.boot === "boolean") OPT.boot = o.boot;
   if (MUSIC_VOL[o.music]) { OPT.music = o.music; Snd.setMusicVol(MUSIC_VOL[OPT.music].v); }
 }
 const runActive = () => !!G && !["title", "intro", "victory", "loss"].includes(G.state) && !G.sandbox;
@@ -2334,6 +2352,8 @@ const OPTION_ROWS = [
   { id: "text", label: "TEXT SPEED", opts: () => Object.keys(TEXT_SPEED).map(k => [k, TEXT_SPEED[k].name]), get: () => OPT.text, set(v) { OPT.text = v; UI.sample = 0; return true; } },
   { id: "size", label: "TEXT SIZE", opts: () => Object.keys(TEXT_SIZE).map(k => [k, TEXT_SIZE[k].name]), get: () => OPT.size, set(v) { OPT.size = v; applyTextSize(); layout(); return true; } },
   { id: "shake", label: "SHAKE AND FLASHES", opts: () => [["on", "On"], ["off", "Off"]], get: () => (OPT.shake ? "on" : "off"), set(v) { OPT.shake = v === "on"; return true; } },
+  { id: "boot", label: "FLOPPY STARTUP", opts: () => [["on", "On"], ["off", "Off"]], get: () => (OPT.boot ? "on" : "off"), set(v) { OPT.boot = v === "on"; return true; },
+    note: () => (OPT.boot ? "The disk goes in each time the game is opened." : "The game opens straight at the title. Sarual has kept the disk.") },
   { id: "music", label: "MUSIC", opts: () => [["off", "Off"]].concat(Object.keys(MUSIC_VOL).map(k => [k, MUSIC_VOL[k].name])), get: () => (Snd.st.music ? OPT.music : "off"),
     set(v) { if (MUSIC_VOL[v]) { OPT.music = v; Snd.setMusicVol(MUSIC_VOL[v].v); } musicOn(v !== "off"); return true; },
     note: () => (Snd.st.music ? kt("The M key turns music on and off.", "Hear nothing? Check the phone's volume and its silent switch.") : "Music is off. Sound effects have their own switch below.") },
@@ -10655,6 +10675,7 @@ $("dbgInput").addEventListener("keydown", ev => {
 /* which track should be playing right now, and how hard */
 function musicFor() {
   const s = G.state;
+  if (BOOT) return "none";
   if (NOOK && nookMusic()) return nookMusic();
   if (s === "victory") return "victory";
   if (s === "battle") return "court";
@@ -10673,6 +10694,113 @@ function musicIntensity() {
   if (G.state === "play" && phase() === "dusk") return G.fuel < 15 ? 2 : G.fuel < 30 ? 1 : 0;
   return 0;
 }
+/* =====================================================================
+   STARTUP: the whole game fits on one floppy disk, so it starts like one.
+   A press puts the disk in, a second press skips the loading. It sits over
+   the title screen, changes nothing under it, and has a switch in Options.
+   ===================================================================== */
+let BOOT = null;
+const BOOT_LINES = [
+  "DRIVE A: SPINNING UP",
+  "READING DISK 1 OF 1 ........... OK",
+  "COLORS: 16. THAT IS PLENTY.",
+  "CHECKING FOR CAMPING ....... NONE",
+  "LOOKING FOR DISK 2 ...... NO NEED",
+  "WARDEN: LOCATED. NOT LOST."
+];
+const BOOT_SLIDE = 0.55, BOOT_LINE = 0.46, BOOT_END = BOOT_SLIDE + 0.3 + BOOT_LINES.length * BOOT_LINE + 0.5, BOOT_FADE = 0.35;
+/* not for automated browsers, a self test, or somebody who switched it off */
+function bootWanted() { return OPT.boot && !/[?&]selftest\b/.test(location.search) && (!navigator.webdriver || !!window.__FORCEBOOT); }
+function bootStart() {
+  BOOT = { phase: "wait", t: 0, line: 0, was: document.activeElement, still: [] };
+  for (const el of document.body.children) if (el.id !== "boot" && !el.inert) { el.inert = true; BOOT.still.push(el); }
+  $("boot").hidden = false; $("bootGo").setAttribute("aria-label", "Insert disk 1 of 1");
+  bootDraw(); $("bootGo").focus({ preventScroll: true });
+}
+function bootPress(skip) {
+  if (!BOOT || BOOT.phase === "fade") return;
+  Snd.init();
+  if (BOOT.phase === "wait" && !skip) { BOOT.phase = "load"; BOOT.t = 0; $("bootGo").setAttribute("aria-label", "Loading. Press to skip."); Snd.fx.diskIn(); return; }
+  BOOT.phase = "fade"; BOOT.t = 0;
+}
+function bootEnd() {
+  const B = BOOT;
+  BOOT = null;
+  $("boot").hidden = true;
+  B.still.forEach(el => { el.inert = false; });
+  if (B.was && B.was !== document.body && B.was.isConnected) B.was.focus({ preventScroll: true });
+}
+function bootTick(dt) {
+  const B = BOOT;
+  if (!B) return;
+  B.t += dt;
+  if (B.phase === "load") {
+    const n = clamp(Math.floor((B.t - BOOT_SLIDE - 0.3) / BOOT_LINE) + 1, 0, BOOT_LINES.length);
+    if (n > B.line) { B.line = n; Snd.fx.diskSeek(n === BOOT_LINES.length ? 2 : 4 + (n * 3) % 4); }
+    if (B.t >= BOOT_END) { B.phase = "fade"; B.t = 0; Snd.fx.good(); }
+  } else if (B.phase === "fade" && B.t >= BOOT_FADE) { bootEnd(); return; }
+  bootDraw();
+}
+/* Sarual's own hand: a small wobble, and no patience */
+function handText(g, s, x, y, col) {
+  for (let i = 0; i < s.length; i++) {
+    if (s[i] === " ") continue;
+    const c = textCanvas(s[i], col, false), dy = i % 5 === 3 ? 1 : 0;
+    g.drawImage(c, x + i * 5, y + dy);
+  }
+}
+function drawFloppy(g, x, y) {
+  rect(g, x + 1, y, 82, 86, "O"); rect(g, x, y + 1, 84, 84, "O");
+  rect(g, x + 1, y + 1, 82, 84, "S"); rect(g, x + 1, y + 1, 82, 1, "G"); rect(g, x + 1, y + 1, 1, 84, "G");
+  /* the cut corner, the write tab and the shutter */
+  for (let i = 0; i < 6; i++) rect(g, x + 78 + i, y + i, 6 - i, 1, "O");
+  rect(g, x + 4, y + 77, 5, 5, "O"); rect(g, x + 75, y + 77, 5, 5, "O"); rect(g, x + 75, y + 79, 5, 3, "G");
+  rect(g, x + 21, y + 1, 42, 27, "O"); rect(g, x + 22, y + 1, 40, 26, "G"); rect(g, x + 22, y + 1, 40, 1, "K"); rect(g, x + 46, y + 5, 10, 18, "O"); rect(g, x + 47, y + 6, 8, 16, "S");
+  /* the label */
+  rect(g, x + 7, y + 34, 70, 44, "O"); rect(g, x + 8, y + 35, 68, 42, "K"); rect(g, x + 8, y + 35, 68, 6, "R"); rect(g, x + 8, y + 41, 68, 1, "A");
+  for (const k of [52, 62, 72]) rect(g, x + 11, y + k, 62, 1, "C");
+  handText(g, "WRONG TURN AT", x + 10, y + 45, "O"); handText(g, "ROARING PINES", x + 10, y + 55, "O"); handText(g, "DISK 1 OF 1", x + 10, y + 65, "R");
+}
+function bootDraw() {
+  const B = BOOT, cv = $("bootCv"), dpr = window.devicePixelRatio || 1, vw = window.innerWidth, vh = window.innerHeight;
+  const kd = Math.max(1, Math.floor(Math.min(vw / 212, vh / 204) * dpr)), k = kd / dpr, w = Math.ceil(vw / k), h = Math.ceil(vh / k);
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  cv.style.width = w * k + "px"; cv.style.height = h * k + "px";
+  const g = cv.getContext("2d"), cx = Math.floor(w / 2), y0 = Math.floor((h - 200) / 2), calm = REDUCED_MOTION, wait = B.phase === "wait";
+  g.imageSmoothingEnabled = false;
+  rect(g, 0, 0, w, h, "O");
+  const head = wait ? "INSERT DISK 1 OF 1" : "ONE MOMENT";
+  TS(g, head, cx - head.length * 4 + 1, y0 + 8, "L", 2);
+  /* the drive */
+  const dx = cx - 76, dy = y0 + 30, slot = dy + 24, busy = B.phase === "load" && B.t > BOOT_SLIDE;
+  rect(g, dx - 1, dy - 1, 154, 44, "O"); rect(g, dx, dy, 152, 42, "C"); rect(g, dx, dy, 152, 2, "K"); rect(g, dx, dy + 39, 152, 3, "W"); rect(g, dx, dy, 1, 42, "K");
+  T(g, "DRIVE A", dx + 8, dy + 8, "O", false);
+  for (let i = 0; i < 5; i++) rect(g, dx + 112 + i * 6, dy + 7, 3, 7, "W");
+  rect(g, cx - 48, slot - 3, 96, 8, "W"); rect(g, cx - 47, slot - 2, 94, 6, "O");
+  const lit = busy && (calm || Math.floor(B.t * 9) % 3 > 0);
+  rect(g, dx + 8, dy + 27, 8, 4, "O"); rect(g, dx + 9, dy + 28, 6, 2, lit ? "L" : "D");
+  rect(g, dx + 131, dy + 25, 14, 8, "O"); rect(g, dx + 132, dy + 26, 12, 5, "G"); rect(g, dx + 132, dy + 26, 12, 1, "K");
+  /* the disk goes up and in, and stops being visible at the slot */
+  const gone = !wait && (B.phase !== "load" || B.t >= BOOT_SLIDE);
+  if (!gone) {
+    const u = wait ? 0 : clamp(B.t / BOOT_SLIDE, 0, 1), fy = wait ? y0 + 86 + (calm ? 0 : rnd(Math.sin(B.t * 2.2) * 2)) : rnd(lerp(y0 + 86, slot - 88, u * u));
+    g.save(); g.beginPath(); g.rect(0, slot + 1, w, h); g.clip(); drawFloppy(g, cx - 42, fy); g.restore();
+  } else {
+    for (let i = 0; i < B.line; i++) T(g, BOOT_LINES[i], cx - 70, y0 + 88 + i * 11, i === B.line - 1 ? "K" : "G", false);
+    if (B.line === BOOT_LINES.length) T(g, "READY." + (calm || Math.floor(B.t * 4) % 2 ? "_" : ""), cx - 70, y0 + 88 + B.line * 11, "L", false);
+  }
+  const touch = window.matchMedia("(pointer:coarse)").matches;
+  const foot = wait ? (touch ? "TAP TO INSERT" : "CLICK OR PRESS ANY KEY") : touch ? "TAP TO SKIP" : "ANY KEY SKIPS";
+  if (!wait || calm || B.t % 1.2 < 0.85) TC(g, foot, cx, y0 + 184, wait ? "A" : "G", false);
+  if (B.phase === "fade") for (let y = 0; y < h; y += 4) rect(g, 0, y, w, Math.ceil(clamp(B.t / BOOT_FADE, 0, 1) * 4), "O");
+}
+window.addEventListener("keydown", ev => {
+  if (!BOOT || ev.ctrlKey || ev.metaKey || ev.altKey || /^(Tab|F\d+|Shift.*|Control.*|Alt.*|Meta.*)$/.test(ev.code)) return;
+  ev.preventDefault(); ev.stopImmediatePropagation();
+  if (!ev.repeat) bootPress(ev.code === "Escape");
+}, true);
+$("bootGo").addEventListener("click", () => bootPress(false));
+
 function frame(now) {
   const raw = Math.max(0, (now - frame.last) / 1000);
   /* A slow frame is caught up in short steps, so the day runs at the same speed on every
@@ -10682,7 +10810,7 @@ function frame(now) {
   perfTick(raw);
   UI.fpsAcc = (UI.fpsAcc || 0) + Math.min(1, raw); UI.fpsN = (UI.fpsN || 0) + 1;
   if (UI.fpsAcc >= 0.5) { UI.fps = Math.round(UI.fpsN / UI.fpsAcc); UI.fpsAcc = 0; UI.fpsN = 0; }
-  Pad.poll(dt);
+  Pad.poll(dt); bootTick(dt);
   for (let left = dt; left > 0.0001; left -= 0.05) {
     const step = Math.min(0.05, left);
     attractTick(step); update(step); sceneTick(step);
@@ -10772,6 +10900,7 @@ function padMenuPress(n) {
 }
 function padPress(n) {
   Snd.init(); setPadded(true);
+  if (BOOT) { bootPress(n === "start"); return; }
   if (UI.ctest) return;
   if (DEMO) { endDemo(false); return; }
   UI.idle = 0;
@@ -11734,7 +11863,7 @@ function attractTick(dt) {
     if (r.done) endDemo(true); else DEMO.wait = r.value || 0;
     return;
   }
-  if (!demoAllowed() || !G || G.state !== "title" || CREDITS || G.opening || WIPE || dbgOn || !$("bStart")) { UI.idle = 0; return; }
+  if (BOOT || !demoAllowed() || !G || G.state !== "title" || CREDITS || G.opening || WIPE || dbgOn || !$("bStart")) { UI.idle = 0; return; }
   UI.idle += dt;
   if (UI.idle >= ATTRACT_IDLE) { UI.idle = 0; startDemo(); }
 }
@@ -13163,6 +13292,17 @@ function runSelfTest() {
     return days && listed && told && once && hint && off && !$("btnMap").classList.contains("glow") && noDash(JSON.stringify(LAMP_LINES));
   });
   t("extra secrets never stand between anybody and the Gold Edition", () => JOURNAL.filter(e => e.bonus).length === 8 && BADGE_DEFS.filter(d => d.bonus).length === 5 && !JOURNAL_CORE.some(e => e.bonus) && !BADGE_CORE.some(d => d.bonus));
+  /* ---- the floppy ---- */
+  t("the floppy startup: a press loads, a press skips, and nothing under it moves", () => {
+    play({ state: "title" }); showTitle(); const g0 = JSON.stringify(G); bootStart(); for (let i = 0; i < 40; i++) bootTick(0.1);
+    const waits = BOOT && BOOT.phase === "wait" && $("app").inert && musicFor() === "none"; bootPress(false); for (let i = 0; i < 60 && BOOT; i++) bootTick(0.1);
+    const ran = !BOOT && $("boot").hidden && !$("app").inert; bootStart(); bootPress(false); bootTick(0.1); bootPress(false); bootTick(0.4); const skip = !BOOT; bootStart(); bootPress(true); bootTick(0.4);
+    return waits && ran && skip && !BOOT && g0 === JSON.stringify(G) && noDash(BOOT_LINES.join());
+  });
+  t("the floppy startup has a switch, and old settings keep it on", () => {
+    const was = OPT.boot; loadOptions({ boot: false }); const off = !OPT.boot; loadOptions({}); const kept = !OPT.boot; OPT.boot = was;
+    return off && kept && OPTION_ROWS.some(r => r.id === "boot") && !bootWanted();
+  });
   /* ---- small mercies ---- */
   const real = f => { const seen = JSON.stringify(META.j.seen); try { return f(); } finally { META.j.seen = JSON.parse(seen); } };
   const twice = k => { inspect(k); inspect(k); Dlg.clear(); };
@@ -13471,7 +13611,7 @@ layout();
 portraitTo("warden");
 dbgBoot();
 showTitle();
-openChallengeLink(location.search);
+if (!openChallengeLink(location.search) && bootWanted()) bootStart();
 requestAnimationFrame(frame);
 if (/[?&]selftest\b/.test(location.search)) setTimeout(runSelfTest, 400);
 </script>
