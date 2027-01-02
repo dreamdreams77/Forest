@@ -939,12 +939,8 @@ const Snd = (() => {
       brass([82], 0.35, 0.5, 0.06); brass([87], 0.9, 0.9, 0.06);
     },
     /* weather and the encounter swirl */
-    /* fireworks: a thin whistle going up, a soft thump and a crackle coming down */
-    rocket() { tone({ f: 620, f2: 1500, dur: 0.5, vol: 0.018, type: "sine" }); },
-    boom() {
-      tone({ f: 110, f2: 38, dur: 0.4, vol: 0.13, type: "sine" }); noise({ freq: 420, q: 0.6, dur: 0.35, vol: 0.09 });
-      for (let i = 0; i < 5; i++) noise({ freq: 3600 + i * 400, q: 3, dur: 0.03, vol: 0.03, delay: 0.25 + i * 0.07 + Math.random() * 0.04 });
-    },
+    /* a shooting star: a faint bright slide, a long way off */
+    star() { tone({ f: 2700, f2: 1150, dur: 0.6, vol: 0.022, type: "sine", attack: 0.02 }); tone({ f: 4050, f2: 1720, dur: 0.45, vol: 0.009, type: "sine", delay: 0.05, attack: 0.02 }); },
     thunder() {
       noise({ freq: 240, q: 0.5, dur: 1.6, vol: 0.2, delay: 0.25 }); noise({ freq: 90, q: 0.7, dur: 2.2, vol: 0.24, delay: 0.4 });
       tone({ f: 70, f2: 34, dur: 1.8, vol: 0.1, type: "sine", delay: 0.35, attack: 0.05 });
@@ -7437,164 +7433,154 @@ function banterTick(dt) {
 }
 
 /* =====================================================================
-   NEW YEAR'S EVE: on December 31 and January 1 the crew let off fireworks
-   over the pines, on the title screen and at dusk. If the game is open at
-   midnight it counts the year in. The scene theater replays the party on any
-   night, and ?newyear on the address turns the whole thing on early.
+   SHOOTING STARS: now and then one crosses a clear sky after sunset. The
+   title and the scene theater also have the full shower, watched from the
+   hill above the crossroads, with two constellations joined up by the crew.
    Cosmetic only: this uses crand and leaves the seed alone.
    ===================================================================== */
-const NY_FORCE = /[?&]newyear\b/.test(location.search);
-const nyDate = d => (d.getMonth() === 11 && d.getDate() === 31) || (d.getMonth() === 0 && d.getDate() === 1);
-const NY = { on: NY_FORCE || nyDate(LAMP.now()), acc: 0, shells: [], bits: [], wait: 1, count: 0, party: 0, said: null, line: -1 };
-const NY_MAX = 620;
-/* the year being welcomed: next year until the turn of January, then the one we are in */
-const nyYear = () => { const d = LAMP.now(); return d.getFullYear() + (d.getMonth() >= 6 ? 1 : 0); };
-/* seconds left on the real clock, only for the last ten of the year */
-function nyLeft(d) {
-  if (d.getMonth() !== 11 || d.getDate() !== 31 || d.getHours() !== 23 || d.getMinutes() !== 59) return 0;
-  return d.getSeconds() >= 50 ? 60 - d.getSeconds() : 0;
-}
-/* bright to dark ramps, all from the sixteen colors */
-const NY_RAMPS = ["KLAR", "KRRM", "KGGS", "KLLA", "KTTP", "KAAC"];
-const NY_ART = {
-  mug: ["#######..", "#.....###", "#.....#.#", "#.....#.#", "#.....###", "#.....#..", "#######.."],
-  tent: ["....#....", "...#.#...", "..#...#..", ".#..#..#.", "#..#.#..#", "#########"]
+const SS = { list: [], wait: 6, shower: 0, line: -1, art: null, artT: 0 };
+const SS_MAX = 40;
+/* stars as [x, y], then the pairs to join */
+const SS_ART = {
+  mug: { at: [[62, 34], [104, 30], [102, 70], [66, 74], [122, 40], [120, 58]], join: [[0, 1], [1, 2], [2, 3], [3, 0], [1, 4], [4, 5], [5, 2]] },
+  tent: { at: [[226, 30], [194, 74], [258, 72], [216, 73], [236, 73], [226, 50]], join: [[0, 1], [0, 2], [1, 3], [4, 2], [3, 5], [5, 4]] }
 };
-const NY_LINES = [
-  ["ditche", "Everybody out of the stalls, darlings. It is nearly midnight, and I am wearing sequins under this."],
-  ["warden", "I would like it noted that staying up late outdoors is not camping."],
-  ["sarual", "Fireworks permit, approved. Countdown permit, approved. Fun permit, pending."],
-  ["barnaby", "I built the rockets meself, matey. Mostly timber. Ye might want to stand somewhere else."],
-  ["sarual", "Ten. Nine. Eight.", 0, 8],
-  ["warden", "Seven. Six. This is going suspiciously well.", 0, 6],
-  ["ditche", "Five. Four, darling. Fabulous.", 0, 4],
-  ["barnaby", "Three. Two. Hang on, matey. Which end do I light?", 0, 2],
-  ["sarual", "One.", 0, 1],
-  ["sys", "The whole sky goes off at once. Several pines applaud.", 1, "bang"],
-  ["warden", "Happy new year, everyone. Same forest as last year. Better company."],
-  ["barnaby", "Look, that one be shaped like a mug! I did that on purpose!", 0, "mug"],
-  ["warden", "And is that one a tent?", 0, "tent"],
-  ["ditche", "It is a triangle, darling. Let it go."],
-  ["sarual", "My resolution is to be more spontaneous. I have scheduled it for March."],
-  ["barnaby", "Mine be to chew less. Startin' tomorrow. This stool be delicious."],
-  ["warden", "Mine is to ask for directions. Next year."],
-  ["ditche", "To always and ever, darlings. Now somebody put the kettle on.", 0, "bang"]
+const SS_LINES = [
+  ["warden", "Everybody up the hill. Bring a blanket. This is not camping. This is standing about at night."],
+  ["sarual", "The sky is open until dawn. I have checked its paperwork."],
+  ["ditche", "It is very dark, darling. I love it. It is slimming."],
+  ["barnaby", "There! Did ye see it? It went that way! They all go that way!", 0, "one"],
+  ["warden", "A shooting star. Quick, somebody make a wish."],
+  ["ditche", "I wished for better coffee, darling. Nobody look at the kettle."],
+  ["sarual", "I wished for silence. We shall see."],
+  ["barnaby", "Them stars there make a mug! Join them up, matey!", 0, "mug"],
+  ["warden", "And those make a tent. No. Absolutely not. Look away.", 0, "tent"],
+  ["sys", "The sky lets go all at once. Even the pines go quiet.", 1, "shower"],
+  ["sarual", "Eleven. Nineteen. Oh, never mind. I am off the clock."],
+  ["barnaby", "Me old mum said each one be a beaver who finished his dam."],
+  ["ditche", "That is rather lovely, Barnaby. Do not tell anyone I said so."],
+  ["sys", "One of them takes its time.", 1, "big"],
+  ["warden", "I was going to wish to get home. I think I will save it for the next one."],
+  ["ditche", "There is no hurry, darling. They come back every year. So might we.", 0, "shower"]
 ];
-const nyScene = () => UI.scene === "newyear";
-const nyCalm = () => REDUCED_MOTION || !OPT.shake;
-function nyShell(kind, x, y) {
-  if (NY.shells.length > 9) return;
-  NY.shells.push({ kind, x: x == null ? (crand() < 0.5 ? 44 + crand() * 78 : 198 + crand() * 78) : x, y: 118, top: y == null ? 34 + crand() * 30 : y, v: 105 + crand() * 30, ramp: NY_RAMPS[Math.floor(crand() * NY_RAMPS.length)], wob: crand() * 6 });
-  if (nyLoud()) Snd.fx.rocket();
+const ssScene = () => UI.scene === "stars";
+const ssCalm = () => REDUCED_MOTION || !OPT.shake;
+/* a star falls from x, y along its own line, and is gone after life seconds */
+function ssAdd(x, y, o) {
+  if (SS.list.length >= SS_MAX) return;
+  const a = (o && o.a) || 2.62 + crand() * 0.2, v = (o && o.v) || 170 + crand() * 110;
+  SS.list.push(Object.assign({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, t: 0, life: 0.55 + crand() * 0.4, len: 26 + crand() * 26, big: false }, o));
 }
-function nyBit(x, y, vx, vy, life, ramp, o) {
-  if (NY.bits.length >= NY_MAX) return;
-  NY.bits.push(Object.assign({ x, y, vx, vy, t: 0, life, ramp, g: 16, drag: 1.5, tail: false }, o));
+/* over the clearing they stay high, where there is sky between the pines */
+function ssFall() {
+  if (ssScene()) ssAdd(70 + crand() * 290, -6 + crand() * 62);
+  else { const left = crand() < 0.5; ssAdd(left ? 110 + crand() * 190 : 20 + crand() * 190, G.state === "title" ? 54 + crand() * 16 : 2 + crand() * 40, { a: left ? 2.75 + crand() * 0.15 : 0.24 + crand() * 0.15 }); }
 }
-function nyBurst(s) {
-  const { x, top: y, ramp } = s, calm = nyCalm(), turn = crand();
-  if (NY_ART[s.kind]) {
-    const a = NY_ART[s.kind], w = a[0].length, kindRamp = s.kind === "mug" ? "KKKE" : "LLLA";
-    a.forEach((row, j) => [...row].forEach((c, i) => { if (c === "#") nyBit(x, y, (i - (w - 1) / 2) * 10, (j - (a.length - 1) / 2) * 10, 3.8, kindRamp, { g: 1, drag: 2, big: 4, plain: true }); }));
-  } else if (s.kind === "willow") {
-    for (let i = 0; i < 40; i++) { const a = i / 40 * 6.283 + turn, v = 40 + crand() * 62; nyBit(x, y, Math.cos(a) * v, Math.sin(a) * v - 14, 2.1 + crand() * 0.8, "KLAC", { g: 30, drag: 1.5, big: i % 2 === 0 }); }
-  } else if (s.kind === "ring") {
-    for (let i = 0; i < 36; i++) { const a = i / 36 * 6.283 + turn; nyBit(x, y, Math.cos(a) * 92, Math.sin(a) * 58, 1.7, ramp, { big: true }); if (i % 3 === 0) nyBit(x, y, Math.cos(a) * 34, Math.sin(a) * 34, 1.5, "KKLA", { big: true }); }
-  } else {
-    const n = calm ? 36 : 66;
-    for (let i = 0; i < n; i++) { const a = i / n * 6.283 + turn, v = [92, 64, 34][i % 3] * (0.92 + crand() * 0.16); nyBit(x, y, Math.cos(a) * v, Math.sin(a) * v, 1.5 + crand() * 0.6, i % 3 === 2 ? "KKLA" : ramp, { big: i % 3 !== 1, pop: !calm && i % 4 === 0 }); }
-  }
-  if (nyLoud()) Snd.fx.boom();
+function ssBig() { ssAdd(326, 8, { a: 2.84, v: 92, life: 3.6, len: 84, big: true }); Snd.fx.wish(); }
+function ssCue(cue) {
+  if (cue === "one") { ssAdd(246, 14, { a: 2.7, v: 190, life: 1, len: 50 }); Snd.fx.star(); }
+  else if (SS_ART[cue]) { SS.art = cue; SS.artT = 0; Snd.fx.level(); }
+  else if (cue === "shower") { SS.shower = 16; SS.wait = 0; SS.art = null; Snd.fx.star(); }
+  else if (cue === "big") { SS.shower = 0; SS.wait = 3; ssBig(); }
 }
-/* fireworks are for the title, the dusk shift, the party, and the first minute of the year */
-function nyLive() {
-  if (!G || NOOK && nookFull() || inCourt()) return false;
-  if (nyScene() || NY.party > 0) return true;
-  return NY.on && !UI.scene && !CREDITS && (G.state === "title" || (G.state === "play" && phase() === "dusk") || (G.state === "victory" && !G.side));
+/* which skies are dark, clear and not busy with something else */
+function ssLive() {
+  if (!G || (NOOK && nookFull()) || inCourt() || CREDITS) return false;
+  if (ssScene()) return SS.line >= 3;
+  if (G.opening || G.state === "intro" || G.state === "victory") return false;
+  return starLevel(todNow()) > 0.25 && !(weatherLive() && G.weather.kind !== "clear");
 }
-/* quiet behind the bolting, so the timing stays easy to hear */
-const nyLoud = () => nyScene() || NY.party > 0 || G.state === "title" && crand() < 0.5;
-function nyBarrage() {
-  NY.party = 9; NY.wait = 0;
-  [[62, 44], [258, 44], [160, 78], [104, 70], [216, 70]].forEach(([x, y], i) => nyShell(i === 2 ? "willow" : i % 2 ? "ring" : "peony", x, y));
-}
-function nyCue(cue) {
-  if (cue === "bang") { nyBarrage(); Snd.fx.fanfare(); }
-  else if (NY_ART[cue]) { NY.party = 0; NY.shells = []; NY.wait = 4.5; nyShell(cue, cue === "mug" ? 82 : 238, 52); }
-  else if (typeof cue === "number") Snd.fx.tick();
-}
-function nyClock() {
-  const d = LAMP.now(), was = NY.count;
-  NY.count = nyLeft(d);
-  if (NY.count && NY.count !== was) Snd.fx.tick();
-  if (was && !NY.count && d.getMonth() === 0) {
-    nyBarrage(); Snd.fx.fanfare();
-    if (G.state === "play") say("warden", "Happy new year. Still here. Still not camping.");
-  }
-}
-function nyTick(dt) {
-  NY.acc -= dt;
-  if (NY.acc <= 0) { NY.acc = 0.1; NY.on = NY_FORCE || nyDate(LAMP.now()); nyClock(); }
-  if (nyScene() && Dlg.cut && Dlg.cut.i !== NY.line) { NY.line = Dlg.cut.i; const c = NY_LINES[NY.line]; if (c && c[3]) nyCue(c[3]); }
-  NY.party = Math.max(0, NY.party - dt);
-  if (nyLive()) {
-    if (NY.on && G.state === "play" && !G.sandbox && NY.said !== G && banterQuiet()) {
-      NY.said = G;
-      say("barnaby", "Them be me fireworks, matey. I be not responsible. Legally, I be very not responsible.");
-      say("sarual", "Happy New Year, Warden. The paperwork for it was enormous.");
-    }
-    /* the party holds its fire until the countdown is done */
-    const hush = nyScene() && NY.line < 9;
-    NY.wait -= dt;
-    if (NY.wait <= 0 && !hush) {
-      nyShell(["peony", "peony", "ring", "willow"][Math.floor(crand() * 4)]);
-      NY.wait = (NY.party > 0 ? 0.22 : nyScene() ? 0.5 : 1.3) + crand() * (NY.party > 0 ? 0.3 : nyScene() ? 0.8 : 1.4);
-      if (nyCalm()) NY.wait += 1.8;
+function ssTick(dt) {
+  if (ssScene() && Dlg.cut && Dlg.cut.i !== SS.line) { SS.line = Dlg.cut.i; const c = SS_LINES[SS.line]; if (c && c[3]) ssCue(c[3]); }
+  SS.artT += dt; SS.shower = Math.max(0, SS.shower - dt);
+  if (ssLive()) {
+    SS.wait -= dt;
+    if (SS.wait <= 0) {
+      ssFall();
+      if (ssScene() && crand() < 0.3) Snd.fx.star();
+      SS.wait = SS.shower > 0 ? 0.05 + crand() * 0.13 : ssScene() ? 1.2 + crand() * 2 : 7 + crand() * 11;
+      if (ssCalm()) SS.wait *= 2.5;
     }
   }
-  for (let i = NY.shells.length - 1; i >= 0; i--) {
-    const s = NY.shells[i]; s.y -= s.v * dt;
-    if (s.y <= s.top) { NY.shells.splice(i, 1); nyBurst(s); }
-  }
-  for (let i = NY.bits.length - 1; i >= 0; i--) {
-    const p = NY.bits[i], k = Math.max(0, 1 - p.drag * dt);
-    p.t += dt; p.vx *= k; p.vy = p.vy * k + p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt;
-    if (p.t >= p.life) NY.bits.splice(i, 1);
-  }
+  for (let i = SS.list.length - 1; i >= 0; i--) { const s = SS.list[i]; s.t += dt; s.x += s.vx * dt; s.y += s.vy * dt; if (s.t >= s.life) SS.list.splice(i, 1); }
 }
-/* drawn over the pines and the lantern glow, under the stalls and the cast */
-function drawFireworks(g, t) {
-  for (const s of NY.shells) for (let i = 0; i < 9; i++) if (i < 3 || hash2(i, Math.floor(t * 20)) > 0.35) dot(g, s.x + Math.sin(s.y * 0.2 + s.wob) * 0.8, s.y + i * 2, i < 3 ? "K" : i < 6 ? "L" : "A");
-  for (const p of NY.bits) {
-    const k = p.t / p.life, x = rnd(p.x), y = rnd(p.y);
-    if (y > 112 || k > 0.6 && bayerAt(x + Math.floor(t * 12), y) < (k - 0.6) * 2.2) continue;
-    const at = Math.min(3, Math.floor(k * 4)), c = p.ramp[at], z = p.big && k < 0.7 ? (p.big === 4 ? 4 : 2) : 1;
-    /* a streak behind each spark while it is moving fast */
-    if (!p.plain && k < 0.65) for (let i = 3; i > 0; i--) dot(g, rnd(p.x - p.vx * 0.045 * i), rnd(p.y - p.vy * 0.045 * i), p.ramp[Math.min(3, at + (i > 1 ? 2 : 1))]);
-    rect(g, x, y, z, z, c);
-    if (p.pop && k > 0.6 && hash2(x, Math.floor(t * 14)) > 0.55) { dot(g, x, y - 1, "K"); dot(g, x, y + 1, "K"); dot(g, x - 1, y, "K"); dot(g, x + 1, y, "K"); }
+/* a bright head, and a tail that cools and breaks up. Drawn behind the pines. */
+function drawShooting(g) {
+  for (const s of SS.list) {
+    const v = Math.hypot(s.vx, s.vy), ux = s.vx / v, uy = s.vy / v, k = s.t / s.life, fade = k > 0.7 ? (1 - k) / 0.3 : 1;
+    const len = Math.min(s.len, v * s.t) * fade;
+    for (let i = Math.floor(len); i > 0; i--) {
+      const f = i / s.len, x = rnd(s.x - ux * i), y = rnd(s.y - uy * i);
+      if (f > 0.4 && bayerAt(x, y) < (f - 0.4) * 1.5) continue;
+      dot(g, x, y, f < 0.16 ? "K" : f < 0.42 ? "L" : s.big && f < 0.7 ? "A" : "G");
+      if (s.big && f < 0.45) dot(g, x, y + 1, f < 0.2 ? "L" : "A");
+    }
+    if (fade > 0.35) { const x = rnd(s.x), y = rnd(s.y); rect(g, x, y, s.big ? 3 : 2, s.big ? 3 : 1, "K"); if (s.big) { rect(g, x + 1, y - 1, 1, 5, "K"); rect(g, x - 1, y + 1, 5, 1, "K"); } }
   }
 }
-/* the number, then the year. This sits on top of every screen, because midnight does not wait. */
-function drawNewYear(g) {
-  let n = NY.count;
-  if (nyScene() && Dlg.cut) { const c = NY_LINES[Dlg.cut.i]; if (c && typeof c[3] === "number") n = c[3]; }
-  const year = NY.party > 0 && NY.party < 7.6;
-  if (!n && !year) return;
-  /* on the title the party borrows the logo plate, and in play it stays clear of the news */
-  if (G.state === "title") drawWin(g, 48, 3, 224, 48);
-  const y = G.state === "title" ? 8 : G.state === "play" ? 24 : 14;
-  if (n) { signTextC(g, String(n), 160, y, n <= 3 ? "L" : "K", 5, "outline"); return; }
-  signTextC(g, "HAPPY NEW YEAR", 160, y, "K", 2, "outline");
-  signTextC(g, String(nyYear()), 160, y + 17, "L", 3, "outline");
+const SS_STARS = [];
+let SS_BG = null;
+const ssHill = x => 139 + Math.round(Math.pow((x - 160) / 160, 2) * 15 + Math.sin(x * 0.045) * 1.6);
+/* two layers, so the stars can fall between them: the whole night sky, then the hill and its pines */
+function bakeStarfall() {
+  if (SS_BG) return SS_BG;
+  const [sky, g] = mkCanvas(WORLD_W, WORLD_H), [land, h] = mkCanvas(WORLD_W, WORLD_H), r = mulberry32(0x57A2);
+  for (let y = 0; y < WORLD_H; y++) for (let x = 0; x < WORLD_W; x++) {
+    /* ink overhead, slate low down, and a pale band of far stars running corner to corner */
+    const low = clamp((y - 52) / 84, 0, 1), band = 1 - Math.abs(y - (118 - x * 0.34)) / 24;
+    const b = bayerAt(x, y);
+    dot(g, x, y, low > 0.72 && b < (low - 0.72) * 2 ? "G" : b + 0.05 < Math.max(low * 1.1, band * 0.38) ? "S" : "O");
+    if (band > 0.25 && r() < band * 0.045) dot(g, x, y, r() < 0.25 ? "K" : "G");
+  }
+  for (let i = 0; i < 150; i++) SS_STARS.push({ x: Math.floor(r() * WORLD_W), y: Math.floor(Math.pow(r(), 1.3) * 122), ph: r() * 6.28, big: r() < 0.09, c: r() < 0.25 ? "L" : r() < 0.6 ? "K" : "G" });
+  /* far ridge */
+  for (let x = 0; x < WORLD_W; x++) { const y = 124 + Math.round(Math.sin(x * 0.021 + 1) * 6 + Math.sin(x * 0.07) * 2 + (x % 7 < 3 ? -1 : 0)); rect(h, x, y, 1, WORLD_H - y, "P"); dot(h, x, y, "T"); }
+  /* pines at the sides frame the sky */
+  for (const [px, top, bot] of [[10, 52, 158], [36, 82, 154], [60, 104, 150], [310, 46, 158], [286, 78, 154], [262, 102, 150]]) {
+    for (let y = top; y < bot; y++) { const k = y - top, w = Math.floor((k % 11) * 0.55 + k * 0.17); rect(h, px - w, y, w * 2 + 1, 1, "O"); if (w > 1 && k % 11 > 8) dot(h, px + (px < 160 ? w : -w), y, "T"); }
+  }
+  for (let x = 0; x < WORLD_W; x++) {
+    const top = ssHill(x);
+    for (let y = top; y < WORLD_H; y++) dot(h, x, y, bayerAt(x, y) < clamp((y - top) / 34, 0, 1) ? "O" : "P");
+    dot(h, x, top, "M"); if (r() < 0.3) dot(h, x, top - 1, "M"); if (r() < 0.3) dot(h, x, top + 2 + Math.floor(r() * 24), "T");
+  }
+  return (SS_BG = [sky, land]);
 }
-function playNewYear(fromTitle) {
+const SS_CAST = [["sarual", 108], ["warden", 134], ["ditche", 160], ["barnaby", 190]];
+function drawStarfall(g, t) {
+  const [sky, land] = bakeStarfall();
+  g.drawImage(sky, 0, 0);
+  for (const s of SS_STARS) {
+    const tw = Math.sin(t * 1.5 + s.ph); if (tw < -0.6) continue;
+    const c = tw > 0.3 ? s.c : "G"; dot(g, s.x, s.y, c);
+    if (s.big && tw > 0.3) { dot(g, s.x - 1, s.y, c); dot(g, s.x + 1, s.y, c); dot(g, s.x, s.y - 1, c); dot(g, s.x, s.y + 1, c); }
+  }
+  if (SS.art) {
+    const A = SS_ART[SS.art];
+    A.join.forEach(([a, b], i) => {
+      const k = clamp(SS.artT * 3 - i, 0, 1), [x0, y0] = A.at[a], [x1, y1] = A.at[b], n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
+      for (let j = 0; j <= n * k; j++) if (j % 3 < 2) dot(g, lerp(x0, x1, j / n), lerp(y0, y1, j / n), "C");
+    });
+    for (const [x, y] of A.at) { rect(g, x - 1, y, 3, 1, "L"); rect(g, x, y - 1, 1, 3, "L"); dot(g, x, y, "K"); }
+  }
+  drawShooting(g);
+  g.drawImage(land, 0, 0);
+  const now = Dlg.cut && SS_LINES[Dlg.cut.i], who = now && now[0];
+  for (const [id, x] of SS_CAST) {
+    const y = ssHill(x + 8) - 20, hop = who === id && Math.sin(t * 9) > 0 ? 1 : 0;
+    contactShadow(g, x + 8, y + 23, 7);
+    drawChar(g, id, x, y - hop, { flip: id === "barnaby", beat: Math.floor(t * 1.2 + x) & 1 });
+  }
+  drawSmall(g, "squirrel", 218, ssHill(224) - 10, true);
+  drawSmall(g, "coffeeKettle", 88, ssHill(94) - 9);
+}
+function playStars(fromTitle) {
   sandboxGame({ state: "cut", stages: 3, day: 3, dayTime: 74 });
   G.weather.lv = 0;
-  UI.scene = "newyear"; UI.sceneHome = !!fromTitle;
-  NY.shells = []; NY.bits = []; NY.party = 0; NY.line = -1; NY.wait = 1;
+  UI.scene = "stars"; UI.sceneHome = !!fromTitle; UI.snd = "nook";
+  Object.assign(SS, { list: [], wait: 1, shower: 0, line: -1, art: null, artT: 0 });
   hideOverlay();
-  Dlg.cutscene(NY_LINES.map(l => [l[0], l[1], !!l[2]]), endScene);
+  Dlg.cutscene(SS_LINES.map(l => [l[0], l[1], !!l[2]]), endScene);
 }
 
 /* =====================================================================
@@ -8074,7 +8060,7 @@ function drawLeaves(g, t, day) {
 }
 function sceneTick(dt) {
   if (!G) return;
-  ambientTick(dt); weatherTick(dt); nyTick(dt); dodTick(dt);
+  ambientTick(dt); weatherTick(dt); ssTick(dt); dodTick(dt);
   if (inCourt() || nookFull()) return;
   friendTick(dt); lampTick(dt);
   steamClock.k -= dt; steamClock.w -= dt;
@@ -8607,7 +8593,7 @@ function drawTitleCast(g, t) {
   const a = "WRONG TURN", b = "AT ROARING PINES";
   signTextC(g, a, 160, 7, "L", 3, "shadow");
   signTextC(g, b, 160, 32, "K", 2, "shadow");
-  signTextC(g, NY.on ? "NEW YEAR. STILL NOT CAMPING." : DOD.on ? "NOT CAMPING. JUST REMEMBERING." : "NOT CAMPING. DEFINITELY NOT.", 160, 69, "K", 1, "outline");
+  signTextC(g, DOD.on ? "NOT CAMPING. JUST REMEMBERING." : "NOT CAMPING. DEFINITELY NOT.", 160, 69, "K", 1, "outline");
   /* the extras */
   const bobS = Math.floor(t * 3) & 1;
   contactShadow(g, POS.crate.x + 10, 157, 11);
@@ -8739,10 +8725,12 @@ function renderWorld() {
   if (inCourt()) { drawCourt(g, t); FX.drawParts(g); FX.drawRings(g); drawDemo(g); drawToast(g); drawWipe(g); return; }
   if (G.opening && drawOpening(g)) { drawOpeningOverlay(g); drawToast(g); drawWipe(g); return; }
   if (G.state === "victory" && drawSideEnding(g, t)) { if (CREDITS) drawCredits(g); drawDemo(g); drawToast(g); drawWipe(g); return; }
+  if (ssScene()) { drawStarfall(g, t); drawDemo(g); drawToast(g); drawWipe(g); return; }
   const night = (G.state === "victory") ? 0.04 : (G.state === "title" || G.state === "intro") ? 0.3 : nightLevel();
   const tod = todNow();
   g.drawImage(skyFor(tod), 0, 0);
   drawStars(g, t, tod);
+  drawShooting(g);
   drawSun(g, tod);
   drawClouds(g, t, tod, G.day);
   drawWeatherSky(g);
@@ -8771,7 +8759,6 @@ function renderWorld() {
   drawLightRings(g, LANTERN_C.x, LANTERN_C.y, t, boost, 0.4 + 0.6 * clamp((tod - 0.5) / 0.3, 0, 1));
   g.restore();
   fogBoost += ((G.fogBank > 0 ? 0.34 : 0) + (weatherLive() ? WEATHER[G.weather.kind].fog : 0) - fogBoost) * 0.04;
-  drawFireworks(g, t);
   drawLantern(g, t);
   drawStallSigns(g);
   drawMarigolds(g, t);
@@ -9313,7 +9300,7 @@ function showTitle() {
     "<p class=\"hint\">Three days. Trade, read Ditche's mood before you haggle, take requests from the cast, survive the odd event, and bolt the Waypost by Day 3 dusk." + (notes.length ? " " + notes.join(" ") : "") + "</p>" +
     "<div class=\"btns\">" + (sv ? "<button class=\"cmd\" id=\"bCont\" type=\"button\">Continue</button>" : "") + "<button class=\"cmd\" id=\"bStart\" type=\"button\">Begin Detour</button>" +
     (vs ? "<button class=\"cmd\" id=\"bVs\" type=\"button\">Challenge: Beat " + vs.score + "</button>" : "") +
-    (NY.on ? "<button class=\"cmd\" id=\"bNY\" type=\"button\">Watch The Fireworks</button>" : "") +
+    "<button class=\"cmd\" id=\"bStars\" type=\"button\">Watch The Stars</button>" +
     (DOD.on ? "<button class=\"cmd\" id=\"bDOD\" type=\"button\">Visit The Night Desk</button>" : "") +
     "<button class=\"cmd\" id=\"bDaily\" type=\"button\">Daily Detour</button>" +
     (plusUnlocked() ? "<button class=\"cmd\" id=\"bPlus\" type=\"button\">Detour Plus</button>" : "") +
@@ -9329,7 +9316,7 @@ function showTitle() {
   bindBtn("bStart", fresh("DAY 1", "NOT CAMPING. DEFINITELY NOT."));
   bindBtn("bVs", () => showChallengeCard(vs));
   bindBtn("bDOD", () => playDesk(true));
-  bindBtn("bNY", () => playNewYear(true));
+  bindBtn("bStars", () => playStars(true));
   bindBtn("bDaily", fresh("DAILY DETOUR", dailyDate(), { daily: true }));
   bindBtn("bPlus", fresh("DETOUR PLUS", "STINGIER, FASTER, LOUDER", { plus: true }));
   bindBtn("bHall", () => showHall(-1, showTitle));
@@ -10303,7 +10290,7 @@ function frame(now) {
   optionsTick(dt); extrasTick(); refreshQuick();
   if (UI.map) drawMapNow();
   Snd.track(UI.snd || musicFor()); Snd.intensity(musicIntensity());
-  renderWorld(); drawNewYear(WG);
+  renderWorld();
   presentFrame();
   uiTick(dt);
   requestAnimationFrame(frame);
@@ -11099,7 +11086,7 @@ const SCENES = [
   { id: "tenth", name: "The Tenth Place", ok: tenthFound, run: () => { UI.scene = null; enterRoom(() => showExtras("SCENES")); } },
   { id: "derby", name: "The Squirrel Derby", run: playDerby },
   { id: "desk", name: "The Night Desk", run: () => playDesk(false) },
-  { id: "newyear", name: "New Year's Eve", run: () => playNewYear(false) },
+  { id: "stars", name: "Shooting Stars", run: () => playStars(false) },
   { id: "credits", name: "Credits", run: () => { UI.scene = "credits"; startCredits("title"); } }
 ];
 const GALLERY = [
@@ -12818,28 +12805,24 @@ function runSelfTest() {
       Object.values(STANCES).every(s => s.lines.every(l => wrapText(l.toUpperCase(), 45).length <= 3));
   });
 
-  const nyAt = (...a) => { LAMP.now = () => new Date(...a); NY.acc = 0; nyTick(0.01); return NY.on; };
-  const nyDone = () => { NY.shells = []; NY.bits = []; NY.party = 0; NY.count = 0; NY.line = -1; nyAt(2026, 5, 1); };
-  t("fireworks come out on New Year's Eve and New Year's Day, and only then", () => {
-    play({ state: "title" }); const r = !NY_FORCE;
-    const ok = nyAt(2026, 11, 31, 9) && nyYear() === 2027 && nyLive() && nyAt(2027, 0, 1, 9) && nyYear() === 2027 && (!r || (!nyAt(2026, 11, 30) && !nyAt(2027, 0, 2) && !nyAt(2026, 11, 25)));
-    nyDone(); return ok;
+  const ssDone = () => { Object.assign(SS, { list: [], wait: 6, shower: 0, line: -1, art: null }); };
+  t("shooting stars keep to dark, clear skies", () => {
+    play({ dayTime: 10 }); const day = ssLive(); play({ dayTime: 72 }); G.weather.kind = "clear"; const night = ssLive();
+    G.weather.kind = "storm"; const wet = ssLive(); play({ state: "title" }); const title = ssLive(); ssDone();
+    return !day && night && !wet && title;
   });
-  t("the last ten seconds count down once, and midnight goes off with a bang", () => {
-    play(); Dlg.clear(); const a = nyAt(2026, 11, 31, 23, 59, 49) && NY.count === 0; nyAt(2026, 11, 31, 23, 59, 50); const b = NY.count === 10;
-    nyAt(2026, 11, 31, 23, 59, 59); const c = NY.count === 1 && NY.party === 0; nyAt(2027, 0, 1, 0, 0, 0); const d = NY.count === 0 && NY.party > 8 && NY.shells.length >= 5 && Dlg.q.length === 1;
-    NY.party = 0; nyAt(2027, 0, 1, 0, 0, 1); const e = NY.party === 0; nyDone(); return a && b && c && d && e;
+  t("the star shower never overfills, stays on palette, and never touches the seed", () => {
+    play({ dayTime: 72 }); let n = 0, top = 0, ok = true; const f = RNG.f; RNG.f = () => { n++; return f(); };
+    playStars(true); SS.line = 9; const cut = Dlg.cut; Dlg.cut = null;
+    const [c, g] = mkCanvas(WORLD_W, WORLD_H);
+    for (let i = 0; i < 300; i++) { SS.shower = 9; ssTick(1 / 30); top = Math.max(top, SS.list.length); if (i === 60) SS.art = "mug"; if (i === 120) SS.art = "tent"; if (i === 200) ssBig(); if (i % 60 === 59) { drawStarfall(g, i / 30); ok = ok && onlyPalette(c); } }
+    for (let i = 0; i < 200; i++) ssAdd(9, 9); const full = SS.list.length === SS_MAX;
+    Dlg.cut = cut; RNG.f = f; leaveSandbox(); ssDone(); return ok && n === 0 && top > 1 && full;
   });
-  t("the sky never overfills, stays on palette, and never touches the seed", () => {
-    play({ dayTime: 60 }); let n = 0, top = 0; const f = RNG.f; RNG.f = () => { n++; return f(); };
-    NY.party = 99; for (let i = 0; i < 900; i++) { nyTick(1 / 30); top = Math.max(top, NY.bits.length); if (i % 60 === 0) nyShell(i % 120 ? "mug" : "tent"); }
-    const [c, g] = mkCanvas(WORLD_W, WORLD_H); drawFireworks(g, 3.3); drawNewYear(g); RNG.f = f; const ok = onlyPalette(c); nyDone();
-    return ok && n === 0 && top > 60 && top <= NY_MAX;
-  });
-  t("the New Year party plays through and goes back where it came from", () => {
-    const run = home => { playNewYear(home); let k = 0; const seen = NY_LINES.length; while (UI.scene && k++ < 80) { sceneTick(0.05); Dlg.advance(); } return k >= seen && !UI.scene && G.state === "title" && !G.sandbox; };
-    const a = run(true) && !!$("bStart"), b = run(false) && !!$("xbody"); hideOverlay(); nyDone();
-    return a && b && /^[\x20-\x7e]*$/.test(JSON.stringify(NY_LINES)) && NY_LINES.every(l => l[0] in SPEAKER_NAME);
+  t("the star scene plays through and goes back where it came from", () => {
+    const run = home => { playStars(home); let k = 0; while (UI.scene && k++ < 80) { sceneTick(0.05); Dlg.advance(); } return k >= SS_LINES.length && !UI.scene && !UI.snd && G.state === "title" && !G.sandbox; };
+    const a = run(true) && !!$("bStart"), b = run(false) && !!$("xbody"); hideOverlay(); ssDone();
+    return a && b && /^[\x20-\x7e]*$/.test(JSON.stringify(SS_LINES)) && SS_LINES.every(l => l[0] in SPEAKER_NAME);
   });
 
   const race = (pick, press, seed) => {
