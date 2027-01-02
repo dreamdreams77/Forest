@@ -64,6 +64,7 @@ button{font-family:inherit;font-size:inherit;color:inherit;cursor:pointer}
 .mini:hover:not(:disabled){color:var(--gold);border-color:var(--gold)}
 #btnMap.glow{color:var(--gold);border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}
 #btnMusic.lit{color:var(--gold);border-color:var(--gold)}
+#btnMute.on,#bootMute.on{background:var(--amber);border-color:var(--gold);color:var(--ink);text-shadow:none}
 #btnMusic.mute{text-decoration:line-through;border-color:var(--slate2)}
 /* ---------- top bar and HUD ---------- */
 #top{grid-area:top;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:4px 9px}
@@ -288,7 +289,7 @@ canvas.ic{width:24px;height:24px;image-rendering:pixelated;flex:0 0 auto}
   #sideList{gap:4px}
   .side{font-size:calc(12.5px*var(--fs));line-height:1.25;padding:4px 6px;gap:6px}
   .side .sf{flex-direction:column}
-  #toggles #btnMusic,#toggles .mini{letter-spacing:0}
+  #toggles .mini{letter-spacing:0}
   .side .sf canvas+canvas{margin:-6px 0 0}
 }
 button{touch-action:manipulation}
@@ -296,6 +297,7 @@ button{touch-action:manipulation}
 #boot{position:fixed;inset:0;z-index:60;background:var(--ink);overflow:hidden}
 #boot[hidden]{display:none}
 #bootGo{position:absolute;inset:0;width:100%;height:100%;padding:0;margin:0;border:0;background:none;cursor:pointer;outline:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#bootMute{position:absolute;top:calc(10px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right));min-height:44px;padding:4px 12px;z-index:1}
 #bootCv{position:absolute;left:0;top:0;image-rendering:pixelated}
 #quick{display:none}
 @media (max-width:700px),(max-width:1000px) and (pointer:coarse){
@@ -321,7 +323,7 @@ button{touch-action:manipulation}
   #qHold{width:100%;min-height:60px;font-size:calc(16px*var(--fs));letter-spacing:1px;color:var(--gold);touch-action:none}
 }
 @media (max-width:700px),(min-width:600px) and (max-height:539px){
-  #top h1,#btnSfx,#btnCrt,#btnMusic .tg{display:none}
+  #top h1,#btnSfx,#btnCrt,#btnMusic{display:none}
   #toggles{flex:1 1 100%;gap:4px;justify-content:space-between}
   #toggles .mini{flex:1 1 auto;padding:2px 4px}
   #top,#hud{padding:4px 6px}
@@ -357,12 +359,13 @@ button{touch-action:manipulation}
 </style>
 </head>
 <body>
-<div id="boot" hidden><button id="bootGo" type="button" aria-label="Insert disk 1 of 1"><canvas id="bootCv" aria-hidden="true"></canvas></button></div>
+<div id="boot" hidden><button id="bootGo" type="button" aria-label="Insert disk 1 of 1"><canvas id="bootCv" aria-hidden="true"></canvas></button><button id="bootMute" class="mini" type="button" aria-label="Mute all sound" aria-pressed="false">SOUND: ON</button></div>
 <div id="app">
   <header id="top" class="win">
     <h1>WRONG TURN AT ROARING PINES</h1>
     <div id="goal" aria-live="polite"></div>
     <div id="toggles">
+      <button class="mini" id="btnMute" type="button" aria-label="Mute all sound" aria-pressed="false">MUTE</button>
       <button class="mini" id="btnSfx" type="button">SFX: ON</button>
       <button class="mini" id="btnMusic" type="button">MUSIC: ON</button>
       <button class="mini" id="btnCrt" type="button">CRT: SHADER</button>
@@ -804,7 +807,8 @@ function textW(str) { return str.length * 4 - 1; }
    ===================================================================== */
 const Snd = (() => {
   let ctx = null, master = null, sfxBus = null, musBus = null, noiseBuf = null;
-  const st = { sfx: true, music: true, vol: 1, duck: 1, paused: false, away: false, hush: 1 };
+  const st = { sfx: true, music: true, vol: 1, duck: 1, paused: false, away: false, hush: 1, mute: false };
+  const MASTER = 1.8;
   const musGain = () => (st.music ? 0.5 * st.vol * st.duck : 0);
   let rainBus = null;
   let hiss = null, musicTimer = null, nextT = 0, step = 0, analyser = null, anaBuf = null;
@@ -826,7 +830,7 @@ const Snd = (() => {
     /* the synth voices are quiet, so the master lifts them, and a limiter catches the rare pile up */
     const lim = ctx.createDynamicsCompressor();
     lim.threshold.value = -3; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.002; lim.release.value = 0.12; lim.connect(ctx.destination);
-    master = ctx.createGain(); master.gain.value = 1.8; master.connect(lim);
+    master = ctx.createGain(); master.gain.value = st.mute ? 0 : MASTER; master.connect(lim);
     analyser = ctx.createAnalyser(); analyser.fftSize = 1024; anaBuf = new Float32Array(1024); master.connect(analyser);
     sfxBus = ctx.createGain(); sfxBus.gain.value = st.sfx ? 0.9 * st.hush : 0; sfxBus.connect(master);
     musBus = ctx.createGain(); musBus.gain.value = musGain(); musBus.connect(master);
@@ -1266,6 +1270,8 @@ const Snd = (() => {
   };
   return {
     st, fx, init,
+    /* one switch over everything. Music and effects keep their own settings under it. */
+    setMute(on) { st.mute = on; glide(master, on ? 0 : MASTER); },
     setSfx(on) { st.sfx = on; glide(sfxBus, on ? 0.9 * st.hush : 0); if (!on) fx.hissStop(); },
     /* the attract demo keeps its voice down */
     hush(v) { st.hush = v; glide(sfxBus, st.sfx ? 0.9 * v : 0); },
@@ -2354,10 +2360,12 @@ const OPTION_ROWS = [
   { id: "shake", label: "SHAKE AND FLASHES", opts: () => [["on", "On"], ["off", "Off"]], get: () => (OPT.shake ? "on" : "off"), set(v) { OPT.shake = v === "on"; return true; } },
   { id: "boot", label: "FLOPPY STARTUP", opts: () => [["on", "On"], ["off", "Off"]], get: () => (OPT.boot ? "on" : "off"), set(v) { OPT.boot = v === "on"; return true; },
     note: () => (OPT.boot ? "The disk goes in each time the game is opened." : "The game opens straight at the title. Sarual has kept the disk.") },
+  { id: "mute", label: "ALL SOUND", opts: () => [["on", "On"], ["off", "Muted"]], get: () => (Snd.st.mute ? "off" : "on"), set(v) { Snd.setMute(v === "off"); return true; },
+    note: () => (Snd.st.mute ? "Everything is muted. Your music and effects settings are kept." : kt("The Q key mutes everything.", "The Mute button above the goal does the same.")) },
   { id: "music", label: "MUSIC", opts: () => [["off", "Off"]].concat(Object.keys(MUSIC_VOL).map(k => [k, MUSIC_VOL[k].name])), get: () => (Snd.st.music ? OPT.music : "off"),
     set(v) { if (MUSIC_VOL[v]) { OPT.music = v; Snd.setMusicVol(MUSIC_VOL[v].v); } musicOn(v !== "off"); return true; },
     note: () => (Snd.st.music ? kt("The M key turns music on and off.", "Hear nothing? Check the phone's volume and its silent switch.") : "Music is off. Sound effects have their own switch below.") },
-  { id: "sfx", label: "SOUND EFFECTS", opts: () => [["on", "On"], ["off", "Off"]], get: () => (Snd.st.sfx ? "on" : "off"), set(v) { Snd.setSfx(v === "on"); return true; } },
+  { id: "sfx", label: "SOUND EFFECTS", opts: () => [["on", "On"], ["off", "Off"]], get: () => (Snd.st.sfx ? "on" : "off"), set(v) { Snd.setSfx(v === "on"); if (v === "on") Snd.setMute(false); return true; } },
   { id: "crt", label: "SCREEN", opts: () => [["crt", "CRT"], ["raw", "Raw Pixels"]], get: () => Display.mode, set(v) { if (!Display.setMode(v)) return false; UI.crtPick = true; onDisplayChange(); layout(); return true; },
     note: () => "CRT adds the curve, scanlines and glow. Raw Pixels is lighter on an older phone." }
 ];
@@ -9762,7 +9770,7 @@ function showHelp(fromTitle, fromPause, back) {
     "<li><b>Saving:</b> the game autosaves every dawn. Close the tab and press Continue on the title screen to resume from that morning.</li>" +
     "<li><b>Lantern:</b> drains faster at dusk. Burn a Timber Plank to add 25 percent fuel. If it hits 0 percent, you lose.</li>" +
     "<li><b>Limit Break:</b> trades, haggles, and bolts fill the gauge. " + kt("Press F", "Tap Flare") + " for WAYFINDER FLARE: the clock freezes for 8 seconds, pests scatter, and the next price spike is revealed.</li>" +
-    kt("", "</ul>") + kt("<li><b>Keys:</b> Space, F, 1 to 4 select an item, B buy, S sell, Y and N answer requests and events, J journal, W map, G cast a line, H hearing, O options, P pause, M music, C CRT shader, backquote console.</li></ul>", "") +
+    kt("", "</ul>") + kt("<li><b>Keys:</b> Space, F, 1 to 4 select an item, B buy, S sell, Y and N answer requests and events, J journal, W map, G cast a line, H hearing, O options, P pause, M music, Q mute, C CRT shader, backquote console.</li></ul>", "") +
     "<div class=\"btns\"><button class=\"cmd\" id=\"bBack\" type=\"button\">" + (fromTitle ? "Back" : "Close") + "</button></div>");
   bindBtn("bBack", () => { if (back) back(); else if (fromTitle) showTitle(); else if (fromPause) showPauseOverlay(false); else closeModal(); });
 }
@@ -10459,6 +10467,7 @@ window.addEventListener("keydown", ev => {
   if (UI.scene === "ending" && ["Escape", "Space", "Enter"].includes(ev.code)) { ev.preventDefault(); endScene(); return; }
   if (UI.scene && G.sandbox && ev.code === "Escape") { ev.preventDefault(); endScene(); return; }
   if (CREDITS) { if (ev.code === "Escape" || ev.code === "Space" || ev.code === "Enter") { ev.preventDefault(); endCredits(); } return; }
+  if (ev.code === "KeyQ" && !ev.repeat && !(ev.target && ev.target.tagName === "INPUT") && !UI.ctest) { toggleMute(); return; }
   if (G.opening && ev.code === "Escape") { ev.preventDefault(); skipOpening(); return; }
   if ($("overlay").classList.contains("show")) {
     /* menus use native button keys (Space and Enter). Only Escape and P are handled here. */
@@ -10523,7 +10532,7 @@ $("btnFlare").addEventListener("click", () => { Snd.init(); triggerFlare(false);
 /* a daily or a challenge borrows the seed, so the player's own seed lock is what gets saved */
 function saveSettings() {
   const own = META.preLock || RNG;
-  Store.set("settings", { sfx: Snd.st.sfx, music: Snd.st.music, crt: Display.mode, crtPick: !!UI.crtPick, seedLock: own.locked, seed: own.seed, opt: OPT });
+  Store.set("settings", { sfx: Snd.st.sfx, music: Snd.st.music, mute: Snd.st.mute, crt: Display.mode, crtPick: !!UI.crtPick, seedLock: own.locked, seed: own.seed, opt: OPT });
 }
 function syncToggleLabels() {
   $("btnSfx").textContent = "SFX: " + (Snd.st.sfx ? "ON" : "OFF");
@@ -10531,11 +10540,20 @@ function syncToggleLabels() {
   $("btnMusic").classList.toggle("lit", Snd.st.music); $("btnMusic").classList.toggle("mute", !Snd.st.music);
   $("btnMusic").setAttribute("aria-pressed", String(Snd.st.music));
   const b = $("bMusic"); if (b) b.textContent = musicLabel();
+  const m = Snd.st.mute, q = $("bMute"); if (q) q.textContent = muteLabel();
+  $("btnMute").textContent = m ? "MUTED" : "MUTE"; $("bootMute").textContent = m ? "SOUND: OFF" : "SOUND: ON";
+  for (const id of ["btnMute", "bootMute"]) { $(id).classList.toggle("on", m); $(id).setAttribute("aria-pressed", String(m)); }
 }
+/* ---------- mute: everything at once, from the top bar, the startup screen, the title, the pause card, the options or the Q key ---------- */
+const muteLabel = () => (Snd.st.mute ? "Sound: Muted" : "Sound: On");
+function setMuted(on) { Snd.init(); Snd.setMute(on); syncToggleLabels(); saveSettings(); if (!on) Snd.fx.blip(); }
+function toggleMute() { setMuted(!Snd.st.mute); if (G) META.toast = { text: Snd.st.mute ? "SOUND MUTED" : "SOUND ON", age: 0 }; }
 /* ---------- music on and off, from the top bar, the title, the pause card, the options or the M key ---------- */
 const musicLabel = () => (!Snd.st.music ? "Music: Off" : Snd.asleep() ? "Play Music" : "Music: On");
-const musicButton = () => "<button class=\"cmd\" id=\"bMusic\" type=\"button\">" + musicLabel() + "</button>";
+const musicButton = () => "<button class=\"cmd\" id=\"bMusic\" type=\"button\">" + musicLabel() + "</button><button class=\"cmd\" id=\"bMute\" type=\"button\">" + muteLabel() + "</button>";
 function musicOn(on) {
+  /* asking for music, or for effects, is asking to hear something */
+  if (on) Snd.setMute(false);
   Snd.setMusic(on);
   /* asked for by hand, so let an iPhone play it even with the silent switch on. Never done unasked. */
   if (on && navigator.audioSession) { try { navigator.audioSession.type = "playback"; } catch (e) { /* older phones keep their own rule */ } }
@@ -10549,10 +10567,12 @@ function toggleMusic() {
   musicOn(woke || !Snd.st.music);
 }
 function bindMusic() {
+  bindBtn("bMute", toggleMute);
   const b = $("bMusic");
   if (b) b.addEventListener("click", () => { toggleMusic(); if (UI.paused) { if (Snd.st.music) Snd.resume(); else Snd.pause(); } });
 }
-$("btnSfx").addEventListener("click", () => { Snd.init(); Snd.setSfx(!Snd.st.sfx); syncToggleLabels(); saveSettings(); Snd.fx.blip(); });
+$("btnMute").addEventListener("click", toggleMute);
+$("btnSfx").addEventListener("click", () => { Snd.init(); Snd.setSfx(!Snd.st.sfx); if (Snd.st.sfx) Snd.setMute(false); syncToggleLabels(); saveSettings(); Snd.fx.blip(); });
 $("btnMusic").addEventListener("click", () => { toggleMusic(); if (G) META.toast = { text: Snd.st.music ? "MUSIC ON" : "MUSIC OFF", age: 0 }; });
 $("btnPause").addEventListener("click", () => { Snd.init(); togglePause(); });
 $("btnMap").addEventListener("click", () => { Snd.init(); Snd.fx.select(); if (G && G.state === "play") openMap(); else Snd.fx.error(); });
@@ -10796,10 +10816,16 @@ function bootDraw() {
 }
 window.addEventListener("keydown", ev => {
   if (!BOOT || ev.ctrlKey || ev.metaKey || ev.altKey || /^(Tab|F\d+|Shift.*|Control.*|Alt.*|Meta.*)$/.test(ev.code)) return;
-  ev.preventDefault(); ev.stopImmediatePropagation();
+  /* the mute button keeps its own Space and Enter, and Q mutes here too */
+  const mute = document.activeElement === $("bootMute") && (ev.code === "Space" || ev.code === "Enter");
+  ev.stopImmediatePropagation();
+  if (mute) return;
+  ev.preventDefault();
+  if (ev.code === "KeyQ") { if (!ev.repeat) setMuted(!Snd.st.mute); return; }
   if (!ev.repeat) bootPress(ev.code === "Escape");
 }, true);
 $("bootGo").addEventListener("click", () => bootPress(false));
+$("bootMute").addEventListener("click", () => setMuted(!Snd.st.mute));
 
 function frame(now) {
   const raw = Math.max(0, (now - frame.last) / 1000);
@@ -13292,6 +13318,14 @@ function runSelfTest() {
     return days && listed && told && once && hint && off && !$("btnMap").classList.contains("glow") && noDash(JSON.stringify(LAMP_LINES));
   });
   t("extra secrets never stand between anybody and the Gold Edition", () => JOURNAL.filter(e => e.bonus).length === 8 && BADGE_DEFS.filter(d => d.bonus).length === 5 && !JOURNAL_CORE.some(e => e.bonus) && !BADGE_CORE.some(d => d.bonus));
+  /* ---- mute ---- */
+  t("mute covers everything, keeps the other switches, and is saved", () => {
+    const was = { m: Snd.st.mute, mu: Snd.st.music, sf: Snd.st.sfx }, all = () => [Snd.st.mute, Snd.st.music, Snd.st.sfx].join();
+    Snd.setMute(false); Snd.setMusic(true); Snd.setSfx(false); play(); $("btnMute").click(); const a = all() === "true,true,false" && Store.get("settings").mute === true && $("btnMute").textContent === "MUTED" && /OFF/.test($("bootMute").textContent);
+    $("btnMute").click(); const b = all() === "false,true,false"; setMuted(true); musicOn(true); const c = !Snd.st.mute; setMuted(true); OPTION_ROWS.find(r => r.id === "sfx").set("on"); const d = !Snd.st.mute;
+    window.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyQ" })); const e = Snd.st.mute; showTitle(); const title = /Muted/.test($("bMute").textContent); $("bMute").click(); const f = !Snd.st.mute && /On/.test($("bMute").textContent); hideOverlay();
+    Snd.setMute(was.m); Snd.setMusic(was.mu); Snd.setSfx(was.sf); syncToggleLabels(); return a && b && c && d && e && title && f;
+  });
   /* ---- the floppy ---- */
   t("the floppy startup: a press loads, a press skips, and nothing under it moves", () => {
     play({ state: "title" }); showTitle(); const g0 = JSON.stringify(G); bootStart(); for (let i = 0; i < 40; i++) bootTick(0.1);
@@ -13595,7 +13629,7 @@ frame.last = performance.now();
 (function loadSettings() {
   const s = Store.get("settings", null);
   if (!s) return;
-  Snd.setSfx(s.sfx !== false); Snd.setMusic(s.music !== false);
+  Snd.setSfx(s.sfx !== false); Snd.setMusic(s.music !== false); Snd.setMute(s.mute === true);
   if (s.seedLock && Number.isFinite(s.seed)) { RNG.init(s.seed); RNG.locked = true; }
   UI.wantRaw = s.crt === "raw"; UI.crtPick = s.crtPick === true;
   loadOptions(s.opt); applyTextSize();
