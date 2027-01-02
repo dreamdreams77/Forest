@@ -2583,7 +2583,7 @@ function freshGame() {
     evt: null, nextEvT: 12, evToday: { market: 0, dusk: 0 }, lastEvent: "", calm: 0, fogBank: 0, ghostFly: null,
     plus: false, daily: "", vs: null, side: "", sideAll: false, sideSaid: null, perks: {}, boss: null, cup: { step: 0, asked: false, poured: false }, opening: null,
     qs: QS_DEFAULT(), fish: FISH_NEW(), bs: BS_NEW(), newBadges: [],
-    diff: "standard", easiest: "standard", sandbox: false, weather: WEATHER_NEW(), court: COURT_NEW(), battle: null, mimic: MIMIC_NEW(), road: ROAD_NEW(), derby: DERBY_NEW()
+    diff: "standard", easiest: "standard", sandbox: false, weather: WEATHER_NEW(), court: COURT_NEW(), battle: null, mimic: MIMIC_NEW(), road: ROAD_NEW(), derby: DERBY_NEW(), egg: EGG_NEW()
   };
 }
 const phase = () => (G.dayTime < MARKET_LEN ? "market" : "dusk");
@@ -3326,6 +3326,7 @@ function talkTo(who) {
   if (sideTalk(who)) return;
   const dusk = phase() === "dusk";
   if (who === "warden") {
+    if (askDuck()) return;
     const L = [
       "I am not lost. I am conducting a brisk, forward leaning detour with an empty mug.",
       "Camping implies a tent. I have no tent. I have a mug and total confidence.",
@@ -3376,6 +3377,7 @@ function talkTo(who) {
         "It was a damp Tuesday in the toll corridor. The moss waivers piled up like unpaid debts. I stamped them anyway.",
         "Three ink pads. One for yes, one for no, one for ask me again at dusk.",
         "I once smiled at work. There was an inquiry.",
+        "Forms 401, 402, 403 and 405 are all in perfect order, Warden. That is every form there is. Kindly do not count them.",
         "Your call is important to us. I am standing right here, and it is still not that important.",
         "Your detour is classified as a highway improvement. Not camping. I checked the box twice.",
         "I count coffee breaks as freight. Do not tell the auditors. I am the auditors.",
@@ -3386,8 +3388,10 @@ function talkTo(who) {
     }
   } else if (who === "barnaby") {
     if (dusk) { say("barnaby", quip("duskb", ["It be after hours, matey. The clock be off and the planks be fair game. Maritime Tree Law, section twelve.", "Evenin', matey. Don't mind me. Just admirin' yer planks. With both hands.", "Yeah, nah, I be off duty, matey. Any plank that goes missing be pure coincidence. Section twelve."])); return; }
+    if (askZero()) return;
     if (qTalk("barnaby")) return;
     const L = [
+      "Ye count yer planks wrong, matey. I can tell by the walk. Have a look in the crate, count 'em, then come and say a number at me.",
       "Arr, Warden. Any plank left unattended past dusk be salvage under Maritime Tree Law. Keep an eye on them, matey.",
       "I be a consultant, not a thief. The difference be paperwork.",
       "The waistcoat be tailored. The tail be unionized.",
@@ -3424,11 +3428,14 @@ const INSPECT = {
 function inspect(key) {
   if (key === "fire") { askFire(); return; }
   if (key === "road") { askRoad(); return; }
+  if (key === "stone") { restStone(); return; }
+  if (key === "lantern" && askPieces()) return;
   const stir = key === "crate" ? crateStirs() : "";
   if (stir === null) return;
   if (JOURNAL_BY["p_" + key]) jot("p_" + key); else if (JOURNAL_BY["i_" + key]) jot("i_" + key);
   let text;
-  if (INSPECT[key]) { text = secondLook(key) || INSPECT[key]() + stir; say(key === "ditche" || key === "sarual" || key === "barnaby" ? key : "warden", text); }
+  if (key === "crate" && G.stock.planks > 0) G.egg.counted = true;
+  if (INSPECT[key]) { text = secondLook(key) || INSPECT[key]() + stir; text = tornPiece(key) || text; say(key === "ditche" || key === "sarual" || key === "barnaby" ? key : "warden", text); }
   else if (PUZZLE[key]) say("warden", PUZZLE[key].desc);
   else if (ITEM_BY[key]) say("warden", ITEM_BY[key].desc);
   Snd.fx.select();
@@ -3474,7 +3481,7 @@ function tryCombine(a, b) {
 function takeSnapshot() {
   G.snapshot = JSON.parse(JSON.stringify({
     gold: G.gold, stock: G.stock, fuel: G.fuel, limit: G.limit, xp: G.xp, stats: G.stats, stages: G.stages,
-    sat: G.sat, crafted: G.crafted, ditcheDisc: G.ditcheDisc, kettle: G.kettle, talkN: G.talkN, signTip: G.signTip, favors: G.favors, cup: G.cup, qs: G.qs, fish: { log: G.fish.log, pity: G.fish.pity, slips: G.fish.slips }, court: G.court, mimic: G.mimic, road: G.road, derby: G.derby, side: G.side, sideAll: G.sideAll
+    sat: G.sat, crafted: G.crafted, ditcheDisc: G.ditcheDisc, kettle: G.kettle, talkN: G.talkN, signTip: G.signTip, favors: G.favors, cup: G.cup, qs: G.qs, fish: { log: G.fish.log, pity: G.fish.pity, slips: G.fish.slips }, court: G.court, mimic: G.mimic, road: G.road, derby: G.derby, egg: G.egg, side: G.side, sideAll: G.sideAll
   }));
   G.snapshot.eco = Eco.snapshot();
 }
@@ -3548,7 +3555,7 @@ function retryDay() {
   G.gold = s.gold; G.stock = s.stock; G.limit = s.limit; G.xp = s.xp; G.stats = s.stats; G.stages = s.stages;
   G.sat = s.sat; G.crafted = s.crafted; G.ditcheDisc = s.ditcheDisc; G.kettle = s.kettle; G.talkN = s.talkN; G.signTip = s.signTip; G.favors = s.favors;
   G.cup = s.cup || { step: 0, asked: false, poured: false };
-  G.qs = restoreQs(s.qs); restoreFish(s.fish); G.court = restoreCourt(s.court); G.mimic = restoreMimic(s.mimic); G.road = restoreRoad(s.road); G.derby = restoreDerby(s.derby);
+  G.qs = restoreQs(s.qs); restoreFish(s.fish); G.court = restoreCourt(s.court); G.mimic = restoreMimic(s.mimic); G.road = restoreRoad(s.road); G.derby = restoreDerby(s.derby); G.egg = restoreEgg(s.egg);
   G.side = SIDES[s.side] ? s.side : ""; G.sideAll = !!s.sideAll; G.sideSaid = null;
   G.bs.retries++;
   G.perks = {}; checkPerks(true);
@@ -4070,6 +4077,10 @@ const JOURNAL_TABS = ["PEOPLE", "CRITTERS", "GOODS", "RECIPES", "EVENTS", "QUEST
   add("s_mimic", "SECRETS", "The Loose Crate", "It has teeth, and opinions, and somebody's rivet. It is back to being a crate now.", { bonus: true, hint: "Everything about it says steal me." });
   add("s_room", "SECRETS", "The Tenth Place", "The survey lists nine. There is a room off the edge of the map, and the light is on.", { bonus: true, hint: "The survey lists nine places. Look again." });
   add("s_road", "SECRETS", "Route 12", "The road that started it. It stood up, it lost, and it has been very quiet since. It was pointing home all along.", { bonus: true, hint: "Finish every job for everybody, then look past the trees." });
+  add("s_form", "SECRETS", "Form 404", "It was in three pieces, in three places, and nobody had looked twice. Found, filed, and already a little lost again.", { bonus: true, hint: "Sarual's forms skip a number. Look at the scenery twice, and somewhere new each day." });
+  add("s_zero", "SECRETS", "Plank Zero", "The first plank, which comes before the first plank. Barnaby counted it. The Warden was standing on it.", { bonus: true, hint: "Count the crate. Then let Barnaby count it." });
+  add("s_duck", "SECRETS", "The Consultant", "A small yellow duck from inside an old boot. It has never said a word, and it has never been wrong.", { bonus: true, hint: "Not every boot is empty. Good listeners are rare." });
+  add("s_stone", "SECRETS", "The Save Point", "A glowing stone that saves nothing. It does take notes.", { bonus: true, hint: "It glows. It hums. Rest by it until it has something to say." });
 })();
 const JOURNAL_BY = {};
 JOURNAL.forEach(e => { JOURNAL_BY[e.id] = e; });
@@ -4181,7 +4192,7 @@ const Save = {
       G.gold = s.gold; G.stock = s.stock; G.limit = s.limit; G.xp = s.xp; G.stats = s.stats; G.stages = s.stages;
       G.sat = s.sat; G.crafted = s.crafted; G.ditcheDisc = s.ditcheDisc || 0; G.kettle = s.kettle; G.talkN = s.talkN; G.signTip = s.signTip || 0; G.favors = s.favors;
       G.cup = s.cup ? { step: s.cup.step, asked: !!s.cup.asked, poured: !!s.cup.poured } : { step: 0, asked: false, poured: false };
-      G.qs = restoreQs(s.qs); restoreFish(s.fish); G.court = restoreCourt(s.court); G.mimic = restoreMimic(s.mimic); G.road = restoreRoad(s.road); G.derby = restoreDerby(s.derby);
+      G.qs = restoreQs(s.qs); restoreFish(s.fish); G.court = restoreCourt(s.court); G.mimic = restoreMimic(s.mimic); G.road = restoreRoad(s.road); G.derby = restoreDerby(s.derby); G.egg = restoreEgg(s.egg);
       G.side = SIDES[s.side] ? s.side : ""; G.sideAll = !!s.sideAll;
       G.bs = Object.assign(BS_NEW(), d.c.bs || {});
       G.fuel = d.retry ? Math.max(s.fuel, 75) : s.fuel;
@@ -4881,6 +4892,7 @@ function fishCatch() {
   F.msg = def.name; F.line = line;
   floater(line.split(" ")[0], b.x, b.y - 10, k === "golden" ? "L" : "K");
   Snd.fx.coin(); Snd.fx.good();
+  if (k === "boot") duckFind();
   if (k === "golden") { Snd.fx.level(); shake(2, 0.2); FX.sparkBurst(b.x, b.y - 4, 26, 1.2); FX.ring(b.x, b.y, 50, 2, 0.8, 1); }
   else FX.sparkBurst(b.x, b.y - 4, 10, 0.7);
   uiDirty.market = true; uiDirty.sheet = true;
@@ -5081,7 +5093,9 @@ const BADGE_DEFS = [
   /* extras: they turn up in the case once earned, and are never needed for Chief Warden */
   { id: "camper", name: "HAPPY CAMPER", desc: "Strictly speaking, camping.", ico: "roast", secret: true, bonus: true, event: true },
   { id: "lid", name: "PUT A LID ON IT", desc: "Win an argument with a box.", ico: "planks", secret: true, bonus: true, event: true },
-  { id: "knight", name: "KNIGHT OF THE ROUNDABOUT", desc: "Defeat Route 12. It comes with nothing whatsoever.", ico: "compass", secret: true, bonus: true, event: true }
+  { id: "knight", name: "KNIGHT OF THE ROUNDABOUT", desc: "Defeat Route 12. It comes with nothing whatsoever.", ico: "compass", secret: true, bonus: true, event: true },
+  { id: "found", name: "404: FOUND", desc: "Find the one form that was not.", ico: "form", secret: true, bonus: true, event: true },
+  { id: "zero", name: "OFF BY ONE", desc: "Win a plank you already had.", ico: "planks", secret: true, bonus: true, event: true }
 ];
 const BADGE_CORE = BADGE_DEFS.filter(d => !d.bonus);
 const BADGE_BY = {};
@@ -6064,7 +6078,9 @@ function sideEpilogue(out) {
 let NOOK = null;
 const MIMIC_NEW = () => ({ n: 0, done: false });
 const restoreMimic = m => (m && typeof m === "object" ? { n: clamp(m.n | 0, 0, 9), done: !!m.done } : MIMIC_NEW());
-const nookFull = () => !!NOOK && NOOK.open && NOOK.kind !== "fire" && NOOK.kind !== "road";
+/* these happen in the clearing itself, with only a question over it */
+const NOOK_SMALL = ["fire", "road", "zero", "duck", "stone", "pieces"];
+const nookFull = () => !!NOOK && NOOK.open && !NOOK_SMALL.includes(NOOK.kind);
 const nookFree = () => !!G && G.state === "play" && !NOOK && !WIPE && !G.die && G.pour.state === "idle" && !G.repair.active && !G.boss && G.flare.t <= 0 && !G.barn && !fishBusy();
 
 function nookOpen(kind, back) {
@@ -6102,6 +6118,277 @@ function nookTick(dt) {
   if (N.ask) N.ask.t += dt;
   if (N.big) N.big.t += dt;
   if (N.kind === "mimic") mimicTick(dt); else if (N.kind === "route") routeTick(dt); else if (N.kind === "derby") derbyTick(dt); else if (N.kind === "desk") deskTick();
+}
+/* =====================================================================
+   SMALL MERCIES: four quiet secrets for people who read the small print.
+   Form 404 is in three pieces, Barnaby counts from zero, one boot has a
+   duck in it, and the glowing stone saves nothing but writes it down.
+   They pay a plank, a rivet or a little fuel at most, they ride the day
+   snapshot, and none of them touch the dice of a seeded run.
+   ===================================================================== */
+const EGG_NEW = () => ({ torn: 0, found: false, counted: false, zero: false, duck: 0, boots: 0, rests: 0 });
+function restoreEgg(e) {
+  if (!e || typeof e !== "object") return EGG_NEW();
+  return { torn: clamp(e.torn | 0, 0, 7), found: !!e.found, counted: !!e.counted, zero: !!e.zero, duck: clamp(e.duck | 0, 0, 2), boots: clamp(e.boots | 0, 0, 99), rests: clamp(e.rests | 0, 0, 99) };
+}
+/* a small scene in the clearing: lines, then whatever comes next */
+function smallScene(kind, run) { Dlg.clear(); nookOpen(kind); NOOK.open = true; run(); }
+
+/* ---------- Form 404 ---------- */
+const TORN = [["waypost", "FO"], ["creek", "UN"], ["gate", "D"]];
+const TORN_LINE = [
+  "There is a torn corner of a form under the signpost. It reads FO. I have not finished being told something.",
+  "A wet strip of paper, caught on the creek bank. It reads UN. As a word, it is not committed to anything.",
+  "A scrap is pinned in the hinge of the gate. It reads D. It is a small letter to have gone to this much trouble."
+];
+const tornCount = () => [1, 2, 4].filter(b => G.egg.torn & b).length;
+/* one place a day gives up its piece, and only to somebody who looks twice. A day that was missed can be caught up. */
+function tornPiece(key) {
+  const i = TORN.findIndex(p => p[0] === key);
+  if (i < 0 || G.sandbox || G.egg.found || G.day < i + 1 || G.egg.torn & (1 << i) || (G.looks[key] || 0) < 2) return "";
+  G.egg.torn |= 1 << i;
+  const n = tornCount();
+  META.toast = { text: "TORN FORM: " + n + " OF 3", age: 0 };
+  Snd.fx.stamp();
+  return TORN_LINE[i] + (n < 3 ? "" : " That is all three. I should hold them up to the lantern, and put them in order.");
+}
+/* said out loud in the console */
+function formSpoken() {
+  if (!G || G.sandbox || G.state !== "play") return "Sarual: I am away from my desk. I am always at my desk. Try during a day.";
+  if (G.egg.found) return "Sarual: it is filed, Warden. Finding it twice is called losing it.";
+  if (tornCount() < 3) return "Sarual: correct, and suspiciously early. I will need all three pieces. You have " + ["none", "one", "two"][tornCount()] + ".";
+  if (!nookFree()) return "Sarual: one thing at a time, Warden. Finish what you are holding.";
+  if (dbgOn) toggleDbg();
+  openLost();
+  return "Sarual: found. Give me a moment. I have something in my eye. It is a form.";
+}
+/* the same word without a keyboard: three pieces, held up to the lantern in order */
+function askPieces() {
+  if (!G || G.sandbox || G.egg.found || tornCount() < 3 || !nookFree()) return false;
+  smallScene("pieces", () => pieceAsk(""));
+  return true;
+}
+function pieceAsk(got) {
+  const left = ["UN", "D", "FO"].filter(p => !got.includes(p));
+  if (!left.length) {
+    if (got === "FOUND") { openLost(); return; }
+    nookSay([["sarual", got.charAt(0) + got.slice(1).toLowerCase() + ". That is not a word, Warden. That is a sneeze. Try again."]], nookLeave);
+    return;
+  }
+  nookAsk(got ? got + "..." : "WHICH PIECE COMES FIRST?", left.concat("PUT THEM AWAY"), i => {
+    if (i >= left.length) { nookLeave(); return; }
+    pieceAsk(got + left[i]);
+  }, { no: left.length, y: 72 });
+}
+const LOST_LINES = [
+  ["sarual", "Form 404. I have been looking for this for eleven years. I had begun to think it was a metaphor."],
+  ["warden", "It was under a signpost, in a creek and behind a gate."],
+  ["sarual", "Then it took the correct route. Welcome to the Department of Lost Things. Nobody has ever found it, which is how we know it works."],
+  ["warden", "I am not lost."],
+  ["sarual", "Of course not, Warden. You are on the shelf marked Pending."],
+  ["sarual", "Item: one Warden. Last seen: confident. Status."],
+  ["sarual", "Found."],
+  ["warden", "I would like that in triplicate."],
+  ["sarual", "You have it in triplicate. We are still looking for the other two."]
+];
+const LOST_STAMP = 6;
+function openLost() {
+  if (!NOOK) nookOpen("lost");
+  NOOK.kind = "lost"; NOOK.open = false; NOOK.ask = null;
+  transition("FORM 404", "DEPARTMENT OF LOST THINGS", () => { if (NOOK && NOOK.kind === "lost") lostBegin(); });
+}
+function lostBegin() {
+  const N = NOOK;
+  N.t = 0; N.open = true; N.st = -1;
+  G.egg.found = true;
+  jot("s_form"); badgeGrant("found");
+  Snd.fx.level();
+  nookSay(LOST_LINES, nookLeave);
+}
+/* shelves of things that were put down for just a second */
+function lostThing(g, k, x, y) {
+  if (k === 0) { rect(g, x, y - 7, 6, 7, "G"); rect(g, x + 1, y - 7, 4, 1, "K"); rect(g, x + 6, y - 5, 2, 3, "S"); }
+  else if (k === 1) { rect(g, x, y - 9, 4, 9, "W"); rect(g, x, y - 3, 8, 3, "D"); rect(g, x, y - 9, 4, 2, "B"); }
+  else if (k === 2) { rect(g, x + 2, y - 11, 1, 11, "G"); rect(g, x, y - 10, 5, 7, "R"); rect(g, x + 1, y - 10, 1, 7, "A"); rect(g, x + 2, y - 1, 3, 1, "G"); }
+  else if (k === 3) { rect(g, x, y - 6, 9, 6, "T"); rect(g, x, y - 6, 9, 1, "M"); rect(g, x + 3, y - 8, 3, 2, "D"); rect(g, x + 4, y - 4, 1, 2, "L"); }
+  else if (k === 4) { rect(g, x + 1, y - 8, 6, 6, "A"); rect(g, x + 2, y - 7, 4, 4, "K"); dot(g, x + 4, y - 6, "R"); dot(g, x + 3, y - 4, "O"); rect(g, x + 1, y - 2, 6, 2, "B"); }
+  else { rect(g, x, y - 5, 8, 5, "K"); rect(g, x + 1, y - 4, 6, 1, "S"); rect(g, x + 1, y - 2, 4, 1, "S"); }
+  rect(g, x + 2, y + 1, 4, 3, "K"); dot(g, x + 3, y + 2, "O");
+}
+function drawLost(g, t) {
+  const N = NOOK;
+  rect(g, 0, 0, WORLD_W, 128, "S"); rect(g, 0, 128, WORLD_W, 52, "D");
+  for (let x = 0; x < WORLD_W; x += 20) rect(g, x, 0, 1, 128, "O");
+  rect(g, 0, 124, WORLD_W, 4, "W"); rect(g, 0, 124, WORLD_W, 1, "B");
+  for (let y = 136; y < WORLD_H; y += 9) rect(g, 0, y, WORLD_W, 1, "O");
+  for (const y of [54, 80, 106]) {
+    for (const [x0, w] of [[8, 88], [224, 88]]) {
+      for (let x = x0 + 6, i = 0; x < x0 + w - 10; x += 14, i++) lostThing(g, Math.floor(hash2(x, y) * 6), x, y);
+      rect(g, x0, y, w, 1, "A"); rect(g, x0, y + 1, w, 3, "W"); rect(g, x0, y + 4, w, 1, "O");
+    }
+  }
+  const s = "LOST THINGS", w = signW(s) * 2 + 14;
+  drawWin(g, rnd(160 - w / 2), 10, w, 24); signTextC(g, s, 160, 15, "L", 2, "shadow");
+  rect(g, 159, 34, 2, 12, "O"); rect(g, 152, 46, 16, 4, "G"); rect(g, 155, 50, 10, 2, "L");
+  for (let y = 52; y < 124; y++) { const hw = Math.round(8 + (y - 52) * 0.5); for (let x = -hw; x <= hw; x++) if (bayerAt(160 + x, y) < 0.2) dot(g, 160 + x, y, "A"); }
+  contactShadow(g, 160, 164, 40);
+  drawChar(g, "sarual", 152, 112, { beat: Math.floor(t * 1.1) & 1, blink: t % 3.7 < 0.13 });
+  deskAt(g, 122, 76, "INQUIRIES");
+  contactShadow(g, 222, 172, 8); drawChar(g, "warden", 214, 148, { flip: true, blink: t % 3.1 < 0.13 });
+  /* the form, three pieces and a lot of tape, and the stamp */
+  rect(g, 134, 128, 14, 6, "K"); rect(g, 138, 128, 1, 6, "G"); rect(g, 143, 128, 1, 6, "G");
+  if (Dlg.cut && Dlg.cut.i >= LOST_STAMP && N.st < 0) { N.st = N.t; Snd.fx.stamp(); shake(2, 0.15); }
+  if (N.st >= 0) {
+    const big = N.t - N.st < 0.1, tx = "FOUND", bw = signW(tx) * 2 + 12;
+    rect(g, rnd(160 - bw / 2), big ? 66 : 68, bw, 22, "R"); rect(g, rnd(160 - bw / 2) + 2, big ? 68 : 70, bw - 4, 18, "K"); signTextC(g, tx, 160, big ? 70 : 72, "R", 2, "");
+  }
+  if (N.t < 0.5) ditherFill(g, 1 - N.t / 0.5, "O");
+}
+
+/* ---------- Plank Zero ---------- */
+const COUNT_WORD = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
+const countWord = n => COUNT_WORD[n] || String(n);
+const capWord = n => cap(countWord(n));
+/* Barnaby's sum, out loud. A long crate is cut short, and so is everyone's patience. */
+function zeroSum(n) {
+  if (n > 5) return "Zero, one, two, skip a few, " + countWord(n) + ".";
+  return cap(COUNT_WORD.slice(0, n + 1).join(", ")) + ".";
+}
+function askZero() {
+  if (!G || G.sandbox || G.egg.zero || !G.egg.counted || G.stock.planks < 1 || phase() !== "market" || !nookFree()) return false;
+  const n = G.stock.planks;
+  smallScene("zero", () => nookSay([
+    ["barnaby", "Ye counted the crate, matey. I saw yer lips move. What did ye get?"],
+    ["warden", capWord(n) + "."],
+    ["barnaby", "Ye be off by one. Don't take it hard. There be only two hard things in lumber: namin' the planks, knowin' when to throw one out, and bein' off by one."],
+    ["warden", "That is three things."],
+    ["barnaby", "And now ye see how it happens."]
+  ], zeroAsk));
+  return true;
+}
+function zeroAsk() {
+  nookAsk("WHERE DOES COUNTING START?", ["AT ONE", "AT ZERO", "AT THE BAR"], i => {
+    if (i === 1) { zeroWin(); return; }
+    nookSay([i === 0
+      ? ["barnaby", "One? One be where ye end up after ye've already missed somethin'. Start lower, matey. Ye have the experience."]
+      : ["barnaby", "I passed the bar once, matey. Then I counted again and it were the second time. Start lower."]], zeroAsk);
+  }, { cur: NOOK.last || 0, y: 68 });
+}
+function zeroWin() {
+  const n = G.stock.planks;
+  G.egg.zero = true;
+  nookSay([
+    ["barnaby", zeroSum(n) + " That be " + countWord(n + 1) + " planks, matey, and ye told me " + countWord(n) + ". Ye've been a plank short of a load all week."],
+    ["warden", "There is no plank zero."],
+    ["barnaby", "Ye be standin' on it."],
+    ["warden", "So I am. I had wondered why I felt supported."],
+    ["sarual", "I audited that crate. I count from one, like a civilized person, and I have now been wrong in triplicate. That is four copies, apparently."],
+    ["ditche", "It is a plank, darling. You two have given it a backstory."],
+    ["barnaby", "No charge, matey. First consultation be free, and this be consultation zero."]
+  ], () => {
+    nookLeave();
+    G.stock.planks++;
+    floater("+1 PLANK (NO. 0)", POS.crate.x + 10, POS.crate.y - 14, "L");
+    jot("s_zero"); badgeGrant("zero");
+    Snd.fx.level(); uiDirty.market = true; uiDirty.sheet = true;
+  });
+}
+
+/* ---------- the consultant ---------- */
+/* the first boot might have it, the second always does. Worked out from the seed, so the creek's own dice never move. */
+function duckFind() {
+  if (G.sandbox || G.egg.duck) return;
+  G.egg.boots++;
+  if (G.egg.boots < 2 && hash2(RNG.seed % 9973, G.day * 31 + 7) < 0.5) return;
+  G.egg.duck = 1;
+  jot("s_duck");
+  say("warden", "There is a rubber duck in the boot. It looks like a good listener. I may have a word with myself about that.");
+}
+const DUCK_FIX = {
+  fuel: { opt: "THE LANTERN IS LOW", line: "So the lantern burns planks, and I keep not giving it any, and it keeps going down. Oh. I see. I am the bug." },
+  rivets: { opt: "I AM SHORT A RIVET", line: "I had the rivet. I put it somewhere safe. Where would a sensible man put a rivet. Ah. Then it is in the other pocket." },
+  planks: { opt: "I AM SHORT A PLANK", line: "I need one plank, and there are none, and I am sitting on a... Right. Thank you. No, you have been very patient." }
+};
+function askDuck() {
+  if (!G || G.sandbox || G.egg.duck !== 1 || !nookFree()) return false;
+  const keys = Object.keys(DUCK_FIX);
+  smallScene("duck", () => nookAsk("EXPLAIN IT TO THE DUCK?", keys.map(k => DUCK_FIX[k].opt).concat("IT IS NOT READY"), i => {
+    if (i >= keys.length) { nookLeave(); return; }
+    duckFix(keys[i]);
+  }, { no: keys.length, y: 62 }));
+  return true;
+}
+function duckFix(k) {
+  G.egg.duck = 2;
+  nookSay([
+    ["warden", "Right. I will go through it slowly, for your benefit."],
+    ["sys", "The duck says nothing. It says it extremely well."],
+    ["warden", DUCK_FIX[k].line],
+    ["sarual", "Warden. Are you taking legal advice from a bath toy?"],
+    ["barnaby", "He charges less than me, matey. I respect it, and I be reportin' him."]
+  ], () => {
+    nookLeave();
+    if (k === "fuel") { G.fuel = Math.min(100, G.fuel + 20); floater("+20% FUEL", LANTERN_C.x, 62, "L"); }
+    else { G.stock[k]++; floater(k === "planks" ? "+1 PLANK" : "+1 RIVET", POS.crate.x + 10, POS.crate.y - 14, "L"); }
+    Snd.fx.good(); uiDirty.market = true; uiDirty.sheet = true;
+  });
+}
+
+/* ---------- the save point ---------- */
+const STONE_AT = { x: 24, y: 168 };
+const STONE_RESTS = 3;
+function commitHash() { return ((Math.imul(RNG.seed ^ (G.day * 7919 + G.stages * 104729 + G.gold * 31 + G.totalTrades), 2654435761) >>> 0).toString(16) + "0000000").slice(0, 7); }
+/* everything that is true of this run and should not have been. The stone goes through them in order. */
+function commitNotes() {
+  const b = G.bs, out = [], add = (ok, m) => { if (ok) out.push(m); };
+  add(b.retries > 0, "retry: same plan, second attempt. Expecting different results, as is tradition.");
+  add(G.stock.planks === 0, "perf: reduce planks to zero. Inventory is now extremely fast.");
+  add(G.gold < 10, "refactor: remove gold. Nobody was using it responsibly.");
+  add(G.fuel < 35, "docs: note that the lantern is low. Known issue. Assigned to the person holding it.");
+  add(b.nat1s > 0, "fix: rolled a one. Works on my table.");
+  add(G.fish.log.lost > 0, "revert: fish. It was never merged.");
+  add(G.egg.zero, "fix: off by one. Then fix the fix. Then off by one.");
+  add(G.egg.found, "feat: close 404. Opened 2016. Labeled urgent.");
+  add(G.egg.duck === 2, "chore: credit the duck as reviewer. It had fewer comments than Sarual.");
+  add(b.pourTries === 0, "chore: skip coffee. It shows.");
+  add(G.court.wins > 0, "merge: conflict with beaver. Resolved using theirs.");
+  add(G.totalTrades >= 12, "feat: buy high, sell low, at scale.");
+  add(G.stages >= 1, "fix: signpost. It now points somewhere. Did not check where.");
+  add(G.day === 1 && G.stages === 0, "Initial commit. Nothing works. Shipping it.");
+  add(G.day === 2, "wip: day two of a five minute detour.");
+  add(G.day === 3, "hotfix: escape, on the last day, straight to production.");
+  add(true, "misc changes. You know what you did.");
+  return out;
+}
+function restStone() {
+  if (!nookFree()) { Snd.fx.error(); return false; }
+  if (G.sandbox) return false;
+  const n = ++G.egg.rests;
+  if (n === 1) { say("warden", "A glowing stone. It hums. I rested by it, and it did nothing, with great ceremony."); Snd.fx.select(); return true; }
+  if (n === 2) { say("warden", "I rested again. It glowed a little harder. I think it is making notes."); Snd.fx.blip(); return true; }
+  const L = commitNotes(), note = L[(n - STONE_RESTS) % L.length], first = n === STONE_RESTS;
+  Snd.fx.stamp();
+  smallScene("stone", () => nookSay([
+    ["sys", "[not-lost " + commitHash() + "] " + note],
+    ["sys", "1 warden changed, " + G.stages + " of 3 stages, " + G.gold + " gold, 0 tests. Your progress has not been saved. It has been noted."],
+    ...(first ? [["warden", "I did not ask for feedback."], ["sarual", "Approved. I did not read it. That is what approved means."]] : [])
+  ], () => { nookLeave(); jot("s_stone"); }));
+  return true;
+}
+function drawStone(g, t) {
+  if (G.state === "title" || G.state === "intro" || G.state === "victory" || G.state === "loss") return;
+  const { x, y } = STONE_AT, lit = G.egg.rests >= 2 || (NOOK && NOOK.kind === "stone"), up = Math.sin(t * 2) > 0 ? 1 : 0;
+  contactShadow(g, x, y + 2, 8);
+  rect(g, x - 5, y - 1, 11, 3, "O"); rect(g, x - 4, y - 1, 9, 2, "S"); rect(g, x - 4, y - 1, 9, 1, "G");
+  for (let i = 0; i < 9; i++) { const hw = i < 5 ? Math.floor(i / 2) + 1 : Math.floor((9 - i) / 2); rect(g, x - hw, y - 12 + i - up, hw * 2 + 1, 1, "T"); if (hw > 0) rect(g, x - hw + 1, y - 12 + i - up, hw, 1, lit ? "L" : "M"); }
+  dot(g, x, y - 9 - up, "K");
+  for (let i = 0; i < (lit ? 4 : 2); i++) { const u = (t * 0.4 + i / 4) % 1; if (bayerAt(i * 3, Math.floor(u * 8)) > u - 0.3) dot(g, x - 5 + Math.round(hash2(i, 5) * 10), y - 6 - u * 12, lit ? "L" : "M"); }
+}
+/* what the run left behind, in small print on the card */
+function eggCardLine() {
+  if (G.sandbox) return "";
+  return (G.egg.found ? "<p class=\"hint\"><b>FORM 404: FOUND.</b> Warden removed from the shelf marked Pending.</p>" : "") +
+    (G.egg.rests >= STONE_RESTS ? "<p class=\"hint\">[not-lost " + commitHash() + "] release: version 1.0. Known issues: the Warden.</p>" : "");
 }
 
 /* ---------- one: the fire that asks ---------- */
@@ -6534,7 +6821,7 @@ function nookMusic() {
   if (NOOK.kind === "route") return NOOK.result === "won" ? "victory" : "route";
   if (NOOK.kind === "derby") return "derby";
   if (NOOK.kind === "desk") return "marigold";
-  if (NOOK.kind === "fire" || NOOK.kind === "road") return phase() === "dusk" ? "dusk" : "market";
+  if (NOOK_SMALL.includes(NOOK.kind)) return phase() === "dusk" ? "dusk" : "market";
   return NOOK.open ? "nook" : null;
 }
 
@@ -6620,7 +6907,7 @@ function drawAsk(g, t) {
 function drawNook(g, t) {
   if (!nookFull()) return false;
   const N = NOOK;
-  if (N.kind === "mimic") drawMimic(g, t); else if (N.kind === "camp") drawCamp(g, t); else if (N.kind === "route") drawRoute(g, t); else if (N.kind === "derby") drawDerby(g, t); else if (N.kind === "desk") drawDesk(g, t); else drawRoom(g, t);
+  if (N.kind === "mimic") drawMimic(g, t); else if (N.kind === "camp") drawCamp(g, t); else if (N.kind === "route") drawRoute(g, t); else if (N.kind === "derby") drawDerby(g, t); else if (N.kind === "desk") drawDesk(g, t); else if (N.kind === "lost") drawLost(g, t); else drawRoom(g, t);
   FX.drawParts(g); FX.drawRings(g);
   if (N.big) drawBig2(g, t);
   drawAsk(g, t);
@@ -7425,8 +7712,8 @@ const SECOND_LOOK = {
   lantern: ["The Wayfinder Lantern. A light sleeper, by trade.", "It is not the brightest, but then neither was the plan.", "I raised the matter of the planks with it. It made light of this."],
   waypost: ["I have been looking at this post for a while. It is a stationary position.", "A post with a sense of direction. That makes one of us.", "It has held this post for years. I understand there was never a promotion."],
   ditche: ["You are staring, darling. It is a scarf, not a timetable.", "Yes, darling, the goggles are vintage. So is the attitude."],
-  sarual: ["If you are quite finished looking, there is a form for that.", "This is my cheerful face, Warden. Do make a note of it."],
-  barnaby: ["Take a picture, matey. It'll last longer than yer planks.", "Aye, it be a real tail. I be attached to it."],
+  sarual: ["If you are quite finished looking, there is a form for that.", "This is my cheerful face, Warden. Do make a note of it.", "You are looking at the gap in my files. There is no gap. It goes 403, then 405, and we move on."],
+  barnaby: ["Take a picture, matey. It'll last longer than yer planks.", "Aye, it be a real tail. I be attached to it.", "I be countin' yer planks, matey. I get a different number to ye. Ask me why."],
   warden: ["Me again. Still here. Not for want of walking.", "I look like a man with a plan. It is a very old plan, and it is upside down."],
   creek: ["The creek. It babbles. So would you, if you lived with Barnaby.", "Shallow, noisy, and always running off. I went to school with several of those.", "They say you cannot step in the same creek twice. My left boot disagrees."],
   gate: ["It is a gate. I have tried to get past it emotionally as well.", "A gate with a grudge. Best not to get it swinging.", "I was told it is unhinged. I have counted the hinges. There are two."]
@@ -8841,6 +9128,7 @@ function renderWorld() {
   if (G.boss) drawBossGate(g);
   drawHeadlights(g, t);
   drawFireRing(g, t);
+  drawStone(g, t);
   drawScene(g);
   drawGateHelp(g, t);
   if (G.state === "play" || G.state === "modal") drawCompanion(g, t);
@@ -8950,6 +9238,7 @@ function hitTest(wx, wy) {
   if (G.repair.active && inR(BAR.x - 8, BAR.y - 16, BAR.w + 16, 40)) return { kind: "post", key: "waypost", label: "BOLT THE WAYPOST" };
   if (inR(POS.crate.x, POS.crate.y - 14, POS.crate.w, POS.crate.h + 14)) return { kind: "obj", key: "crate", label: "INSPECT THE LOOSE CRATE" };
   if (!G.repair.active && inR(FIRE_AT.x - 9, FIRE_AT.y - 6, 18, 13)) return { kind: "obj", key: "fire", label: "REST BY THE FIRE" };
+  if (inR(STONE_AT.x - 8, STONE_AT.y - 12, 16, 16)) return { kind: "obj", key: "stone", label: "REST BY THE STONE" };
   if (roadUp() && inR(ROAD_AT.x - 16, ROAD_AT.y - 11, 32, 20)) return { kind: "obj", key: "road", label: "LOOK PAST THE TREES" };
   if (inR(240, 100, 42, 76)) return { kind: "obj", key: "creek", label: G.verb === "inspect" ? "INSPECT THE CREEK BRIDGE" : fishBusy() ? "WORK THE LINE" : "CAST A LINE AT THE CREEK" };
   if (G.boss && G.repair.active && inR(280, 90, 32, 62)) return { kind: "post", key: "waypost", label: "STRIKE THE RIDGE GATE" };
@@ -9356,7 +9645,7 @@ function showLevels() {
   bindBtn("kBack", () => showPauseOverlay(false));
 }
 function showLook() {
-  const spots = ["kettle", "lantern", "waypost", "crate", "fire", "creek", "gate", "ditche", "sarual", "barnaby", "warden"].map(k => [cap(k), () => inspect(k)]);
+  const spots = ["kettle", "lantern", "waypost", "crate", "fire", "stone", "creek", "gate", "ditche", "sarual", "barnaby", "warden"].map(k => [cap(k), () => inspect(k)]);
   spots.push([ITEM_BY[G.selected].name, () => inspect(G.selected)]);
   if (roadUp()) spots.unshift(["Headlights", askRoad]);
   if (DOD.on) spots.unshift(["Night Desk", startDesk]);
@@ -9508,7 +9797,7 @@ function showVictory() {
     "<div class=\"banner\">" + CHRISTMAS_BANNER + "</div>" +
     "<p>" + DEDICATION + "</p><p class=\"hint\">" + DEDICATION_FROM + "</p>" +
     "<p class=\"hint\">Day " + G.day + " of 3. Gold " + G.gold + ". Trades made: " + G.totalTrades + ". Seed " + RNG.seed + "." + mode + "</p>" +
-    "<p><b>Rating: " + rate.title + "</b> (score " + rate.score + "). " + bestNote + "</p>" + endingCardLine() + vsVerdict(rate.score) +
+    "<p><b>Rating: " + rate.title + "</b> (score " + rate.score + "). " + bestNote + "</p>" + endingCardLine() + eggCardLine() + vsVerdict(rate.score) +
     (G.newBadges && G.newBadges.length ? "<p class=\"hint\">BADGES EARNED THIS RUN: " + G.newBadges.join(", ") + ".</p>" : "") +
     "<div class=\"btns\"><button class=\"cmd\" id=\"bEpi\" type=\"button\">Epilogue</button>" +
     "<button class=\"cmd\" id=\"bCredits\" type=\"button\">Credits</button>" +
@@ -10346,6 +10635,12 @@ function dbgCmd(raw) {
       dbgPrint("Ditche: display pass is " + (Display.mode === "crt" ? "CRT shader, curvature and bloom on" : "raw 2D, integer scaled") + ".");
       break;
     }
+    case "404":
+      dbgPrint("Sarual: 404. Form not found.");
+      break;
+    case "found":
+      dbgPrint(formSpoken());
+      break;
     default:
       dbgPrint("Sarual: unknown command '" + cmd + "'. Try help.");
   }
@@ -11233,6 +11528,7 @@ const SCENES = [
   { id: "camp", name: "Fine. Camping.", ok: () => journalSeen("s_camp") > 0, run: () => { sandboxGame({ state: "cut", stages: 1, day: 2, dayTime: 70 }); UI.scene = "camp"; hideOverlay(); nookOpen("camp", endScene); campBegin(); } },
   { id: "route", name: "Route 12, Again", ok: () => journalSeen("s_road") > 0, run: () => { sandboxGame({ state: "cut", stages: 2, day: 3, dayTime: 70, stats: { charm: 4, logi: 4, grit: 4 } }); UI.scene = "route"; hideOverlay(); nookOpen("route", endScene); startRoute(); } },
   { id: "tenth", name: "The Tenth Place", ok: tenthFound, run: () => { UI.scene = null; enterRoom(() => showExtras("SCENES")); } },
+  { id: "lost", name: "Lost Things", ok: () => journalSeen("s_form") > 0, run: () => { sandboxGame({ state: "cut", stages: 2, day: 3, dayTime: 70 }); UI.scene = "lost"; hideOverlay(); nookOpen("lost", endScene); lostBegin(); } },
   { id: "derby", name: "The Squirrel Derby", run: playDerby },
   { id: "desk", name: "The Night Desk", run: () => playDesk(false) },
   { id: "stars", name: "Shooting Stars", run: () => playStars(false) },
@@ -11885,9 +12181,9 @@ function runSelfTest() {
   });
 
   /* ---- journal, hall of fame, epilogue ---- */
-  t("journal has 57 unique entries across all tabs", () => {
+  t("journal has 57 core entries across all tabs", () => {
     const ids = new Set(JOURNAL.map(e => e.id));
-    return JOURNAL_CORE.length === 57 && ids.size === JOURNAL.length && JOURNAL.length === 61 && JOURNAL_TABS.every(tab => JOURNAL.some(e => e.cat === tab)) && JOURNAL.every(e => noDash(e.name + e.text));
+    return JOURNAL_CORE.length === 57 && ids.size === JOURNAL.length && JOURNAL.length === 65 && JOURNAL_TABS.every(tab => JOURNAL.some(e => e.cat === tab)) && JOURNAL.every(e => noDash(e.name + e.text));
   });
   t("discovering an entry counts it once and queues a toast", () => {
     META.j = { seen: {}, shoos: {} }; META.toast = null;
@@ -12866,7 +13162,38 @@ function runSelfTest() {
     META.j.seen.s_room = 1; const off = !lampOn(); META.j.seen.s_room = seen; LAMP.now = () => new Date(2026, 5, 1); lampTick(1);
     return days && listed && told && once && hint && off && !$("btnMap").classList.contains("glow") && noDash(JSON.stringify(LAMP_LINES));
   });
-  t("extra secrets never stand between anybody and the Gold Edition", () => JOURNAL.filter(e => e.bonus).length === 4 && BADGE_DEFS.filter(d => d.bonus).length === 3 && !JOURNAL_CORE.some(e => e.bonus) && !BADGE_CORE.some(d => d.bonus));
+  t("extra secrets never stand between anybody and the Gold Edition", () => JOURNAL.filter(e => e.bonus).length === 8 && BADGE_DEFS.filter(d => d.bonus).length === 5 && !JOURNAL_CORE.some(e => e.bonus) && !BADGE_CORE.some(d => d.bonus));
+  /* ---- small mercies ---- */
+  const real = f => { const seen = JSON.stringify(META.j.seen); try { return f(); } finally { META.j.seen = JSON.parse(seen); } };
+  const twice = k => { inspect(k); inspect(k); Dlg.clear(); };
+  t("form 404: one piece a day, two looks each, and a missed day can be caught up", () => real(() => {
+    quiet(); inspect("waypost"); const one = tornCount() === 0; inspect("waypost"); const two = tornCount() === 1; twice("creek"); const early = tornCount() === 1;
+    G.day = 3; twice("gate"); twice("creek"); return one && two && early && tornCount() === 3;
+  }));
+  t("form 404 opens by console or by lantern, and a wrong order is only a sneeze", () => real(() => {
+    quiet({ day: 3 }); const soon = /suspiciously early/.test(formSpoken()); G.egg.torn = 7;
+    inspect("lantern"); const order = l => l.forEach(p => { const A = NOOK.ask; A.t = 1; nookPick(A.opts.indexOf(p)); });
+    order(["UN", "D", "FO"]); lines(); const sneeze = !NOOK && !G.egg.found;
+    inspect("lantern"); order(["FO", "UN", "D"]); flush(); const inside = NOOK.kind === "lost" && G.egg.found; renderWorld(); while (Dlg.cut) { renderWorld(); Dlg.advance(); } const out = !NOOK && G.state === "play" && journalSeen("s_form") > 0;
+    quiet({ day: 3 }); G.egg.torn = 7; dbgCmd("found"); flush(); const typed = NOOK && NOOK.kind === "lost"; lines();
+    return soon && sneeze && inside && out && typed && /FORM 404/.test(eggCardLine());
+  }));
+  t("plank zero: counted first, one plank, once", () => real(() => {
+    quiet(); G.stock.planks = 3; const no = !askZero(); inspect("crate"); Dlg.clear(); talkTo("barnaby"); const asked = NOOK && NOOK.kind === "zero"; lines();
+    pick(0); const again = !!NOOK.ask; pick(1); return no && asked && again && !NOOK && G.stock.planks === 4 && G.egg.zero && !askZero() && zeroSum(3) === "Zero, one, two, three.";
+  }));
+  t("the duck comes by the second boot, fixes one thing, and leaves the dice alone", () => real(() => {
+    quiet(); const f0 = FRNG.r.toString(), a = JSON.stringify(RNG); duckFind(); duckFind(); const got = G.egg.duck === 1 && f0 === FRNG.r.toString() && a === JSON.stringify(RNG); Dlg.clear();
+    G.fuel = 50; talkTo("warden"); const asked = NOOK && NOOK.kind === "duck"; pick(0); return got && asked && !NOOK && G.fuel === 70 && G.egg.duck === 2 && !askDuck();
+  }));
+  t("the save point saves nothing, three rests in", () => real(() => {
+    quiet(); const save = JSON.stringify(Store.get("save", null)); inspect("stone"); inspect("stone"); const shy = !NOOK; Dlg.clear(); inspect("stone");
+    const said = Dlg.cut.lines[0][1]; lines(); return shy && /^\[not-lost [0-9a-f]{7}\] /.test(said) && !NOOK && G.state === "play" && save === JSON.stringify(Store.get("save", null)) && noDash(commitNotes().join());
+  }));
+  t("small mercies ride the snapshot, and old saves load without them", () => {
+    quiet(); G.egg.torn = 5; G.egg.zero = true; takeSnapshot(); const e = restoreEgg(G.snapshot.egg);
+    return e.torn === 5 && e.zero && restoreEgg(undefined).torn === 0 && restoreEgg({ torn: 99, duck: 9 }).duck === 2 && noDash(JSON.stringify([LOST_LINES, DUCK_FIX, TORN_LINE]));
+  });
   /* ---- route 12 ---- */
   const crewed = o => { quiet(o); G.cup = { step: 4, asked: false, poured: true }; G.qs = { sarual: { step: 4, asked: false }, barnaby: { step: 4, asked: false } }; G.stats = { charm: 3, logi: 3, grit: 3 }; };
   const drive = (choose, cap2) => { let n = 0; while (NOOK && NOOK.kind === "route" && NOOK.phase !== "card" && n++ < (cap2 || 9000)) { if (NOOK.phase === "menu") { const m = NOOK.crew[NOOK.act]; let c = choose(NOOK, m); if (!routeCan(m, c)) c = CREW_BY[m.id].cmds[0].id; routeDo(c); } else if (NOOK.phase === "act") routeNext(); else update(0.1); if (n % 60 === 0) renderWorld(); } return n; };
