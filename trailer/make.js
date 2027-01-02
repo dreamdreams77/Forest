@@ -8,14 +8,14 @@ const OUT = process.env.OUT || __dirname, only = process.argv.slice(2);
 
 /* everything in here runs inside the page, next to the game's own functions */
 const DIRECTOR = `
-const TR = { now: 0, cv: mkCanvas(320, 180), pick: 0, script: null, clip: null, date: null };
+const TR = { now: 0, cv: mkCanvas(320, 180), pick: 0, script: null, clip: null };
 frame.last = 0;
 Display.present = src => TR.cv[1].drawImage(src, 0, 0);
 drawDemo = drawSentence = drawToast = drawPointer = () => {};
 openBars = g => { rect(g, 0, 0, 320, 15, "O"); rect(g, 0, 15, 320, 1, "G"); };
-LAMP.now = () => TR.date ? new Date(TR.date) : new Date(2026, 5, 1);
+LAMP.now = () => new Date(2026, 5, 1);
 OPT.shake = true;
-const box = (o, scene) => { TR.date = null; NOOK = null; CREDITS = null; WIPE = null; UI.scene = null; UI.fishHold = false; NY.on = false; NY.party = 0; NY.count = 0; NY.shells = []; NY.bits = [];
+const box = (o, scene) => { NOOK = null; CREDITS = null; WIPE = null; UI.scene = null; UI.fishHold = false; Object.assign(SS, { list: [], wait: 99, shower: 0, line: -1, art: null });
   RNG.init(20261231); sandboxGame(Object.assign({ state: "play", nextEvT: 999, nextReqT: 999, gold: 90 }, o)); Eco.init(); G.weather.plan = ["clear", "clear", "clear"]; G.weather.lv = 0; UI.scene = scene || null; hideOverlay(); };
 const opening = (scene, st) => { box({ state: "title" }); G.opening = { t: 5, scene, st, preview: true }; updateStory = dt => { if (G.opening) { G.opening.t += dt; G.opening.st += dt; } }; };
 const autoStrike = pad => { const R = G.repair; if (R.active && R.lock <= 0 && R.finish <= 0 && R.x > R.zoneX + pad && R.x < R.zoneX + R.zoneW - pad) strike(); };
@@ -42,12 +42,12 @@ const CLIPS = {
            tick: () => { if (NOOK && NOOK.phase === "race" && NOOK.breath > 0.8) derbyCheer(); }, cap: "BET ON A SQUIRREL.", y: 0 },
   gate:  { d: 2.0, pre: 3.4, start: () => { box({ day: 3, stages: 2, dayTime: 64, fuel: 90 }); G.stock.planks = 9; G.stock.rivets = 9; startRepair(); }, tick: () => autoStrike(2), cap: "FIGHT A GATE." },
   flare: { d: 1.5, start: () => { box({ day: 3, stages: 2, dayTime: 66, limit: 100 }); triggerFlare(true); } },
-  /* the game's own midnight clock does the counting, the barrage and the banner */
-  eve:   { d: 4.0, pre: 0.5, start: () => { box({ state: "cut", stages: 3, day: 3, dayTime: 74 }, "trailer"); },
-           tick: t => { TR.date = +new Date(2026, 11, 31, 23, 59, t < 1 ? 40 : 56) + t * 1000; }, cap: "NEW YEAR'S EVE.", capEnd: 0.98, fadeIn: 0.3, y: 14 },
-  boom:  { d: 4.6, carry: true, tick: t => { TR.date = +new Date(2027, 0, 1) + t * 1000; } },
-  title: { d: 2.8, carry: true, start: () => { NY.party = 0; NY.on = true; UI.scene = "newyear"; NY.line = 99; NY.wait = 0; G.state = "title"; nyShell("ring", 40, 74); nyShell("ring", 280, 74); },
-           tick: () => { NY.on = true; NY.wait = Math.min(NY.wait, 0.3); }, draw: (g, t) => { if (t < 0.35) return; drawWin(g, 56, 82, 208, 31); signTextC(g, "PLAY FREE IN YOUR BROWSER", 160, 88, "L", 1, ""); url(g, "dreamdreams77.github.io/Forest", 160, 100, "K"); }, fadeOut: 0.3 }
+  /* the crew on the hill: a mug in the stars, the full shower, then the slow one */
+  stars: { d: 3.4, pre: 0.3, start: () => { box({ state: "cut", stages: 3, day: 3, dayTime: 74 }, "stars"); },
+           tick: t => { SS.line = 9; if (t > 0.5 && !SS.art) ssCue("mug"); }, cap: "LOOK UP.", capEnd: 2.9, fadeIn: 0.3 },
+  shower:{ d: 5.2, carry: true, tick: t => { if (t < 0.03) { ssCue("shower"); } if (t > 2.4 && !CLIPS.shower.big) { CLIPS.shower.big = true; ssBig(); } SS.shower = 9; SS.wait = Math.min(SS.wait, 0.16); } },
+  title: { d: 2.8, carry: true,
+           tick: () => { SS.shower = 9; SS.wait = Math.min(SS.wait, 0.2); }, draw: (g, t) => { drawWin(g, 48, 3, 224, 48); signTextC(g, "WRONG TURN", 160, 7, "L", 3, "shadow"); signTextC(g, "AT ROARING PINES", 160, 32, "K", 2, "shadow"); if (t < 0.35) return; drawWin(g, 56, 82, 208, 31); signTextC(g, "PLAY FREE IN YOUR BROWSER", 160, 88, "L", 1, ""); url(g, "dreamdreams77.github.io/Forest", 160, 100, "K"); }, fadeOut: 0.3 }
 };
 TR.step = () => { TR.now += 1000 / 60; META.toast = null; TR.cb(TR.now); };
 TR.start = id => { const c = TR.clip = CLIPS[id]; TR.f = 0; if (c.start) c.start(); for (let i = 0; i < (c.pre || 0) * 60; i++) { if (c.tick) c.tick(0); TR.step(); } return Math.round(c.d * 60); };

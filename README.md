@@ -110,9 +110,9 @@ At dawn on Day 3 the cast asks who you walk out with. If you reach the Ridge Gat
 
 Leave the clearing quiet for a while and the cast start bickering among themselves, by day and by dusk. They hush the moment you are busy. Inspecting the same thing twice gets you a second, less helpful opinion. None of it touches the seed, so challenge links and the daily run still play out the same.
 
-### New Year's Eve
+### Shooting stars
 
-On December 31 and January 1 the crew let off fireworks over the pines, on the title screen and through the dusk shift, and the title gains a **Watch The Fireworks** button. Keep the game open at midnight and it counts the last ten seconds in by your own clock. The scene theater replays the party on any night, and adding `?newyear` to the address turns it all on early. Nothing about it changes the run. With shake and flashes off, or reduced motion on, there are fewer bursts and no crackle.
+On clear nights a shooting star crosses the sky now and then, over the title screen and through the dusk shift. **Watch The Stars** on the title screen takes the crew up the hill for the full shower, where they join up a couple of constellations and make some wishes. The scene theater has it too. Nothing about it changes the run. With shake and flashes off, or reduced motion on, fewer stars fall.
 
 ### The Squirrel Derby
 
