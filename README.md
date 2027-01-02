@@ -213,7 +213,7 @@ All audio is synthesized at runtime with the Web Audio API. There are no audio f
 
 The world is drawn on a locked 320x180 offscreen canvas with a 16 color palette, then presented at an integer scale. Two presentation paths share that canvas:
 
-- **CRT shader (default):** a single-pass WebGL fragment shader with gentle curvature, scanlines, soft phosphor bloom around amber and gold pixels, and a corner vignette. The world texture uses NEAREST filtering, so sprite edges stay crisp.
+- **CRT shader (default):** a single-pass WebGL fragment shader with gentle curvature (flat on small screens, where bending would break up the lettering), scanlines, soft phosphor bloom around amber and gold pixels, and a corner vignette. The world texture uses NEAREST filtering, so sprite edges stay crisp.
 - **Raw:** plain integer-scaled 2D with image smoothing off. This is also the automatic fallback if WebGL is missing or the context is lost.
 
 Toggle with the CRT button, the `C` key, or the `crt` console command. If the effect holds a device under 25 frames a second for about six seconds, the game switches it off once and says so. A mode you pick yourself is never overruled. Particles (steam, spark bursts, flare rings, coffee splashes) are integer-snapped, palette-only, and fade with a Bayer dither instead of alpha.
