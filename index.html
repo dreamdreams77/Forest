@@ -54,13 +54,14 @@ button{font-family:inherit;font-size:inherit;color:inherit;cursor:pointer}
   padding:5px 9px;text-shadow:1px 1px 0 var(--ink);box-shadow:0 2px 0 #0b0e1c;text-transform:none}
 .cmd:hover:not(:disabled){color:var(--gold);border-color:var(--gold)}
 .cmd:active:not(:disabled){transform:translateY(2px);box-shadow:none}
-.cmd:disabled{opacity:.42;cursor:not-allowed}
+/* locked: navy, slate blue and ice blue at full strength, so a disabled option can still be read on a phone */
+.cmd:disabled,.mini:disabled,#targets .chip:disabled{background:#132254;border-color:#4a6fa5;color:#7c98c7;text-shadow:none;box-shadow:none;cursor:not-allowed}
+.cmd.on:disabled::before{color:#7c98c7}
 .cmd.on{border-color:var(--gold);color:var(--gold);background:linear-gradient(180deg,#5a7cff,#2a44c8)}
 .cmd.on::before{content:"\25B6 ";color:var(--amber)}
 .cmd.sm{padding:3px 7px;font-size:calc(12px*var(--fs))}
 .mini{background:transparent;border:2px solid var(--parch);border-radius:4px;padding:2px 7px;font-size:calc(11px*var(--fs))}
 .mini:hover:not(:disabled){color:var(--gold);border-color:var(--gold)}
-.mini:disabled{opacity:.45;cursor:not-allowed}
 #btnMap.glow{color:var(--gold);border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}
 #btnMusic.lit{color:var(--gold);border-color:var(--gold)}
 #btnMusic.mute{text-decoration:line-through;border-color:var(--slate2)}
@@ -101,6 +102,9 @@ button:focus-visible,input:focus-visible,.padded button:focus{outline:2px solid 
 @media (max-width:700px){#bottom{grid-template-columns:minmax(0,1fr)}}
 /* in a scene on a small phone, only the line being spoken is shown, so the Next bar never covers it */
 @media (max-width:700px){#dlg.cut #dlgLog p:not(:last-child){display:none}#app:has(#dlg.cut) #top{display:none}}
+/* a scene locks the commands: they dim on a big screen and fold down to their title on a phone */
+#app:has(#dlg.cut) #verbs{opacity:.85}
+@media (max-width:1000px){#app:has(#dlg.cut) #verbs{padding:4px 9px}#app:has(#dlg.cut) #verbs>:not(.title){display:none}#app:has(#dlg.cut) #verbs .title{margin:0}}
 #dlg{display:flex;gap:10px;min-height:118px}
 #portraitBox{flex:0 0 78px;height:78px;background:var(--slate);border:3px double var(--parch);border-radius:3px;display:flex;align-items:flex-end;justify-content:center;overflow:hidden}
 #portrait{width:72px;height:72px;image-rendering:pixelated}
@@ -123,8 +127,8 @@ button:focus-visible,input:focus-visible,.padded button:focus{outline:2px solid 
 @keyframes blink{50%{opacity:.2}}
 #verbs .vrow{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:5px}
 #targets{display:flex;flex-wrap:wrap;gap:3px 4px;margin-bottom:5px;min-height:20px}
-#targets .chip{background:var(--ink);border:2px solid var(--slate2);border-radius:10px;padding:0 7px;font-size:calc(11px*var(--fs))}
-#targets .chip:hover{border-color:var(--gold);color:var(--gold)}
+#targets .chip{background:#1d33ad;border:2px solid var(--parch);border-radius:10px;padding:0 7px;font-size:calc(11px*var(--fs))}
+#targets .chip:hover:not(:disabled){border-color:var(--gold);color:var(--gold)}
 #targets .lbl{font-size:calc(11px*var(--fs));color:var(--gold);align-self:center}
 /* ---------- side: market and sheet ---------- */
 #side{grid-area:side;display:grid;gap:8px;min-width:0}
@@ -153,10 +157,10 @@ canvas.ic{width:24px;height:24px;image-rendering:pixelated;flex:0 0 auto}
 #xpline{display:flex;justify-content:space-between;color:var(--gold);margin-bottom:6px}
 #satchel,#buffs{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:6px}
 #gear{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin-bottom:6px}
-.gslot{background:var(--ink);border:2px dashed var(--slate2);border-radius:4px;padding:3px 4px;font-size:calc(10px*var(--fs));line-height:1.2;min-height:46px;display:flex;flex-direction:column;gap:2px;color:var(--slate2);text-shadow:none}
+.gslot{background:#132254;border:2px dashed #4a6fa5;border-radius:4px;padding:3px 4px;font-size:calc(10px*var(--fs));line-height:1.2;min-height:46px;display:flex;flex-direction:column;gap:2px;color:#7c98c7;text-shadow:none}
 .gslot .gh{display:flex;align-items:center;gap:4px;letter-spacing:1px;font-size:calc(10px*var(--fs))}
-.gslot .ic{opacity:.35}
-.gslot.on{border-style:solid;border-color:var(--gold);color:var(--parch)}
+.gslot .ic{opacity:.6}
+.gslot.on{background:var(--ink);border-style:solid;border-color:var(--gold);color:var(--parch)}
 .gslot.on .ic{opacity:1}
 .gslot.on .gh{color:var(--gold)}
 #perks{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}
@@ -171,8 +175,8 @@ canvas.ic{width:24px;height:24px;image-rendering:pixelated;flex:0 0 auto}
 .trow .pips span.f{background:var(--amber)}
 .qline{font-size:calc(11px*var(--fs));line-height:1.35}
 .gold{color:var(--gold);font-size:calc(11px*var(--fs));letter-spacing:1px}
-.perk{background:var(--ink);border:2px solid var(--slate2);border-radius:10px;padding:0 7px;font-size:calc(10px*var(--fs));color:var(--slate2);text-shadow:none;cursor:help}
-.perk.on{border-color:var(--amber);color:var(--gold)}
+.perk{background:#132254;border:2px solid #4a6fa5;border-radius:10px;padding:0 7px;font-size:calc(10px*var(--fs));color:#7c98c7;text-shadow:none;cursor:help}
+.perk.on{background:var(--ink);border-color:var(--amber);color:var(--gold)}
 .plus{color:var(--ink);background:var(--amber);border-radius:3px;padding:0 5px;font-size:calc(10px*var(--fs));min-width:0!important;text-shadow:none}
 .jtabs{display:flex;flex-wrap:wrap;gap:5px;margin:4px 0 8px}
 .jtabs .mini.on{border-color:var(--gold);color:var(--gold)}
@@ -2128,6 +2132,9 @@ const CRT_FRAG = [
   "}"
 ].join("\n");
 const CRT_PARAMS = { curve: 0.1, scan: 0.22, bloom: 0.62, vig: 0.3 };
+/* bending the picture needs pixels to spare: below 3 screen pixels to one of ours it breaks up the lettering, so small screens stay flat */
+let crtScale = 1;
+const curveNow = () => (crtScale < 3 ? 0 : CRT_PARAMS.curve);
 
 const Display = (() => {
   const rawCanvas = $("screen"), glCanvas = $("screenGL");
@@ -2172,7 +2179,7 @@ const Display = (() => {
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
       gl.uniform1i(loc.uTex, 0);
       gl.uniform2f(loc.uTexSize, WORLD_W, WORLD_H);
-      gl.uniform1f(loc.uCurve, CRT_PARAMS.curve);
+      gl.uniform1f(loc.uCurve, curveNow());
       gl.uniform1f(loc.uScan, CRT_PARAMS.scan);
       gl.uniform1f(loc.uBloom, CRT_PARAMS.bloom);
       gl.uniform1f(loc.uVig, CRT_PARAMS.vig);
@@ -2196,6 +2203,7 @@ const Display = (() => {
     if (typeof onDisplayChange === "function") onDisplayChange();
   });
   function setSize(w, h) {
+    crtScale = w / WORLD_W;
     info.w = w; info.h = h;
     for (const c of [rawCanvas, glCanvas]) { if (c.width !== w) c.width = w; if (c.height !== h) c.height = h; }
     rawCtx.imageSmoothingEnabled = false;
@@ -2218,7 +2226,7 @@ const Display = (() => {
   function toWorld(u, v) {
     let x = u, y = v;
     if (mode === "crt" && gl) {
-      const k = CRT_PARAMS.curve * 0.25;
+      const k = curveNow() * 0.25;
       let cx = u * 2 - 1, cy = (1 - v) * 2 - 1;
       const s = (1 + (cx * cx + cy * cy) * k) / (1 + k);
       cx *= s; cy *= s;
@@ -7984,6 +7992,15 @@ const [OUT, OG] = mkCanvas(WORLD_W, WORLD_H);
 const BG = bakeBackground();
 const rect = (g, x, y, w, h, ch) => { g.fillStyle = PAL[ch]; g.fillRect(rnd(x), rnd(y), w, h); };
 const dot = (g, x, y, ch) => { g.fillStyle = PAL[ch]; g.fillRect(rnd(x), rnd(y), 1, 1); };
+/* tufts and pebbles along the front of the clearing, clear of everything that can be clicked */
+const TUFT = [".M..M", ".MT.M", "TMTMT"];
+(() => {
+  const g = BG.getContext("2d");
+  for (const [x, y] of [[8, 171], [27, 175], [88, 172], [101, 176], [139, 170], [151, 175], [206, 173], [221, 169], [233, 175], [286, 172], [303, 169], [311, 175]]) {
+    TUFT.forEach((r, j) => [...r].forEach((ch, k) => { if (ch !== ".") dot(g, x + k, y + j, ch); })); rect(g, x, y + 3, 5, 1, "O");
+  }
+  for (const [x, y] of [[18, 177], [78, 169], [122, 174], [166, 177], [193, 170], [248, 177], [276, 168], [295, 176]]) { rect(g, x, y, 3, 1, "G"); rect(g, x, y + 1, 3, 1, "S"); rect(g, x, y + 2, 3, 1, "O"); }
+})();
 
 /* Bayer dithered darkness for dusk, cached as 16 patterns of #181d2c */
 const tintPats = {};
@@ -8335,7 +8352,7 @@ function drawScene(g) {
     let x = G.wx, mov = false;
     if (vic) { x = walk(1.2, POS.warden.x, 330, 8); mov = e > 1.2 && x < 329; }
     const w = endAt("warden"); if (w) { x = w[0]; mov = w[1]; }
-    ents.push({ y: 154, f() { contactShadow(g, rnd(x) + 8, 153, 6); drawChar(g, "warden", x, POS.warden.y, { flip: !!(w && w[2]), beat: mov ? bob(true) : wf.beat, blink: wf.blink }); drawHammer(g); } });
+    ents.push({ y: 154, f() { contactShadow(g, rnd(x) + 8, 153, 7); rect(g, rnd(x) + 2, 153, 12, 1, "O"); drawChar(g, "warden", x, POS.warden.y, { flip: !!(w && w[2]), beat: mov ? bob(true) : wf.beat, blink: wf.blink }); drawHammer(g); } });
   }
   /* Ditche */
   {
@@ -9188,12 +9205,31 @@ const UI = { resume: null, fps: 60, acc: 0, sparkAcc: 0, selectedCombine: [null,
 const cacheTxt = (el, s) => { if (el._t !== s) { el._t = s; el.textContent = s; } };
 const cacheHtml = (el, s) => { if (el._h !== s) { el._h = s; el.innerHTML = s; } };
 
+/* the Warden's close up: K, E, C and W run from lit skin to the shadow under the hat, and ink lines cut the lapels */
+const WARDEN_BUST = [
+  "..................", "......OOOOOO......", ".....ODWDWDWO.....", "....ODWDWDWLLO....", "....ODWDWDWWLO....", "....OOOOOOOOOO....",
+  "....OWWWWWCCEO....", "....OCEEEEEEKO....", "....OCOGEEOGKO....", "....OCEEECEEKO....", "....OWEDDDDEEO....", "....OWDDEEDDCO....",
+  ".....OWCCCCCO.....", "...OOTOWWCOTOO....", "..OTTTMOKOMTTLO...", ".OTTTTTOBOTTTTLO..", ".OTPTTTTOTTTTPLO..", ".OTPTTTTBTTTTPLO.."
+];
+/* a dark wood behind every speaker: two rows of pines in a dithered night */
+const PORTRAIT_BG = (() => {
+  const [c, g] = mkCanvas(18, 18);
+  for (let y = 0; y < 18; y++) for (let x = 0; x < 18; x++) { g.fillStyle = PAL[bayerAt(x, y) < 0.5 - y * 0.022 ? "S" : "O"]; g.fillRect(x, y, 1, 1); }
+  for (const [px, top, ch] of [[6, 4, "P"], [12, 3, "P"], [1, 1, "P"], [16, 2, "P"]]) for (let y = top; y < 18; y++) {
+    const k = y - top, w = Math.min(3, Math.floor((k % 4) * 0.6 + k * 0.16));
+    for (let x = px - w; x <= px + w; x++) { g.fillStyle = PAL[x > px && bayerAt(x, y) < 0.5 ? "O" : ch]; g.fillRect(x, y, 1, 1); }
+    if (k % 4 === 3) { g.fillStyle = PAL.T; g.fillRect(px - w, y, 1, 1); }
+  }
+  return c;
+})();
+const WARDEN_FACE = bakeGrid(WARDEN_BUST, false);
 function portraitTo(who) {
   const s = SPR[who] || SPR.warden;
   const c = $("portrait").getContext("2d");
   c.imageSmoothingEnabled = false;
+  c.drawImage(PORTRAIT_BG, 0, 0);
+  if (s === SPR.warden) { c.drawImage(WARDEN_FACE, 0, 0); return; }
   /* bust crop: the top 16 rows (head and torso) of the untouched sprite, centered on an 18x18 canvas */
-  c.clearRect(0, 0, 18, 18);
   c.drawImage(s.n, 0, 0, 16, 16, 1, 2, 16, 16);
 }
 function renderDlg() {
@@ -9834,7 +9870,7 @@ function goalBase() {
   const c = repairCost();
   if (!c) return "<b>WAYPOST 3/3.</b> The way out of the pines is open.";
   const have = G.stock, sp = Math.max(0, c.p - have.planks), sr = Math.max(0, c.r - have.rivets);
-  const short = (sp ? sp + "P " : "") + (sr ? sr + "R" : "");
+  const short = [sp ? sp + "P" : "", sr ? sr + "R" : ""].filter(Boolean).join(" ");
   const tag = "<b>STAGE " + (G.stages + 1) + " OF 3:</b> need " + c.p + "P " + c.r + "R";
   const dusk = phase() === "dusk";
   if (G.fuel < 30 && have.planks > 0 && (sp + sr === 0 ? have.planks > c.p : true)) return "<b>LANTERN LOW.</b> Burn a plank for +25 percent fuel.";
@@ -9870,6 +9906,8 @@ function refreshActions() {
   const open = playing && !dusk;
   const odds = open && haggleShut() ? "Ditche is not haggling today. The posted price is the price." : open ? "Haggle odds for " + ITEM_BY[G.selected].name + ": " + haggleOddsPct(G.selected) + "% at the posted DC. " + moodInfo().tell : "";
   cacheTxt(vh, !playing ? "" : dusk ? "Dusk rush: repair, refuel, and shoo thieves." : odds);
+  const locked = !!Dlg.cut || (!playing && G.state !== "modal");
+  document.querySelectorAll(".verb,#targets .chip").forEach(b => { if (b.disabled !== locked) b.disabled = locked; });
   const hb = document.querySelector(".verb[data-v=haggle]");
   const ht = open && haggleShut() ? "Haggle (Ditche is not haggling today)" : open ? "Haggle " + ITEM_BY[G.selected].name + ": " + haggleOddsPct(G.selected) + "% odds at the posted DC" : "Haggle (market hours only)";
   if (hb && hb.title !== ht) hb.title = ht;
@@ -9929,6 +9967,9 @@ function uiTick(dt) {
 }
 
 /* ---------- layout: integer scaled stage ---------- */
+/* the same test the style sheet uses: with the thumb bar up, its SKIP and NEXT are the only scene controls */
+const THUMB_BAR = window.matchMedia("(max-width:1000px) and (pointer:coarse),(min-width:600px) and (max-height:539px) and (pointer:coarse)");
+const barShown = () => TOUCH && THUMB_BAR.matches;
 const TOUCH_BAR = window.matchMedia("(max-width:1000px) and (max-height:539px) and (orientation:landscape) and (pointer:coarse)");
 function layout() {
   const wrap = $("stagewrap"), stage = $("stage");
@@ -10896,32 +10937,79 @@ function openBars(g, cap) {
   rect(g, 0, 0, WORLD_W, 15, "O"); rect(g, 0, 15, WORLD_W, 1, "G");
   rect(g, 0, WORLD_H - 15, WORLD_W, 15, "O"); rect(g, 0, WORLD_H - 16, WORLD_W, 1, "G");
   TC(g, cap, 160, 5, "L");
+  if (barShown()) return;
   const sk = kt("ESC SKIPS", "TAP HERE TO SKIP"); T(g, sk, WORLD_W - 4 - textW(sk), WORLD_H - 10, "G", false);
 }
 const ease = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
+/* the close shots of the opening get a bigger Warden, drawn for the size instead of stretched to it */
+const WARDEN_BIG = bakeGrid([
+  ".......OOOOOOOO.......", ".....OODDDDDDWWOO.....", "....ODDWDDWDDWWLLO....", "....ODDWDDWDDWWWLO....", "....ODDWDDWDDWWWLO....", "...OOOOOOOOOOOOOOO....",
+  "...ODWWWWWWWWWWLLO....", "....OWWWWWWWCCCEO.....", "....OCEEEEEEEEEKO.....", "....OCEOOEEEOOEKO.....", "....OCEOGEEEOGEKO.....", "....OCEEEEECEEEKO.....",
+  "....OWEEDDDDDEEEO.....", "....OWCDDEEEDDECO.....", ".....OWCCEEEECCO......", "......OOOOOOOOO.......", "....OOTTMOKOMTTLO.....", "...OTTTTTOKOTTTTLO....",
+  "..OTTTTTTOBOTTTTTLO...", "..OTTPTTTTBTTTTPTLO...", ".OTTPOTTTTBTTTTOOOOO..", ".OTTPOTTTTBTTTOKKKKOO.", ".OTTPOTTTTBTTTOCCCCO.O", ".OTTPOTTTTBTTTOCBBCO.O",
+  "..OEEOTTTTBTTTOCBBCOO.", "..OEEOPTTTBTTPOOCCO...", "...OO.OPPPPPPPOOOO....", "......OSSSSSSGO.......", "......OSSSOSSGO.......", "......OSSSOSSGO.......",
+  "......OSSSOSSGO.......", ".....ODDDDODDWLO......", "....ODDDDDODDDDWO.....", "....OOOOOOOOOOOOO....."
+], false);
+/* the strip of ground the actors stand on: dirt, a grassy lip, stones and tufts, and a dark line under the boots */
+const OPEN_FORE = {};
+function openFore(g, kind, top) {
+  if (!OPEN_FORE[kind]) {
+    const [c, h] = mkCanvas(WORLD_W, WORLD_H), rng = mulberry32(kind === "road" ? 77 : kind === "sign" ? 78 : 79);
+    /* on the road scene the tarmac stays open, and only the verges get the dressing */
+    const clear = x => kind === "road" && Math.abs(x - 160) < 76;
+    for (let x = 0; x < WORLD_W; x++) {
+      if (clear(x)) continue;
+      const y0 = top + Math.round(Math.sin(x * 0.09) * 1.4 + Math.sin(x * 0.031 + 2));
+      for (let y = y0; y < WORLD_H; y++) { const b = bayerAt(x, y), d = (y - y0) / 20; dot(h, x, y, y === y0 ? "M" : y === y0 + 1 ? "T" : b < 0.16 ? "W" : b < 0.92 - d ? "D" : "O"); }
+    }
+    for (let i = 0; i < 46; i++) { const x = Math.floor(rng() * 316), y = top + 5 + Math.floor(rng() * 13); if (clear(x) || clear(x + 2)) continue; rect(h, x, y + 1, 3, 1, "O"); rect(h, x, y, rng() < 0.5 ? 2 : 3, 1, rng() < 0.4 ? "G" : "S"); if (rng() < 0.4) dot(h, x, y - 1, "G"); }
+    for (let i = 0; i < 30; i++) { const x = Math.floor(rng() * 314), y = top - 2 + Math.floor(rng() * rng() * 15); if (clear(x) || clear(x + 4)) continue; TUFT.forEach((r, j) => [...r].forEach((ch, k) => { if (ch !== ".") dot(h, x + k, y + j, ch); })); rect(h, x, y + 3, 5, 1, "O"); }
+    OPEN_FORE[kind] = c;
+  }
+  g.drawImage(OPEN_FORE[kind], 0, 0);
+}
+function drawBigWarden(g, x, feet, step) {
+  x = rnd(x);
+  contactShadow(g, x + 10, feet, 11);
+  rect(g, x + 3, feet, 15, 1, "O");
+  const y = feet - 34, sh = step ? 1 : 0;
+  g.drawImage(WARDEN_BIG, 0, 0, 22, 27, x, y + sh, 22, 27); g.drawImage(WARDEN_BIG, 0, 27, 22, 7, x, y + 27, 22, 7);
+}
+/* the painted planks: every letter sits in the same 5 by 7 cell, drawn at double size */
+const PLANK_GLYPH = { "I": "#####|..#..|..#..|..#..|..#..|..#..|#####", "1": "..#..|.##..|..#..|..#..|..#..|..#..|#####", "N": "#...#|#...#|##..#|#.#.#|#..##|#...#|#...#", "M": "#...#|##.##|#.#.#|#.#.#|#...#|#...#|#...#" };
+const plankW = str => str.length * 12 - 2;
+function plankText(g, str, x, y) { [...str].forEach((c, i) => { if (c !== " ") (PLANK_GLYPH[c] || SIGN_FONT[c]).split("|").forEach((row, j) => [...row].forEach((p, k) => { if (p === "#") rect(g, x + i * 12 + k * 2, y + j * 2, 2, 2, "O"); })); }); }
+function drawPlank(g, b, x, y, w, i) {
+  const H = 24, tip = j => (b.dir > 0 ? x + w + j : x - 1 - j);
+  rect(g, x, y, w, H, "D"); rect(g, x + 1, y + 1, w - 2, H - 2, "C");
+  for (let j = 0; j < 12; j++) { rect(g, tip(j), y + j, 1, H - j * 2, j === 11 ? "D" : "C"); dot(g, tip(j), y + j, "D"); dot(g, tip(j), y + H - 1 - j, "D"); }
+  /* grain: broken lit lines, kept faint so the letters stay crisp, and two nails at the post */
+  for (let n = 0; n < 15; n++) { const gx = x + 3 + Math.floor(hash2(n, i) * (w - 24)), gy = y + 2 + Math.floor(hash2(n + 40, i) * (H - 4)); rect(g, gx, gy, 6 + Math.floor(hash2(n + 80, i) * 12), 1, "E"); }
+  rect(g, x + 1, y + 1, w - 2, 1, "K"); rect(g, x + 1, y + H - 2, w - 2, 1, "W");
+  const nail = b.dir > 0 ? x + 2 : x + w - 4; for (const ny of [y + 3, y + H - 5]) { rect(g, nail, ny, 2, 2, "S"); dot(g, nail, ny, "G"); }
+  if (b.strike) signStrike(g, x + 4, y + 3, w - 8, H - 6, 4);
+  plankText(g, b.text, x + (w - plankW(b.text)) / 2, y + 5);
+}
 function drawSignScene(g, O) {
   g.drawImage(bakeOpenBg("sign"), 0, 0);
-  /* the post */
-  rect(g, 154, 26, 9, 142, "D"); rect(g, 154, 26, 3, 142, "W"); rect(g, 161, 26, 2, 142, "O");
-  rect(g, 150, 22, 17, 5, "W"); rect(g, 150, 22, 17, 1, "L"); rect(g, 150, 26, 17, 1, "O");
+  openFore(g, "sign", 146);
+  /* the post, set in a mound of dirt */
+  contactShadow(g, 158, 156, 12);
+  rect(g, 154, 22, 9, 134, "D"); rect(g, 154, 22, 3, 134, "W"); rect(g, 161, 22, 2, 134, "O");
+  rect(g, 150, 18, 17, 5, "W"); rect(g, 150, 18, 17, 1, "L"); rect(g, 150, 22, 17, 1, "O");
+  for (let k = 0; k < 4; k++) rect(g, 151 - k * 2, 153 + k, 15 + k * 4, 1, k ? "D" : "W");
   const boards = [
-    { y: 33, text: "CAMPGROUND", dir: -1, strike: true }, { y: 57, text: "NOT CAMPING", dir: 1 },
-    { y: 81, text: "PINES 1 MI", dir: 1 }, { y: 105, text: "WRONG WAY", dir: -1 }
+    { y: 25, text: "CAMPGROUND", dir: -1, strike: true }, { y: 51, text: "NOT CAMPING", dir: 1 },
+    { y: 77, text: "PINES 1 MI", dir: 1 }, { y: 103, text: "WRONG WAY", dir: -1 }
   ];
   boards.forEach((b, i) => {
     const k = ease((O.st - 0.2 - i * 0.35) / 0.4);
     if (k <= 0) return;
-    const w = signW(b.text) * 2 + 12, y = Math.round(b.y - (1 - k) * 40);
-    const x = b.dir > 0 ? 158 : 158 - w;
-    rect(g, x, y, w, 21, "D"); rect(g, x + 1, y + 1, w - 2, 19, "C"); rect(g, x + 1, y + 1, w - 2, 1, "K");
-    for (let j = 0; j < 11; j++) rect(g, b.dir > 0 ? x + w + j : x - 1 - j, y + j, 1, 21 - j * 2, j === 10 ? "D" : "C");
-    for (let j = 0; j < 11; j++) { dot(g, b.dir > 0 ? x + w + j : x - 1 - j, y + j, "D"); dot(g, b.dir > 0 ? x + w + j : x - 1 - j, y + 20 - j, "D"); }
-    signText(g, b.text, x + 6, y + 4, "O", 2);
-    if (b.strike) signStrike(g, x + 3, y + 3, w - 6, 15, 2);
+    const w = plankW(b.text) + 16, y = Math.round(b.y - (1 - k) * 40);
+    drawPlank(g, b, b.dir > 0 ? 156 : 160 - w, y, w, i);
   });
-  contactShadow(g, 30, 153, 7);
-  drawChar(g, "warden", 22, 130, { beat: Math.floor(O.t * 1.1) & 1, blink: (O.t % 3.3) < 0.13 });
-  if (O.st > 1.6) drawGlyph(g, QUEST_ASK, 27, 118 + Math.round(Math.sin(O.t * 4)), "L");
+  drawBigWarden(g, 20, 161, Math.floor(O.t * 1.1) & 1);
+  if (O.st > 1.6) drawGlyph(g, QUEST_ASK, 44, 129 + Math.round(Math.sin(O.t * 4)), "L");
 }
 function drawLightScene(g, O) {
   g.drawImage(bakeOpenBg("light"), 0, 0);
@@ -10934,18 +11022,15 @@ function drawLightScene(g, O) {
   g.drawImage(SPR.wayfinderLantern.n, lx, ly);
   rect(g, lx + 5, ly - 40, 2, 40, "D");
   for (let i = 0; i < 4; i++) dot(g, 252 + Math.round(Math.sin(O.t * 1.7 + i) * 2), 98 - i * 4 - ((Math.floor(O.t * 2) + i) % 2), "K");
-  const x = lerp(-14, 150, ease(O.st / 5));
-  contactShadow(g, rnd(x) + 8, 153, 6);
-  drawChar(g, "warden", x, 130, { beat: Math.floor(O.t * 6) & 1 });
+  openFore(g, "light", 148);
+  drawBigWarden(g, lerp(-24, 146, ease(O.st / 5)), 159, Math.floor(O.t * 6) & 1);
 }
 function drawRoadScene(g, O) {
   g.drawImage(bakeOpenBg("road"), 0, 0);
   updateFog(O.t, 0.7); g.drawImage(fogCanvas, 0, FOG_Y0);
   const x = lerp(-18, 138, ease(O.st / 7));
-  contactShadow(g, rnd(x) + 8, 156, 6);
-  drawChar(g, "warden", x, 133, { beat: Math.floor(O.t * 6) & 1 });
-  /* the empty travel mug, tilted at the Warden's side */
-  dot(g, x + 15, 146, "G"); dot(g, x + 15, 147, "S");
+  openFore(g, "road", 150);
+  drawBigWarden(g, x - 4, 159, Math.floor(O.t * 6) & 1);
   if (O.scene === 0 && O.t < 3.6) {
     const a = 1 - ease((O.t - 2.6) / 1);
     if (a > 0) {
@@ -11304,7 +11389,7 @@ function attractWake(ev) {
 ["pointerdown", "keydown", "pointermove"].forEach(n => window.addEventListener(n, attractWake, true));
 window.addEventListener("click", ev => { if (UI.swallow && performance.now() - UI.swallow < 600) { UI.swallow = 0; ev.preventDefault(); ev.stopImmediatePropagation(); } }, true);
 function drawDemo(g) {
-  if (UI.scene && G.sandbox && Dlg.cut) { const s = kt("ESC LEAVES", "TAP HERE TO LEAVE"), w = textW(s) + 8; rect(g, WORLD_W - 4 - w, WORLD_H - 14, w, 11, "O"); T(g, s, WORLD_W - w, WORLD_H - 11, "K", false); }
+  if (UI.scene && G.sandbox && Dlg.cut && !barShown()) { const s = kt("ESC LEAVES", "TAP HERE TO LEAVE"), w = textW(s) + 8; rect(g, WORLD_W - 4 - w, WORLD_H - 14, w, 11, "O"); T(g, s, WORLD_W - w, WORLD_H - 11, "K", false); }
   if (!DEMO || DEMO.hall) return;
   const t = DEMO.t, w = textW(DEMO.cap) + 12;
   if (Math.floor(t * 1.5) % 2 === 0) { rect(g, 283, 3, 34, 11, "O"); rect(g, 283, 3, 34, 1, "L"); rect(g, 283, 13, 34, 1, "L"); TC(g, "DEMO", 300, 6, "L"); }
@@ -11383,7 +11468,7 @@ function touchHit(x, y) {
   return null;
 }
 /* the corner label in the opening and the scene theater is a button too */
-function skipCorner(x, y) { const f = Dlg.cut && quickLeave(); if (!f || (NOOK && !UI.scene) || x < 232 || y < 158) return false; f(); return true; }
+function skipCorner(x, y) { const f = Dlg.cut && quickLeave(); if (!f || barShown() || (NOOK && !UI.scene) || x < 232 || y < 158) return false; f(); return true; }
 /* the old secret works with swipes on the title screen: eight swipes, then two taps */
 let swipeAt = null;
 window.addEventListener("touchstart", ev => { const t = ev.changedTouches[0]; swipeAt = G && G.state === "title" && !DEMO && ev.touches.length === 1 && !(ev.target.closest && ev.target.closest("button")) ? [t.clientX, t.clientY] : null; }, { passive: true });
@@ -12823,6 +12908,14 @@ function runSelfTest() {
     const run = home => { playStars(home); let k = 0; while (UI.scene && k++ < 80) { sceneTick(0.05); Dlg.advance(); } return k >= SS_LINES.length && !UI.scene && !UI.snd && G.state === "title" && !G.sandbox; };
     const a = run(true) && !!$("bStart"), b = run(false) && !!$("xbody"); hideOverlay(); ssDone();
     return a && b && /^[\x20-\x7e]*$/.test(JSON.stringify(SS_LINES)) && SS_LINES.every(l => l[0] in SPEAKER_NAME);
+  });
+
+  t("the planks share one letter size with room at the edges, and a scene locks the commands", () => {
+    const words = ["CAMPGROUND", "NOT CAMPING", "PINES 1 MI", "WRONG WAY"], cell = words.every(w => [...w].every(c => c === " " || (PLANK_GLYPH[c] || SIGN_FONT[c]).split("|").every(r => r.length === 5)));
+    const fits = words.every(w => plankW(w) + 16 + 12 <= 160), same = [WARDEN_FACE.width, WARDEN_BIG.width, WARDEN_BIG.height].join() === "18,22,34";
+    play(); refreshActions(); const open = [...document.querySelectorAll(".verb,#targets .chip")].every(b => !b.disabled);
+    Dlg.cutscene([["warden", "Test."]], null); refreshActions(); const shut = [...document.querySelectorAll(".verb,#targets .chip")].every(b => b.disabled);
+    Dlg.clear(); play(); refreshActions(); return cell && fits && same && open && shut;
   });
 
   const race = (pick, press, seed) => {
