@@ -2441,22 +2441,22 @@ const STAGE_COST = [[3, 2], [5, 3], [6, 6]];
 const STAGE_REBATE = [30, 40];
 const ITEMS = [
   { k: "planks", name: "Timber Planks", base: 14, eps: 1.35, dc: 11, desc: "Timber Planks. Straight, sturdy, and legally ambiguous near dusk." },
-  { k: "rivets", name: "Brass Rivets", base: 22, eps: 1.15, dc: 13, desc: "Brass Rivets. Small, shiny, and the whole reason bridges stay bridges." },
+  { k: "rivets", name: "Brass Rivets", base: 22, eps: 1.15, dc: 13, desc: "Brass Rivets. Small, shiny, and under contract. A bridge without them is a delivery of planks." },
   { k: "trout", name: "Smoked Trout", base: 12, eps: 1.6, dc: 10, desc: "Smoked Trout. It smells like a campfire, which we do not have, because we are not camping." },
-  { k: "coffee", name: "Dark Roast Coffee", base: 18, eps: 0.92, dc: 12, desc: "Dark Roast Coffee. Elasticity 0.92: people pay anything for it. Reliable, bitter, and holy." }
+  { k: "coffee", name: "Dark Roast Coffee", base: 18, eps: 0.92, dc: 12, desc: "Dark Roast Coffee. Elasticity 0.92: people pay anything for it. Reliable, bitter, and well grounded." }
 ];
 const ITEM_BY = {};
 ITEMS.forEach(i => { ITEM_BY[i.k] = i; });
 const PUZZLE = {
   compass: { name: "Bent Compass", desc: "A Bent Compass. The needle points at whatever owes it money. It seems to want something magnetic." },
-  acorn: { name: "Magnetized Acorn", desc: "A Magnetized Acorn. It sticks to nothing and attracts everything. Squirrels have strong feelings about it." },
-  mug: { name: "Cold Tin Mug", desc: "A Cold Tin Mug. It has been cold for a decade. It wants something dark and loud poured into it." },
-  beans: { name: "Dark Roast Beans", desc: "Dark Roast Beans. Whole, aromatic, and ready to wake up some rivets." },
-  form: { name: "Blank Toll Form", desc: "A Blank Toll Form. Sarual would love this signed, stamped, and somehow moss free." },
-  scrap: { name: "Soggy Map Scrap", desc: "A Soggy Map Scrap. Half a shortcut, fully damp. It looks like it belongs on a toll form." },
-  pointer: { name: "True-ish North Pointer", desc: "The True-ish North Pointer. Its needle is locked on the Crossroads Coffee Kettle. It also senses the next price shock." },
-  roast: { name: "High-Altitude Roast", desc: "High-Altitude Roast. Ditche now sells to Warden at the crew rate, which is 20 percent off." },
-  permit: { name: "Official Shortcut Permit", desc: "The Official Shortcut Permit. Stamped APPROVED. It halves Brass Rivets at the Ridge Gate." }
+  acorn: { name: "Magnetized Acorn", desc: "A Magnetized Acorn. It has an attractive quality, which I am told is only physics. Squirrels dispute this." },
+  mug: { name: "Cold Tin Mug", desc: "A Cold Tin Mug. It has been cold for a decade. It would suit something dark, roasted, and overdue." },
+  beans: { name: "Dark Roast Beans", desc: "Dark Roast Beans. Whole, and therefore without grounds for anything. They would do well in a mug." },
+  form: { name: "Blank Toll Form", desc: "A Blank Toll Form. It asks where I am going and allows one line. I would have to attach a map." },
+  scrap: { name: "Soggy Map Scrap", desc: "A Soggy Map Scrap. Half a shortcut, fully damp. The legend has run, so it is now a rumor. It belongs on a toll form." },
+  pointer: { name: "True-ish North Pointer", desc: "The True-ish North Pointer. Its needle is locked on the Crossroads Coffee Kettle, which I have recorded as north. It also senses the next price shock." },
+  roast: { name: "High-Altitude Roast", desc: "High-Altitude Roast. Elevated grounds for a discount. Ditche now sells at the crew rate, which is 20 percent off." },
+  permit: { name: "Official Shortcut Permit", desc: "The Official Shortcut Permit. Stamped APPROVED, by the long route. It halves Brass Rivets at the Ridge Gate." }
 };
 const RECIPES = [
   { a: "compass", b: "acorn", out: "pointer" },
@@ -2465,19 +2465,19 @@ const RECIPES = [
 ];
 /* Regional news shocks. kind is supply or demand, d is the fractional change applied to it. */
 const SHOCKS = [
-  { item: "planks", kind: "supply", d: -0.45, region: "PINEFALL FOREST", text: "Loggers walk out over a missed lunch break. Timber Planks run scarce." },
-  { item: "planks", kind: "supply", d: 0.7, region: "PINEFALL FOREST", text: "A windstorm fells half the pines. Timber Planks flood the road." },
-  { item: "planks", kind: "demand", d: 0.5, region: "PINEFALL FOREST", text: "Barnaby files a salvage claim on every plank in the county. Demand surges." },
-  { item: "trout", kind: "supply", d: -0.5, region: "PINEFALL FOREST", text: "Bears raid the smokehouse. Smoked Trout vanish overnight." },
-  { item: "trout", kind: "supply", d: 0.8, region: "PINEFALL FOREST", text: "The trout run early. Smoked Trout glut every stall." },
-  { item: "trout", kind: "demand", d: 0.55, region: "PINEFALL FOREST", text: "A rumor says the trout cures a bad sense of direction. Demand spikes." },
-  { item: "rivets", kind: "supply", d: -0.45, region: "MOSSY TOLL BRIDGE", text: "Sarual stamps every rivet crate for review. Brass Rivets stall at the bridge." },
-  { item: "rivets", kind: "supply", d: 0.7, region: "MOSSY TOLL BRIDGE", text: "A rivet barge drifts in with an enormous pile of paperwork. Brass Rivets run cheap." },
-  { item: "rivets", kind: "demand", d: -0.4, region: "MOSSY TOLL BRIDGE", text: "The bridge crew goes on holiday. Rivet demand sags." },
-  { item: "coffee", kind: "supply", d: -0.4, region: "MOSSY TOLL BRIDGE", text: "The coffee convoy is held at the moss checkpoint. Dark Roast runs short." },
-  { item: "coffee", kind: "supply", d: 0.6, region: "MOSSY TOLL BRIDGE", text: "A cart sheds a hundred sacks of beans into the creek. Dark Roast drops." },
-  { item: "coffee", kind: "demand", d: 0.45, region: "PINEFALL FOREST", text: "A cold snap rolls through the pines. Everyone wants Dark Roast." },
-  { item: "planks", kind: "demand", d: -0.35, region: "MOSSY TOLL BRIDGE", text: "The toll bridge cancels its renovation. Plank demand sags." }
+  { item: "planks", kind: "supply", d: -0.45, region: "PINEFALL FOREST", text: "Loggers walk out over a missed lunch break. Talks have reached a stump. Timber Planks run scarce." },
+  { item: "planks", kind: "supply", d: 0.7, region: "PINEFALL FOREST", text: "A windstorm fells half the pines. The other half declined to comment. Timber Planks flood the road." },
+  { item: "planks", kind: "demand", d: 0.5, region: "PINEFALL FOREST", text: "Barnaby files a salvage claim on every plank in the county, then one on the county. Demand surges." },
+  { item: "trout", kind: "supply", d: -0.5, region: "PINEFALL FOREST", text: "Bears raid the smokehouse. Witnesses describe them as bears. Smoked Trout vanish overnight." },
+  { item: "trout", kind: "supply", d: 0.8, region: "PINEFALL FOREST", text: "The trout run early. They were scheduled for Thursday, and to swim. Smoked Trout glut every stall." },
+  { item: "trout", kind: "demand", d: 0.55, region: "PINEFALL FOREST", text: "A rumor says the trout cures a bad sense of direction. Nobody can say where it came from. Demand spikes." },
+  { item: "rivets", kind: "supply", d: -0.45, region: "MOSSY TOLL BRIDGE", text: "Sarual stamps every rivet crate for review, then reviews the stamps. Brass Rivets stall at the bridge." },
+  { item: "rivets", kind: "supply", d: 0.7, region: "MOSSY TOLL BRIDGE", text: "A rivet barge drifts in under a full load of paperwork. The rivets were ballast. Brass Rivets run cheap." },
+  { item: "rivets", kind: "demand", d: -0.4, region: "MOSSY TOLL BRIDGE", text: "The bridge crew goes on holiday. The bridge is holding the position. Rivet demand sags." },
+  { item: "coffee", kind: "supply", d: -0.4, region: "MOSSY TOLL BRIDGE", text: "The coffee convoy is held at the moss checkpoint. Grounds were given, then confiscated. Dark Roast runs short." },
+  { item: "coffee", kind: "supply", d: 0.6, region: "MOSSY TOLL BRIDGE", text: "A cart sheds a hundred sacks of beans into the creek, now classed as a weak brew. Dark Roast drops." },
+  { item: "coffee", kind: "demand", d: 0.45, region: "PINEFALL FOREST", text: "A cold snap rolls through the pines. The thermometer has asked to work indoors. Everyone wants Dark Roast." },
+  { item: "planks", kind: "demand", d: -0.35, region: "MOSSY TOLL BRIDGE", text: "The toll bridge cancels its renovation after a long span of meetings. Plank demand sags." }
 ];
 const priceDir = (kind, d) => (kind === "supply" ? (d < 0 ? 1 : -1) : (d > 0 ? 1 : -1));
 const SPEAKER_NAME = { warden: "WARDEN", ditche: "DITCHE", sarual: "SARUAL", barnaby: "BARNABY", ghost: "MARGIN GHOST", sys: "CROSSROADS" };
@@ -2798,12 +2798,12 @@ function resolveHaggle() {
     Snd.fx.good(); Snd.fx.coin(); shake(2, 0.2); rumble(300, 0.6);
     gainXp(15, cx, cy - 14); gainLimit(30);
     say("ditche", "A natural twenty. Thirty percent off " + name + ", and the kettle is on the house, darling.");
-    say("warden", quip("n20w", ["Intentional. All of it. The die was always going to do that.", "Not bad. That is the most excited I have been since the biscuits.", "I should like it known that I did that on purpose, and also that I need a sit down."]));
+    say("warden", quip("n20w", ["Intentional. All of it. The die was always going to do that.", "Not bad. That is the most excited I have been since the biscuits.", "A twenty. I would like that entered in the record before anyone checks the die."]));
   } else if (nat === 1) {
     D.result = "NATURAL 1"; G.bs.nat1s++;
     G.deals[k] = { pct: -0.1, units: 1, until: G.simT + 20 };
     gainLimit(2); Snd.fx.bad(); shake(1, 0.15);
-    say("warden", quip("n1w", ["I would like to formally blame the pines for that roll.", "Well. That went down like a lead canoe.", "I have had better ideas. I have had better ideas about swimming, in lead boots.", "Right. We shall never speak of that roll again."]));
+    say("warden", quip("n1w", ["I would like to formally blame the pines for that roll.", "Well. That went down like a lead canoe.", "I have reviewed that roll. No further action is recommended.", "That roll has been withdrawn from the record, along with the record."]));
     if (G.stock.planks > 0) {
       G.barn = { t: 0, phase: "in", x: 332, took: false };
       say("barnaby", "Natural one, matey. Fumbled haggles be treated as unattended timber. One plank, confiscated.");
@@ -2832,7 +2832,7 @@ function openPour() {
   if (G.state !== "play") return;
   if (G.pour.state === "ready") { G.pour = { state: "idle", level: 0, lo: 0.6, hi: 0.76, t: 0, msg: "" }; G.wState = "idle"; Snd.fx.back(); return; }
   if (G.die || G.repair.active || G.pour.state !== "idle" || fishBusy()) { Snd.fx.error(); return; }
-  if (G.coffeeBonus > 0 && !cupPourOpen()) { say("warden", quip("full", ["The mug is already full. Any more and Sarual will bill me for the surplus.", "The mug is full. My cup runneth over, and it is running down my sleeve."])); Snd.fx.error(); return; }
+  if (G.coffeeBonus > 0 && !cupPourOpen()) { say("warden", quip("full", ["The mug is already full. Any more and Sarual will bill me for the surplus.", "The mug is full. A second cup would require a second mug, and very likely a second form."])); Snd.fx.error(); return; }
   if (G.kettle.cups <= 0) {
     if (G.stock.coffee > 0) {
       G.stock.coffee--; G.kettle.cups = 4;
@@ -2883,13 +2883,13 @@ function pourUp() {
     uiDirty.buffs = true;
     if (P.special && cupPourOpen()) cupPoured();
     else {
-      say("warden", quip("pour", ["Perfect pour. The mug is full and my confidence is temporarily structural.", "Perfect pour. I shall be insufferable about this until at least Thursday.", "Perfect pour. Things are finally looking cup."]));
+      say("warden", quip("pour", ["Perfect pour. The mug is full and my confidence is temporarily structural.", "Perfect pour. I have checked the grounds and found none for complaint.", "Perfect pour. The mug was empty. That matter is now closed."]));
       say("ditche", quip("pourd", ["Now that is a cup. The runway opens. Haggle at will, darling.", "Not terrible, darling. Do not let it go to your head, there is nothing up there to stop it. Haggle at will.", "Now that is grounds for a discount. Haggle at will, darling."]));
     }
   } else {
     P.state = "result"; P.msg = P.level < P.lo ? "TOO WEAK" : "TOO LATE"; P.t = 0;
     Snd.fx.bad();
-    say("warden", P.level < P.lo ? quip("weak", ["A cup so weak it files a complaint with Sarual.", "That is not coffee. That is water with a rumor in it.", "I have had stronger drinks from a puddle. I have had stronger opinions from a puddle."]) : quip("late", ["Past the band. Close, though. Close is what they put on headstones.", "A touch too much. I got carried a latte.", "Slightly over. The coffee is fine. It is the principle that has spilled."]));
+    say("warden", P.level < P.lo ? quip("weak", ["A cup so weak it files a complaint with Sarual.", "That is not coffee. That is water with a rumor in it.", "Under strength. I would call it a tea, but there are laws here."]) : quip("late", ["Past the band. I missed it by a small margin, which I am now wearing.", "A touch too much. The mug has a stated capacity. The ground has the rest.", "Slightly over. The coffee is fine. It is the principle that has spilled."]));
   }
   uiDirty.sheet = true;
 }
@@ -3120,7 +3120,7 @@ function stageScene(si) {
 function refuel() {
   if (G.state !== "play") return;
   if (G.stock.planks <= 0) { say("barnaby", "No planks to burn, matey. A lantern be a hungry thing."); Snd.fx.error(); return; }
-  if (G.fuel >= 99.5) { say("warden", quip("lit", ["The lantern is full. Burning a plank now would be vandalism.", "The lantern is full. I am bored, not a plank arsonist."])); Snd.fx.error(); return; }
+  if (G.fuel >= 99.5) { say("warden", quip("lit", ["The lantern is full. Burning a plank now would be vandalism.", "The lantern is full. A further plank would be surplus, and on fire."])); Snd.fx.error(); return; }
   G.stock.planks--; G.fuel = Math.min(100, G.fuel + 25);
   Snd.fx.knock(); FX.dust(LANTERN_C.x, LANTERN_C.y + 12, 6);
   floater("+25% FUEL", LANTERN_C.x, 40, "L");
@@ -3281,7 +3281,7 @@ function talkTo(who) {
       "The map says we are here. The forest says we are somewhere more expensive.",
       G.day === 3 ? "Final day. Ridge Gate by dusk, or I file a formal complaint with the trees." : "Day " + G.day + ". Still entirely on purpose.",
       "If anyone asks, this is a logistics situation. If anyone insists, it is also a toll situation.",
-      "I asked a tree for directions. It was no help, but it did have a lovely bark.",
+      "I asked a tree for directions. It branched in fourteen of them. I have written them all down.",
       "Could be worse. Could be raining. Could be a team building weekend.",
       "I am fine. Everything is fine. That is just what my face does.",
       "Mustn't grumble. I have a list of things not to grumble about, and it is quite long."
@@ -3303,7 +3303,7 @@ function talkTo(who) {
         "Brass rivets are the new black. Black is a coffee.",
         "A forest is just a runway with worse lighting and more bark.",
         "I am not expensive, darling. You are simply standing at the wrong end of the price.",
-        "Rivets are a riveting business. No, I will not be apologizing for that.",
+        "I hold the whole rivet trade together, darling. Without me it would simply come apart.",
         "I once talked a toll bridge down twelve percent. It wanted to be convinced.",
         "The goggles stay on my forehead. They are not for seeing, they are for being seen.",
         "Tea? No, darling. That is a hot bath for a leaf.",
@@ -3345,15 +3345,15 @@ function talkTo(who) {
       "Fancy a flutter, matey? There be a Squirrel Derby behind the stalls. Once a day, ten gold, no refunds, no dignity.",
       "I passed the bar, matey. Then I went back and chewed it.",
       "Yeah, nah, matey. That be legal advice. That'll be six gold.",
-      "Me lumber supplier be a real character. Bit wooden. Goes against the grain."
+      "Me lumber supplier be in two minds, matey. Comes of bein' split."
     ];
     say("barnaby", L[n % L.length]);
   }
   Snd.fx.select();
 }
 function stageDescription() {
-  if (G.stages === 0) return "A signpost with its arrow pointing back into the pines. Someone has a sense of humor, or a bad sense of direction.";
-  if (G.stages === 1) return "The arrow points out of the pines at last. A fine arrow. A trustworthy arrow. The Creek Bridge still wants planks.";
+  if (G.stages === 0) return "A signpost with its arrow pointing back into the pines. It is clearly lettered, firmly planted, and wrong.";
+  if (G.stages === 1) return "The arrow points out of the pines at last. I have checked it from both ends. The Creek Bridge still wants planks.";
   if (G.stages === 2) return "The signpost is fixed and the creek has a proper bridge. Only the Ridge Gate stands between you and a very good cup of coffee.";
   return "A signpost, a bridge, and a gate. A highway improvement. Definitely not a campsite.";
 }
@@ -3366,8 +3366,8 @@ const INSPECT = {
   sarual: () => "Sarual. Three ink pads, one green visor, zero smiles. Moss waivers stacked in neat, damp piles.",
   barnaby: () => "Barnaby. A beaver in a tailored waistcoat. His tail is doing paperwork on the ground.",
   warden: () => "Warden. Pine coat, brass buckle, an empty travel mug, and a firm belief that this was the plan.",
-  creek: () => G.stages >= 2 ? "The creek, now politely bridged." : "A creek with a broken bridge. Barnaby is already eyeing the planks.",
-  gate: () => G.stages >= 3 ? "The Ridge Gate stands open. Beyond it, a very good cup of coffee." : "The Ridge Gate is a frame of splinters and ambition."
+  creek: () => G.stages >= 2 ? "The creek, now politely bridged. Both banks have agreed to stay where they are." : "A creek with a broken bridge. It connects this bank to the idea of the other one. Barnaby is eyeing the planks.",
+  gate: () => G.stages >= 3 ? "The Ridge Gate stands open. Beyond it, a very good cup of coffee." : "The Ridge Gate. A frame of splinters and ambition, closed to traffic and to suggestions."
 };
 function inspect(key) {
   if (key === "fire") { askFire(); return; }
@@ -3764,13 +3764,13 @@ const EVENT_DEFS = [
   { id: "ghost", phase: "market", w: 2, run() {
     G.ghostFly = { t: 0 };
     showBanner("GHOST IN THE MARGINS", "G"); Snd.fx.flare();
-    say("sarual", "A ghost annotated today's price sheet. Its margin note reads: " + (tipText() || "nothing yet") + ". I will not file a complaint.");
+    say("sarual", "A ghost annotated today's price sheet. Its marginal view reads: " + (tipText() || "nothing yet") + ". It used the correct pen.");
   } },
   { id: "gust", phase: "market", w: 2, cond: () => G.fuel > 20, run() {
     G.fuel = Math.max(15, G.fuel - 5);
     showBanner("LANTERN GUST", "A"); Snd.fx.bad(); shake(1, 0.15);
     floater("-5% FUEL", LANTERN_C.x, 40, "R");
-    say("barnaby", "A gust licked the lantern, matey. Five percent of the glow, gone to the pines.");
+    say("barnaby", "A gust leaned on the lantern, matey. Five percent of the glow, gone. It left no forwardin' address.");
   } },
   { id: "spill", phase: "market", w: 2, cond: () => G.kettle.cups > 0, run() {
     G.kettle.cups--;
@@ -3792,7 +3792,7 @@ const EVENT_DEFS = [
           floater("-" + each * 2 + "G", POS.warden.x + 8, POS.warden.y - 4, "A"); gainXp(5);
           say("ditche", "Two rivets, a fair price, and a suspiciously squeaky cart. Charming.");
         } },
-        { label: () => "Wave him on", run() { say("warden", "No thanks. The cart squeaks like it owes someone money."); } }
+        { label: () => "Wave him on", run() { say("warden", "No, thank you. The wheels have raised a concern, and I am minded to hear them out."); } }
       ]
     });
   } },
@@ -3982,10 +3982,10 @@ const JOURNAL_TABS = ["PEOPLE", "CRITTERS", "GOODS", "RECIPES", "EVENTS", "QUEST
     spill: ["Kettle Tipped", "The kettle tips over on its own. Nobody touched it, apparently."],
     peddler: ["Peddler's Cart", "A squeaky cart sells Brass Rivets at 60 percent of market."],
     audit: ["Toll Audit", "Sarual audits the satchel. Pay the fee, or argue well."],
-    hiker: ["Stray Hiker", "A hiker asks for a campground that does not exist."],
+    hiker: ["Stray Hiker", "A hiker asks for a campground that does not exist. The directions are accurate."],
     stampede: ["Dusk Stampede", "Three critters at once. Bring a steady hand."],
     calm: ["Moonlit Calm", "Theft is suspended and the lantern burns at half speed."],
-    fog: ["Fog Bank", "Fog slows every thief by a quarter."]
+    fog: ["Fog Bank", "Fog slows every thief by a quarter. Visibility is under review."]
   };
   add("e_court", "EVENTS", "Tree Law Hearing", "Barnaby against the Warden, on a stump, before a ghost and three squirrels. Bluster folds to argument, fine print bends to a haggle, and a sob story wants a snack.", { spr: "barnaby" });
   add("w_rain", "EVENTS", "Rain", "Planks and coffee climb, the lantern burns a little faster, and the fish bite sooner.");
@@ -4350,7 +4350,7 @@ const CUP_STEPS = [
     done: [
       ["ditche", "To the pines, the paperwork, and the coffee that keeps both alive."],
       ["ditche", "The Reserve is yours, Warden. It pours wider, it warms hotter, and Sarual may never learn it exists."],
-      ["warden", "Perfect cups now earn plus three, and the gold band is wider. I could cry into it."]
+      ["warden", "Perfect cups now earn plus three, and the gold band is wider. I am moved. I will stand here until it passes."]
     ]
   }
 ];
@@ -4822,7 +4822,7 @@ function fishCatch() {
   UI.fishHold = false;
   jot("f_" + k);
   let line = "";
-  if (k === "trout") { G.stock.trout++; line = "+1 SMOKED TROUT"; gainXp(6, b.x, b.y - 20); gainLimit(4); say("warden", quip("ftrout", ["Pre-smoked, somehow. The creek has excellent logistics.", "Lovely. A trout with no further questions, which makes one of us.", "Got one. Best day of my life. Rather a low bar, and the trout still cleared it."])); }
+  if (k === "trout") { G.stock.trout++; line = "+1 SMOKED TROUT"; gainXp(6, b.x, b.y - 20); gainLimit(4); say("warden", quip("ftrout", ["Pre-smoked, somehow. The creek has excellent logistics.", "Lovely. A trout with no further questions, which makes one of us.", "One trout, landed. I asked it nothing, and it held firm."])); }
   else if (k === "boot") { G.gold += 4; line = "+4G SALVAGE"; gainXp(4, b.x, b.y - 20); gainLimit(2); say("barnaby", quip("fboot", ["That boot be salvage, matey. Four gold, and a fair price for a famous boot.", "A boot, matey. Lost its sole, poor thing. Four gold for the family."])); }
   else if (k === "pike") { G.gold += 20; line = "+20G FREIGHT"; gainXp(8, b.x, b.y - 20); gainLimit(6); say("sarual", quip("fpike", ["A Moss Pike. Freight class four, twenty gold, stamped on the spot.", "A Moss Pike. Twenty gold. It gave me a look, Warden. I respected it."])); }
   else { G.gold += 35; line = "+35G GOLDEN"; gainXp(15, b.x, b.y - 20); gainLimit(20); say("ditche", "Darling. That is gold. Actual gold, with fins. The creek just tipped you."); }
@@ -4841,7 +4841,7 @@ function fishLose(why) {
   F.state = "result"; F.resultT = 1.6; F.ok = false; F.msg = why;
   UI.fishHold = false;
   Snd.fx.bad();
-  say("warden", F.type === "golden" ? "It slipped the line. Golden, fast, and extremely rude. It looked tired, though. Next time." : quip("flost", ["It got away. I will tell people it was enormous.", "It got away. I am not angry, just quietly furious for the rest of the week.", "Gone. We had something, that fish and I. Mostly we had my bait."]));
+  say("warden", F.type === "golden" ? "It slipped the line. Golden, fast, and extremely rude. It looked tired, though. Next time." : quip("flost", ["It got away. I will tell people it was enormous.", "It got away. I have recorded it as a release.", "Gone. It has kept the bait, which I assume is a deposit."]));
 }
 function updateFish(dt) {
   const F = G.fish;
@@ -5138,7 +5138,7 @@ const WEATHER = {
     fx: "Fallen pines make planks cheap, coffee and trout climb, the lantern burns 25 percent faster, and most thieves stay home." }
 };
 const WEATHER_LINES = {
-  rain: [["sarual", "Rain. Every form in the corridor is now a soggy form. Planks and coffee will climb."], ["ditche", "Rain, darling. The runway glistens, and coffee just became jewelry."], ["warden", "Rain. Marvelous. I was worried I might dry out. Planks and coffee will cost more."]],
+  rain: [["sarual", "Rain. Every form in the corridor is now a soggy form. Planks and coffee will climb."], ["ditche", "Rain, darling. The runway glistens, and coffee just became jewelry."], ["warden", "Rain. I had it down for tomorrow. Planks and coffee will cost more."]],
   mist: [["barnaby", "Mist on the creek, matey. The golden ones swim close when they think no one be looking."], ["sarual", "Mist. The rivet carts are lost at the toll bridge. I can hear them being lost."], ["warden", "Mist. I could not see where I was going before, so this is mostly decorative. Rivets will climb."]],
   storm: [["barnaby", "Storm, matey! The pines be dropping timber for free, and Tree Law weeps with joy."], ["ditche", "Thunder, darling. Very dramatic. Mind the lantern, it burns quicker in this wind."], ["sarual", "A light breeze, by local standards. That was a pine. Planks are cheap, and airborne."]],
   clear: [["warden", "Clear skies. I would like it noted that I predicted this."], ["sarual", "The sky has withdrawn its objection. Prices will settle."], ["barnaby", "Clear skies, matey. Give it five minutes."]]
@@ -7069,7 +7069,7 @@ function routeCardDone() {
 }
 function routeFlee() {
   if (NOOK.phase !== "menu" || NOOK.ask) return;
-  nookAsk("TURN BACK?", ["KEEP GOING", "TURN BACK"], i => { if (!i) return; const box = G.sandbox; nookLeave(); if (!box) say("warden", "I am not running away from a road. I am walking away from a road. Briskly."); }, { no: 0, y: 58 });
+  nookAsk("TURN BACK?", ["KEEP GOING", "TURN BACK"], i => { if (!i) return; const box = G.sandbox; nookLeave(); if (!box) say("warden", "I am not running away from a road. I am walking away from a road, along it."); }, { no: 0, y: 58 });
 }
 function routeTick(dt) {
   const N = NOOK;
@@ -7372,15 +7372,15 @@ function quip(id, lines) {
 }
 /* every second look at something gets a less helpful description */
 const SECOND_LOOK = {
-  kettle: ["Still a kettle. It has seen some steep competition.", "I watched it. It boiled anyway. That is one proverb down.", "A lovely bit of kit. Easily the most qualified member of the crew."],
-  lantern: ["The Wayfinder Lantern. A light sleeper, by trade.", "It is not the brightest, but then neither was the plan.", "It burns planks. I try not to take it personally. I am rather wooden myself."],
-  waypost: ["I have been looking at this post for a while. It is a stationary position.", "A post with a sense of direction. That makes one of us.", "Bit of glue, few rivets, she'll be right. That is not a warranty."],
+  kettle: ["Still a kettle. It has seen some steep competition.", "I watched it. It boiled anyway. That is one proverb down.", "It is under pressure, and it has let off steam. I have noted both as kettle."],
+  lantern: ["The Wayfinder Lantern. A light sleeper, by trade.", "It is not the brightest, but then neither was the plan.", "I raised the matter of the planks with it. It made light of this."],
+  waypost: ["I have been looking at this post for a while. It is a stationary position.", "A post with a sense of direction. That makes one of us.", "It has held this post for years. I understand there was never a promotion."],
   ditche: ["You are staring, darling. It is a scarf, not a timetable.", "Yes, darling, the goggles are vintage. So is the attitude."],
   sarual: ["If you are quite finished looking, there is a form for that.", "This is my cheerful face, Warden. Do make a note of it."],
   barnaby: ["Take a picture, matey. It'll last longer than yer planks.", "Aye, it be a real tail. I be attached to it."],
   warden: ["Me again. Still here. Not for want of walking.", "I look like a man with a plan. It is a very old plan, and it is upside down."],
   creek: ["The creek. It babbles. So would you, if you lived with Barnaby.", "Shallow, noisy, and always running off. I went to school with several of those.", "They say you cannot step in the same creek twice. My left boot disagrees."],
-  gate: ["It is a gate. I have tried to get past it emotionally as well.", "A gate with a grudge. Best not to get it swinging.", "It looks a bit unhinged. That is rather the problem."]
+  gate: ["It is a gate. I have tried to get past it emotionally as well.", "A gate with a grudge. Best not to get it swinging.", "I was told it is unhinged. I have counted the hinges. There are two."]
 };
 function secondLook(key) {
   const L = SECOND_LOOK[key];
@@ -7394,7 +7394,7 @@ const BANTER = {
   market: [
     [["warden", "I could murder a cup of tea."], ["ditche", "Say that word at my stall again, darling, and you will be paying for the coffee in teeth."]],
     [["barnaby", "I be thinking of branching out."], ["sarual", "You are a beaver, Barnaby. That is simply lunch."]],
-    [["sarual", "Someone has filed a complaint about the sarcasm at this crossroads."], ["warden", "Oh no. How dreadful. Whatever shall we do."]],
+    [["sarual", "Someone has filed a complaint about the sarcasm at this crossroads."], ["warden", "Was the complaint sincere?"], ["sarual", "We may never know."]],
     [["warden", "How far is the nearest town?"], ["barnaby", "Just down the road, matey."], ["warden", "How far is just down the road?"], ["barnaby", "Four days. Pack a sandwich."]],
     [["ditche", "I had a holiday once, darling. Did not care for it. Nobody haggled."], ["sarual", "I had one in 1987. I am still processing it."]],
     [["warden", "Lovely weather."], ["sarual", "Do not encourage it."]],
@@ -7404,7 +7404,13 @@ const BANTER = {
     [["barnaby", "I have a sure thing in the Derby."], ["ditche", "You own the squirrel, darling."], ["barnaby", "Aye. And I'm still not sure."]],
     [["sarual", "I have alphabetized the queue."], ["warden", "There is only me."], ["sarual", "Yes. You are now at the back of it."]],
     [["barnaby", "What do ye call a boomerang that won't come back?"], ["sarual", "A stick."], ["barnaby", "Evidence, matey. I call it evidence."]],
-    [["warden", "I am not one to complain."], ["sarual", "You have nine complaints on file."], ["warden", "I am not one to complain once."]]
+    [["warden", "I am not one to complain."], ["sarual", "You have nine complaints on file."], ["warden", "I am not one to complain once."]],
+    [["warden", "This map has no legend."], ["sarual", "The legend was refused, Warden. It could not name a source."]],
+    [["ditche", "This roast has real depth, darling."], ["warden", "It is a standard mug. I measured it."]],
+    [["sarual", "Your paperwork is behind, Warden."], ["warden", "I looked. There is only a tree."], ["sarual", "Then it is further along than I feared."]],
+    [["barnaby", "I be doin' me accounts, matey. All in the log book."], ["warden", "That is a log."], ["barnaby", "Aye. And it be balanced."]],
+    [["barnaby", "Trees be good with money, matey. Always openin' another branch."], ["warden", "I have seen several today. None of them had a counter."]],
+    [["ditche", "I like a coffee with body, darling."], ["warden", "I would prefer one without."]]
   ],
   dusk: [
     [["warden", "What was that noise?"], ["barnaby", "Drop bear, matey."], ["warden", "Those are not real."], ["barnaby", "That be what the last bloke said. Lovely fella. Flat now."]],
@@ -7414,7 +7420,10 @@ const BANTER = {
     [["warden", "I think we are getting the hang of this."], ["sarual", "I have asked you not to say that near the equipment."]],
     [["barnaby", "Nice night for it."], ["warden", "For what?"], ["barnaby", "Couldn't say, matey. Not without me lawyer. Who be me."]],
     [["warden", "Do ghosts pay the toll?"], ["sarual", "They tried to walk through. I charged them for that as well."]],
-    [["warden", "That one looked quite friendly."], ["barnaby", "It be stealing from ye."], ["warden", "In a friendly way, though."]]
+    [["warden", "That one looked quite friendly."], ["barnaby", "It be stealing from ye."], ["warden", "In a friendly way, though."]],
+    [["ditche", "The pines are closing in, darling."], ["warden", "I paced it out this morning. They have not moved."], ["sarual", "They have applied to."]],
+    [["sarual", "It is getting late, Warden."], ["warden", "I have it down as on time."]],
+    [["barnaby", "I sleep like a log, matey."], ["warden", "In what respect?"], ["barnaby", "Lyin' down, near water, and claimed by me."]]
   ]
 };
 const BANTER_WAIT = [16, 30];
@@ -7732,7 +7741,7 @@ function derbyResult() {
     ["barnaby", d.pays + " gold to the Warden." + (long ? " And a Brass Rivet. The squirrel had it on him. Do not ask." : " Paid in full. Counted twice. Kept nothing. It hurt.")],
     quip("dwin", [["warden", "I would like to thank the squirrel. He would like to thank nobody. He has left."], ["ditche", "A winner, darling. Try not to look so surprised, it dates you."], ["sarual", "Winnings recorded. So is the shouting."]])
   ] : [
-    quip("dlose", [["warden", "I have seen glaciers with more urgency. I still love him."], ["barnaby", "Hard luck, matey. He ran his heart out. Then he ran the wrong way."], ["warden", "He came home in his own time. I respect that in an athlete."]]),
+    quip("dlose", [["warden", "I have seen roadworks with more urgency. I do not hold it against him."], ["barnaby", "Hard luck, matey. He ran his heart out. Then he ran the wrong way."], ["warden", "He came home in his own time. I respect that in an athlete."]]),
     quip("dlose2", [["sarual", "Ten gold, filed under entertainment. I have put a question mark."], ["ditche", "Chin up, darling. You backed a squirrel. This was always one of the outcomes."]])
   ];
   nookSay(lines, () => {
@@ -10845,7 +10854,7 @@ const OPENING = [
   [0, "warden", "Route 12, the map insists. The map has been wrong since the gas station."],
   [0, "warden", "A brisk detour. Nothing unusual. I am simply not at my destination yet."],
   [1, "warden", "The sign has four arrows, and every one of them is confident."],
-  [1, "warden", "Campground, left. I am not going to the campground. I am extremely not camping."],
+  [1, "warden", "Campground, left. I am not going to the campground. I am, for the record, not camping."],
   [2, "warden", "A warm light between the pines. A lantern, and the smell of dark roast.", true],
   [3, "ditche", "Darling! A customer. Or a lost person. Financially, the same thing."],
   [3, "sarual", "State your business, and your moss. Toll Corridor, Form 27-B required."],
@@ -12894,6 +12903,11 @@ function runSelfTest() {
   });
 
   const ssDone = () => { Object.assign(SS, { list: [], wait: 6, shower: 0, line: -1, art: null }); };
+  t("the Warden never raises their voice, and the wire stays plain and short", () => {
+    const src = [...document.scripts].map(x => x.textContent).join(""), said = src.match(/"warden", (?:quip\("\w+", \[)?"[^"]*"/g) || [];
+    const mine = [...SECOND_LOOK.warden, ...ITEMS.map(i => i.desc), ...Object.values(PUZZLE).map(i => i.desc)];
+    return said.length > 80 && [...said, ...mine].every(l => !l.includes("!")) && SHOCKS.length === 13 && SHOCKS.every(x => /^[\x20-\x7e]+$/.test(x.text) && x.text.length <= 135 && !x.text.includes("!"));
+  });
   t("shooting stars keep to dark, clear skies", () => {
     play({ dayTime: 10 }); const day = ssLive(); play({ dayTime: 72 }); G.weather.kind = "clear"; const night = ssLive();
     G.weather.kind = "storm"; const wet = ssLive(); play({ state: "title" }); const title = ssLive(); ssDone();
